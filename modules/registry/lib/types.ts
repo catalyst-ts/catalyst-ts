@@ -1,0 +1,274 @@
+/**
+ * Represents a unique identifier that can be either a string or a symbol.
+ * Used throughout the registry system to identify and reference registered components.
+ */
+export type ComponentKey = string | symbol
+
+/**
+ * Validates whether a given key meets the registry's naming requirements.
+ *
+ * @param key - The key to validate
+ * @returns boolean - True if the key is either a symbol or matches the allowed string pattern
+ * @description Valid string keys must:
+ *  - Start with a letter
+ *  - Can contain letters, numbers, hyphens, colons, forward slashes, dots, and curly braces
+ */
+export function isValidComponentKey(key: string | symbol): boolean {
+  if (typeof key === 'symbol') return true
+  return /^[a-zA-Z][a-zA-Z0-9\-:/.{}]*$/.test(key)
+}
+
+/**
+ * Defines the lifecycle scope of registered components.
+ *
+ * @enum {string}
+ * @description
+ * - APPLICATION: Single instance shared across all requests
+ * - EVENT: Instance scoped to a specific event context
+ * - PROTOTYPE: New instance created for each request
+ */
+export enum Scope {
+  APPLICATION = 'APPLICATION',
+  EVENT = 'EVENT',
+  PROTOTYPE = 'PROTOTYPE',
+}
+
+/**
+ * Base interface for all events in the system.
+ * Events provide context for scoped instances and can carry additional metadata.
+ *
+ * @interface
+ * @property {string} eventId - Unique identifier for the event
+ * @property {any} [key: string] - Additional dynamic properties specific to the event
+ */
+export interface EventContext {
+  readonly eventId: string
+  readonly [key: string]: any
+}
+
+/**
+ * Factory function type for creating instances within the registry.
+ *
+ * @template T - The type of instance to create
+ * @template E - The event type, extends Event
+ * @template R - The registry type
+ * @param registry - The registry instance for dependency resolution
+ * @param event - Optional event context for scoped instances
+ * @returns Promise<T> - The created instance
+ */
+export type FactoryFn<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> = (
+  registry: R,
+  event?: E,
+  parameters?: KeyParameters,
+) => Promise<T>
+
+/**
+ * Interface for implementing the Builder pattern.
+ * Builders provide a structured way to create complex objects step by step.
+ *
+ * @interface
+ * @template T - The type of object being built
+ */
+export interface Builder<T = unknown> {
+  build: () => Promise<T>
+}
+
+/**
+ * Constructor type for builders.
+ *
+ * @template T - The type of object the builder creates
+ */
+export type BuilderCtor<T = unknown> = new (...args: any[]) => Builder<T>
+
+/**
+ * Union type representing ways to provide instance creation logic.
+ * Can be either a factory function or a builder constructor.
+ *
+ * @template T - The type of instance to create
+ * @template E - The event type
+ * @template R - The registry type
+ */
+export type Provider<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> =
+  | FactoryFn<T, E, R>
+  | BuilderCtor<T>
+
+/**
+ * Interface for managing instance lifecycles.
+ * Handles initialization and cleanup of instances.
+ *
+ * @interface
+ * @template T - The type of instance being managed
+ * @property {T} instance - The instance being managed
+ */
+export interface LifecycleManager<T = unknown> {
+  readonly instance: T
+  init: () => Promise<void>
+  destroy: () => Promise<void>
+}
+
+/**
+ * Constructor type for lifecycle managers.
+ *
+ * @template T - The type of instance being managed
+ */
+export type LifecycleManagerCtor<T = unknown> = new (instance: T) => LifecycleManager<T>
+
+/**
+ * Function type for late binding of dependencies.
+ * Allows for circular dependencies by deferring dependency injection.
+ *
+ * @template T - The type of instance being bound
+ * @template E - The event type
+ * @template R - The registry type
+ */
+export type LateBindingFn<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> = (
+  instance: T,
+  registry: R,
+  event?: E,
+  parameters?: KeyParameters
+) => Promise<void>
+
+/**
+ * Configuration options for component registration.
+ *
+ * @template T - The type of instance to register
+ * @template E - The event type
+ * @template R - The registry type
+ * @property {ComponentKey} key - Unique identifier for the component
+ * @property {Scope} scope - Lifecycle scope for instances
+ * @property {FactoryFn<T>} [factory] - Optional factory function
+ * @property {LateBindingFn<T>} [binding] - Optional late binding function
+ * @property {BuilderCtor<T>} [builder] - Optional builder constructor
+ * @property {LifecycleManagerCtor<T>} [lifecycle] - Optional lifecycle manager
+ */
+export interface RegistrationOptions<
+  T = unknown,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+> {
+  readonly key: ComponentKey
+  readonly scope: Scope
+  readonly factory?: FactoryFn<T, E, R>
+  readonly binding?: LateBindingFn<T, E, R>
+  readonly builder?: BuilderCtor<T>
+  readonly lifecycle?: LifecycleManagerCtor<T>
+}
+
+/**
+ * Key parameters that can be passed when locating a component. These parameters
+ * must satisfy all path parameters, and make up the identity of a component instance.
+ *
+ * Other configuration options should be retrieved in the build method.
+ *
+ * @example
+ * // Example usage:
+ * const parameters: KeyParameters = { userId: "123", role: "admin", isActive: true, count: 42 };
+ */
+export interface KeyParameters {
+  readonly [param: string]: string | number | boolean | null
+}
+
+/**
+ * Options for locating a component in the registry.
+ *
+ * @template E - The event type
+ * @property {ComponentKey} key - The component key to locate
+ * @property {KeyParameters} [parameters] - Optional component configuration
+ * @property {E} [event] - Optional event context
+ * @property {boolean} [optional] - No error if the registration is not found
+ */
+export interface LocateOptions<E extends EventContext = EventContext> {
+  readonly key: ComponentKey
+  readonly parameters?: KeyParameters
+  readonly event?: E
+  readonly optional?: boolean
+}
+
+/**
+ * Core interface for the dependency injection registry.
+ * Manages registration, location, and lifecycle of instances.
+ *
+ * @interface
+ * @template E - The event type, defaults to Event
+ * @description
+ * The registry provides:
+ * - Instance registration with different scopes
+ * - Dependency resolution and injection
+ * - Instance lifecycle management
+ * - Event-scoped instance handling
+ */
+export interface Registry<E extends EventContext = EventContext> {
+  /**
+   * Registers an item with the registry.
+   * @template T - The type of instance to register
+   * @param key - Unique identifier for the registration
+   * @param scope - Lifecycle scope for instances
+   * @param provider - Provider for creating instances
+   */
+  add:
+    & (<T = unknown>(key: ComponentKey, scope: Scope, provider: Provider<T>) => void)
+    & (<T = unknown>(options: RegistrationOptions<T>) => void)
+  /**
+   * Creates an alias for an existing registration.
+   * @param alias - The new key to use as an alias
+   * @param target - The existing key to create an alias for
+   */
+  alias: (alias: ComponentKey, target: ComponentKey) => void
+  /**
+   * Locates and returns an instance from the registry.
+   * @template T - The type of instance to locate
+   * @param key - The key to locate
+   * @param event - Optional event context
+   */
+  locate:
+    & (<T = unknown>(key: ComponentKey, event?: E) => Promise<T>)
+    & (<T = unknown>(options: LocateOptions<E>) => Promise<T>)
+  /**
+   * Destroys instances managed by the registry.
+   * @param event - Optional event to scope the destruction
+   */
+  destroy: (event?: E) => Promise<void>
+}
+
+/**
+ * Interface for providing registries by name.
+ *
+ * @interface
+ */
+export interface RegistryProvider {
+  /**
+   * Creates or returns the registry by name.
+   *
+   * @param name
+   * @returns
+   */
+  getRegistry: <E extends EventContext = EventContext>() => Registry<E>
+}
+
+/**
+ * This is a placeholder for required variables which have not be bound yet.
+ */
+export const REQUIRED_TOKEN = Symbol.for('@catalyst-ts/registry.types.REQUIRED_TOKEN')
+
+/**
+ * Indicates that the variable which is to be bound is required.
+ *
+ * @returns REQUIRED_SYMBOL which will be replaced with the response from the @locate decorator
+ */
+export const $required = <T = unknown>(): T => {
+  return REQUIRED_TOKEN as any
+}
+
+/**
+ * This is a placeholder for optional variables which have not be bound yet.
+ */
+export const OPTIONAL_TOKEN = Symbol.for('@catalyst-ts/registry.types.OPTIONAL_TOKEN')
+
+/**
+ * Indicates that the variable which is to be bound is optional.
+ *
+ * @returns OPTIONAL_SYMBOL which will be replaced with the response from the @locate decorator
+ */
+export const $optional = <T = unknown>(): T | undefined => {
+  return OPTIONAL_TOKEN as any
+}
