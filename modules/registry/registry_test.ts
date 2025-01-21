@@ -256,16 +256,16 @@ describe('DefaultRegistry', () => {
 
       it('should handle self-referential dependencies for builder', () => {
         const r = new DefaultRegistry()
-  
+
         class ServiceABuilder implements Builder<any> {
           @locate('service-a')
           private readonly a: any = $required()
-  
+
           async build(): Promise<any> {
             return {}
           }
         }
-  
+
         expect(() => {
           r.add('service-a', Scope.APPLICATION, ServiceABuilder)
         }).toThrow('Circular dependency detected: service-a -> service-a')
@@ -1197,9 +1197,9 @@ describe('DefaultRegistry', () => {
 
       const event: EventContext = { eventId: 'test-event' }
       const instance = await r.locate<any>({
-        key: 'service/{timeout}', 
+        key: 'service/{timeout}',
         event,
-        parameters: { timeout: 2000 }
+        parameters: { timeout: 2000 },
       })
 
       expect(instance.hasDep).toBe(true)

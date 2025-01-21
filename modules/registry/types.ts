@@ -125,7 +125,7 @@ export type LateBindingFn<T = unknown, E extends EventContext = EventContext, R 
   instance: T,
   registry: R,
   event?: E,
-  parameters?: KeyParameters
+  parameters?: KeyParameters,
 ) => Promise<void>
 
 /**
