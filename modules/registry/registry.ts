@@ -32,7 +32,7 @@ interface Registration<T, E extends EventContext = EventContext, R extends Regis
   readonly binding?: LateBindingFn<T, E, R>
 }
 
-const GLOBAL_CONTEXT_ID = Symbol('@catalyst-ts/registry.registry.GLOBAL_CONTEXT_ID')
+const GLOBAL_CONTEXT_ID = Symbol('@catalyst/registry.registry.GLOBAL_CONTEXT_ID')
 
 /**
  * Default implementation of the Registry interface.

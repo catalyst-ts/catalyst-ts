@@ -248,7 +248,7 @@ export interface RegistryProvider {
 /**
  * This is a placeholder for required variables which have not be bound yet.
  */
-export const REQUIRED_TOKEN = Symbol.for('@catalyst-ts/registry.types.REQUIRED_TOKEN')
+export const REQUIRED_TOKEN = Symbol.for('@catalyst/registry.types.REQUIRED_TOKEN')
 
 /**
  * Indicates that the variable which is to be bound is required.
@@ -262,7 +262,7 @@ export const $required = <T = unknown>(): T => {
 /**
  * This is a placeholder for optional variables which have not be bound yet.
  */
-export const OPTIONAL_TOKEN = Symbol.for('@catalyst-ts/registry.types.OPTIONAL_TOKEN')
+export const OPTIONAL_TOKEN = Symbol.for('@catalyst/registry.types.OPTIONAL_TOKEN')
 
 /**
  * Indicates that the variable which is to be bound is optional.
