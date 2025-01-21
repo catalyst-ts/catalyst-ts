@@ -14,31 +14,31 @@ function _entry(level: string, message: any, details?: Record<string, any>): any
 
 function trace(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'TRACE') {
-    console.log(JSON.stringify(_entry('TRACE', message, details)))
+    process.stdout.write(JSON.stringify(_entry('TRACE', message, details)) + '\n')
   }
 }
 
 function debug(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    console.log(JSON.stringify(_entry('DEBUG', message, details)))
+    process.stdout.write(JSON.stringify(_entry('DEBUG', message, details)) + '\n')
   }
 }
 
 function info(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    console.log(JSON.stringify(_entry('INFO', message, details)))
+    process.stdout.write(JSON.stringify(_entry('INFO', message, details)) + '\n')
   }
 }
 
 function warn(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    console.log(JSON.stringify(_entry('WARN', message, details)))
+    process.stdout.write(JSON.stringify(_entry('WARN', message, details)) + '\n')
   }
 }
 
 function error(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    console.error(JSON.stringify(_entry('ERROR', message, details)))
+    process.stderr.write(JSON.stringify(_entry('ERROR', message, details)) + '\n')
   }
 }
 
@@ -47,7 +47,7 @@ function fatal(message: string, details?: Record<string, any>): void {
     _LEVEL === 'FATAL' || _LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' ||
     _LEVEL === 'TRACE'
   ) {
-    console.error(JSON.stringify(_entry('FATAL', message, details)))
+    process.stderr.write(JSON.stringify(_entry('FATAL', message, details)) + '\n')
   }
 }
 
