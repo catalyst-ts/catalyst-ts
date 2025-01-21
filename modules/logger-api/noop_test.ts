@@ -1,6 +1,6 @@
 import { assertEquals, assertExists } from '@std/assert'
 import { afterEach, beforeEach, describe, it } from '@std/testing/bdd'
-import { spy, assertSpyCalls, assertSpyCall, restore } from '@std/testing/mock'
+import { assertSpyCall, assertSpyCalls, restore, spy } from '@std/testing/mock'
 
 import { EventInformation, Logger, LoggerFactoryOptions, LoggerOptions, Severity } from './api.ts'
 import { NoopLogger, NoopLoggerFactory, NoopLoggerFactoryProvider } from './noop.ts'
