@@ -1,32 +1,13 @@
-import { NoopLoggerFactoryProvider } from './noop'
-import { _diag } from './internal'
+import { NoopLoggerFactoryProvider } from './noop.ts'
+import { _diag } from './internal.ts'
+
+// Private state using module-level closure
+let globalProvider: LoggerFactoryProvider = new NoopLoggerFactoryProvider()
 
 /**
- * The LoggingAPI is a singleton that provides a global logger provider.
+ * The LoggingAPI provides access to the global logger provider.
  */
-export class LoggingAPI {
-  private static _instance?: LoggingAPI
-  private globalProvider: LoggerFactoryProvider
-
-  private constructor() {
-    _diag.trace('LoggingAPI::constructor')
-    _diag.info('Initializing Catalyst Logger API')
-    this.globalProvider = new NoopLoggerFactoryProvider()
-  }
-
-  /**
-   * Gets the singleton instance of the LoggingAPI.
-   *
-   * @returns the singleton instance of the LoggingAPI.
-   */
-  static getInstance(): LoggingAPI {
-    _diag.trace('LoggingAPI::getInstance')
-    if (this._instance == null) {
-      this._instance = new LoggingAPI()
-    }
-    return this._instance
-  }
-
+export const LoggingAPI = {
   /**
    * Set a new global logger factory provider. This will replace the current global logger factory provider.
    *
@@ -35,17 +16,18 @@ export class LoggingAPI {
    */
   setGlobalFactoryProvider(provider: LoggerFactoryProvider): boolean {
     _diag.trace('LoggingAPI::setGlobalFactoryProvider')
-    this.globalProvider = provider
+    globalProvider = provider
     return true
-  }
+  },
 
   /**
+   * Gets the current global logger factory provider.
    * @returns the global logger factory provider.
    */
   getFactoryProvider(): LoggerFactoryProvider {
     _diag.trace('LoggingAPI::getFactoryProvider')
-    return this.globalProvider
-  }
+    return globalProvider
+  },
 
   /**
    * Gets a new logger factory from the global logger factory provider.
@@ -57,8 +39,8 @@ export class LoggingAPI {
    */
   getLoggerFactory(name: string, version?: string, options?: LoggerFactoryOptions): LoggerFactory {
     _diag.trace('LoggingAPI::getLoggerFactory', { name, version, options })
-    return this.globalProvider.getLoggerFactory(name, version, options)
-  }
+    return globalProvider.getLoggerFactory(name, version, options)
+  },
 
   /**
    * Disables the global logger provider. This will replace the current global logger
@@ -67,8 +49,8 @@ export class LoggingAPI {
   disable(): void {
     _diag.trace('LoggingAPI::disable')
     _diag.info('Disable global logger provider')
-    this.globalProvider = new NoopLoggerFactoryProvider()
-  }
+    globalProvider = new NoopLoggerFactoryProvider()
+  },
 }
 
 /**

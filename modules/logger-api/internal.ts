@@ -1,4 +1,6 @@
-const _LEVEL = process.env.CATALYST_LOGGER_LOG_LEVEL ?? 'WARN'
+import process from 'node:process'
+
+const _LEVEL = process.env['CATALYST_LOGGER_LOG_LEVEL'] ?? 'WARN'
 
 function _entry(level: string, message: any, details?: Record<string, any>): any {
   return {
@@ -12,31 +14,31 @@ function _entry(level: string, message: any, details?: Record<string, any>): any
 
 function trace(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('TRACE', message, details)) + '\n')
+    console.log(JSON.stringify(_entry('TRACE', message, details)))
   }
 }
 
 function debug(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('DEBUG', message, details)) + '\n')
+    console.log(JSON.stringify(_entry('DEBUG', message, details)))
   }
 }
 
 function info(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('INFO', message, details)) + '\n')
+    console.log(JSON.stringify(_entry('INFO', message, details)))
   }
 }
 
 function warn(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('WARN', message, details)) + '\n')
+    console.log(JSON.stringify(_entry('WARN', message, details)))
   }
 }
 
 function error(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stderr.write(JSON.stringify(_entry('ERROR', message, details)) + '\n')
+    console.error(JSON.stringify(_entry('ERROR', message, details)))
   }
 }
 
@@ -45,7 +47,7 @@ function fatal(message: string, details?: Record<string, any>): void {
     _LEVEL === 'FATAL' || _LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' ||
     _LEVEL === 'TRACE'
   ) {
-    process.stderr.write(JSON.stringify(_entry('FATAL', message, details)) + '\n')
+    console.error(JSON.stringify(_entry('FATAL', message, details)))
   }
 }
 

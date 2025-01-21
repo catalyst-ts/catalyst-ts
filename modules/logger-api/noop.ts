@@ -6,8 +6,8 @@ import {
   LoggerFactoryProvider,
   LoggerOptions,
   Severity,
-} from './api'
-import { _diag } from './internal'
+} from './api.ts'
+import { _diag } from './internal.ts'
 
 /**
  * A factory provider that creates NoopLoggerFactory instances.
