@@ -1,7 +1,7 @@
 import { expect } from '@std/expect'
 import { describe, it } from '@std/testing/bdd'
 
-import { RegistryAPI } from '../lib/api.ts'
+import { RegistryAPI } from './api.ts'
 import {
   _getEventFieldName,
   _getKeyFieldName,
@@ -14,7 +14,7 @@ import {
   locate,
   parameters,
   registry,
-} from '../lib/decorators.ts'
+} from './decorators.ts'
 import {
   $optional,
   $required,
@@ -25,8 +25,8 @@ import {
   LifecycleManagerCtor,
   Registry,
   Scope,
-} from '../lib/types.ts'
-import { DefaultRegistry } from '../lib/registry.ts'
+} from './types.ts'
+import { DefaultRegistry } from './registry.ts'
 
 describe('Decorators', () => {
   describe('@key', () => {

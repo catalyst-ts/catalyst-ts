@@ -9,7 +9,7 @@ import {
   OPTIONAL_TOKEN,
   REQUIRED_TOKEN,
   Scope,
-} from '../lib/types.ts'
+} from './types.ts'
 
 describe('Types', () => {
   describe('ComponentKey Validation', () => {

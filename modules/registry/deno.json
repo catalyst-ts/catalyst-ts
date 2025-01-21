@@ -1,4 +1,7 @@
 {
+  "exports": {
+    ".": "./mod.ts"
+  },
   "fmt": {
     "lineWidth": 120,
     "semiColons": false,

@@ -1,9 +1,9 @@
 import { expect } from '@std/expect'
 import { beforeEach, describe, it } from '@std/testing/bdd'
 
-import { DefaultRegistryProvider, RegistryAPI } from '../lib/api.ts'
-import { DefaultRegistry } from '../lib/registry.ts'
-import { EventContext, Registry, RegistryProvider, Scope } from '../lib/types.ts'
+import { DefaultRegistryProvider, RegistryAPI } from './api.ts'
+import { DefaultRegistry } from './registry.ts'
+import { EventContext, Registry, RegistryProvider, Scope } from './types.ts'
 
 describe('API', () => {
   describe('RegistryAPI', () => {
