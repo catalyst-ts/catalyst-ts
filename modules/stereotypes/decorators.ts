@@ -1,19 +1,33 @@
 import {
+  ComponentDetails,
   ComponentName,
-  ComponentStereotype,
   isValidComponentName,
   isValidComponentNamespace,
+  isValidMappingPattern,
   isValidStereotypeKind,
+  MappingDetails,
+  MappingPattern,
   Stereotype,
   StereotypeKind,
 } from './types.ts'
 
-const COMPONENT_STEREOTYPE = Symbol('@catalyst/stereotypes.decorators.COMPONENT_STEREOTYPE')
+const COMPONENT_DETAILS = Symbol('@catalyst/stereotypes.decorators.COMPONENT_DETAILS')
+const MAPPING_DETAILS = Symbol('@catalyst/stereotypes.decorators.MAPPING_DETAILS')
 
 interface ClassDecoratorContext {
-  kind: 'class'
-  name: string | undefined
-  metadata: Record<string | number | symbol, unknown>
+  readonly kind: 'class'
+  readonly name: string | undefined
+  readonly metadata: Record<string | number | symbol, unknown>
+  addInitializer: (initializer: () => void) => void
+}
+
+interface MethodDecoratorContext {
+  readonly kind: 'method'
+  readonly name: string | symbol
+  readonly access: { get?: () => unknown; set?: (value: unknown) => void }
+  readonly static: boolean
+  readonly private: boolean
+  readonly metadata: Record<string | number | symbol, unknown>
   addInitializer: (initializer: () => void) => void
 }
 
@@ -32,10 +46,10 @@ export const DEFAULT_NAMESPACE = undefined
  *                                 Components with the same name but different namespaces are considered distinct.
  */
 export interface ComponentOptions {
-  kind?: StereotypeKind
-  name?: ComponentName
-  namespace?: string
-  metadata?: Record<string | number | symbol, unknown>
+  readonly kind?: StereotypeKind
+  readonly name?: ComponentName
+  readonly namespace?: string
+  readonly metadata?: Record<string | number | symbol, unknown>
 }
 
 /**
@@ -103,13 +117,13 @@ export function Component(
       throw new Error(`Invalid component namespace: ${String(options.namespace)}`)
     }
 
-    const metadata: ComponentStereotype = {
+    const metadata: ComponentDetails = {
       kind: options?.kind ?? Stereotype.Component,
       name: options?.name ?? target.name,
       namespace: options?.namespace ?? DEFAULT_NAMESPACE,
       metadata: options?.metadata,
     }
-    context.metadata[COMPONENT_STEREOTYPE] = metadata
+    context.metadata[COMPONENT_DETAILS] = metadata
     return target
   }
 }
@@ -178,14 +192,85 @@ export function Controller(name?: ComponentName, metadata?: Record<string | numb
  * @Component('myComponent')
  * class MyComponent {}
  *
- * const metadata = getComponentStereotype(MyComponent);
+ * const metadata = getComponentDetails(MyComponent);
  * // metadata = { kind: Stereotype.Component, name: 'myComponent' }
  * ```
  */
-export function getComponentStereotype(target: any): ComponentStereotype | undefined {
+export function getComponentDetails(target: any): ComponentDetails | undefined {
   try {
-    return target[Symbol.metadata]?.[COMPONENT_STEREOTYPE]
+    return target[Symbol.metadata]?.[COMPONENT_DETAILS]
   } catch {
     return undefined
+  }
+}
+
+/**
+ * Decorator that maps a method to handle incoming requests or messages.
+ * 
+ * @param pattern - The pattern to match against the request path or message
+ * @param metadata - Optional metadata for the mapping
+ * @returns A method decorator function
+ * @example
+ * ```typescript
+ * @Controller()
+ * class UserController {
+ *   @mapping('users/{id}')
+ *   getUser(id: string) {
+ *     // ...
+ *   }
+ * 
+ *   @mapping('user.created', { source: 'events' })
+ *   handleUserCreated(event: UserCreatedEvent) {
+ *     // ...
+ *   }
+ * }
+ * ```
+ */
+export function mapping(pattern: MappingPattern, metadata?: Record<string | number | symbol, unknown>): any {
+  return function (target: unknown, context: MethodDecoratorContext): any {
+    if (context.kind !== 'method') {
+      throw new Error('Mapping decorator can only be used on methods')
+    }
+    if (context.static || context.private) {
+      throw new Error('Mapping decorator can only be used on public instance methods')
+    }
+    if (!isValidMappingPattern(pattern)) {
+      throw new Error(`Invalid mapping pattern: ${pattern}`)
+    }
+
+    const temp: Map<string | symbol, MappingDetails> = (context.metadata[MAPPING_DETAILS] as any) ?? new Map()
+    temp.set(context.name, { pattern, metadata })
+    context.metadata[MAPPING_DETAILS] = temp
+
+    return target
+  }
+}
+
+/**
+ * Helper function to get the mapping details from a method.
+ * 
+ * @param target - The target object containing the method
+ * @param methodName - The name of the method
+ * @returns The mapping details or undefined if not decorated
+ */
+export function getMappingDetails(target: any, methodName: string | symbol): MappingDetails | undefined {
+  try {
+    return target[Symbol.metadata]?.[MAPPING_DETAILS]?.get(methodName)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Helper function to get all mapping details from a class.
+ * 
+ * @param target - The class to get the mapping details from
+ * @returns A Map of method names to their mapping details
+ */
+export function getAllMappingDetails(target: any): Map<string | symbol, MappingDetails> {
+  try {
+    return target[Symbol.metadata]?.[MAPPING_DETAILS] ?? new Map()
+  } catch {
+    return new Map()
   }
 }

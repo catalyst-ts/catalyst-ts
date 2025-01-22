@@ -103,16 +103,66 @@ export function isValidComponentNamespace(namespace: string): boolean {
 }
 
 /**
- * Represents the metadata stored on a component class.
- * @interface ComponentStereotype
+ * Represents the details stored on a component class.
+ *
+ * @interface ComponentDetails
  * @property {StereotypeKind} kind - The kind of stereotype applied to the component
  * @property {ComponentName} name - The name of the component
  * @property {string} [namespace] - Optional namespace to prevent name collisions between components.
  *                                 Components with the same name but different namespaces are considered distinct.
  */
-export interface ComponentStereotype {
-  kind: StereotypeKind
-  name: ComponentName
-  namespace?: string
-  metadata?: Record<string | number | symbol, unknown>
+export interface ComponentDetails {
+  readonly kind: StereotypeKind
+  readonly name: ComponentName
+  readonly namespace?: string
+  readonly metadata?: Record<string | number | symbol, unknown>
+}
+
+export type MappingPattern = string
+
+/**
+ * Validates whether a given pattern meets the mapping pattern requirements.
+ *
+ * @param pattern - The pattern to validate
+ * @returns boolean - True if the pattern is valid
+ * @description Valid patterns must:
+ *  - Start with a letter [a-zA-Z]
+ *  - Can contain:
+ *    * Letters [a-zA-Z]
+ *    * Numbers [0-9]
+ *    * Special characters: periods(.), underscore (_), hyphen (-), forward slash (/)
+ *  - Can contain parameter placeholders in curly braces {param}
+ *  - Cannot:
+ *    * Start or end with a dot, slash, or brace
+ *    * Have consecutive dots or slashes
+ *    * Have unmatched braces
+ *    * Have empty braces {}
+ *    * Contain any other special characters
+ */
+export function isValidMappingPattern(pattern: string): boolean {
+  // Check for empty string or whitespace
+  if (!pattern || pattern.trim().length === 0) return false
+
+  // Check for empty or unmatched braces
+  const openBraces = pattern.match(/{/g)?.length ?? 0
+  const closeBraces = pattern.match(/}/g)?.length ?? 0
+  if (openBraces !== closeBraces) return false
+  if (pattern.includes('{}')) return false
+
+  // Check for consecutive dots or slashes
+  if (pattern.includes('..') || pattern.includes('//')) return false
+
+  // Must start with a letter and only contain valid characters
+  return /^[a-zA-Z]([a-zA-Z0-9_\-/.{}]*[a-zA-Z0-9_\-}])?$/.test(pattern)
+}
+
+/**
+ * Represents the details stored on a component method.
+ *
+ * @interface MappingDetails
+ * @property {string} pattern - The pattern to match against the request path
+ */
+export interface MappingDetails {
+  readonly pattern: string
+  readonly metadata?: Record<string | number | symbol, unknown>
 }

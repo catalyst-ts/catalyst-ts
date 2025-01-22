@@ -1,8 +1,18 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { Component, Controller, DEFAULT_NAMESPACE, getComponentStereotype, Repository, Service } from './decorators.ts'
-import { isValidComponentName, isValidComponentNamespace, Stereotype } from './types.ts'
+import {
+  Component,
+  Controller,
+  DEFAULT_NAMESPACE,
+  getAllMappingDetails,
+  getComponentDetails,
+  getMappingDetails,
+  mapping,
+  Repository,
+  Service,
+} from './decorators.ts'
+import { isValidComponentName, isValidComponentNamespace, isValidMappingPattern, Stereotype } from './types.ts'
 
 describe('Stereotype Decorators', () => {
   describe('Component Names', () => {
@@ -83,7 +93,7 @@ describe('Stereotype Decorators', () => {
         @Component({ kind })
         class TestComponent {}
 
-        const metadata = getComponentStereotype(TestComponent)
+        const metadata = getComponentDetails(TestComponent)
         expect(metadata?.kind).toBe(kind)
       })
     })
@@ -101,10 +111,10 @@ describe('Stereotype Decorators', () => {
         try {
           @Component({ kind })
           class TestComponent {}
-          expect(true).toBe(false) // Should not reach here
+          throw new Error('wrong error')
         } catch (error) {
           expect(error).toBeInstanceOf(Error)
-          expect((error as any).message).toBe(`Invalid stereotype kind: ${kind}`)
+          expect((error as Error).message).toBe(`Invalid stereotype kind: ${kind}`)
         }
       })
     })
@@ -116,8 +126,98 @@ describe('Stereotype Decorators', () => {
         @Component({ kind })
         class TestComponent {}
 
-        const metadata = getComponentStereotype(TestComponent)
+        const metadata = getComponentDetails(TestComponent)
         expect(metadata?.kind).toBe(kind)
+      })
+    })
+  })
+
+  describe('Mapping Patterns', () => {
+    it('should accept valid mapping patterns', () => {
+      const validPatterns = [
+        // HTTP/REST patterns
+        'api/v1/users',
+        'users/{id}',
+        'org/{orgId}/users/{userId}',
+        'api.users.get',
+
+        // Event patterns
+        'user.created',
+        'order.status.updated',
+        'notification_sent',
+        'audit-log-created',
+
+        // Queue/Topic patterns
+        'user-notifications',
+        'order_processing',
+        'email.notifications/high_priority',
+
+        // gRPC patterns
+        'UserService/GetUser',
+        'OrderService/CreateOrder',
+
+        // Complex patterns
+        'api/v1/users/{userId}/orders/{orderId}',
+        'events/user.profile.{action}',
+        'notifications/email/{template}/send',
+      ]
+
+      validPatterns.forEach((pattern) => {
+        expect(isValidMappingPattern(pattern), `Pattern should be valid: ${pattern}`).toBe(true)
+      })
+    })
+
+    it('should reject invalid mapping patterns', () => {
+      const invalidPatterns = [
+        '', // empty string
+        ' ', // space
+        '1api/users', // starts with number
+        '/users/{id', // unclosed brace
+        'user}/profile', // unopened brace
+        'api//users', // consecutive slashes
+        'user..profile', // consecutive dots
+        'api\\users', // backslash
+        'user@domain', // @ symbol
+        'api$endpoint', // $ symbol
+        'user+profile', // + symbol
+        'api#endpoint', // # symbol
+        'user?profile', // ? symbol
+        'api=endpoint', // = symbol
+        'user&profile', // & symbol
+      ]
+
+      invalidPatterns.forEach((pattern) => {
+        expect(isValidMappingPattern(pattern), `Pattern should be invalid: ${pattern}`).toBe(false)
+      })
+    })
+
+    it('should handle edge cases', () => {
+      // These are valid edge cases that should be accepted
+      const validEdgeCases = [
+        'a', // single letter
+        'api',
+        'A/b/c', // uppercase letters
+        'api/v1',
+        'order_123_processed',
+        'user.1.created', // segment only has a number
+      ]
+
+      validEdgeCases.forEach((pattern) => {
+        expect(isValidMappingPattern(pattern), `Pattern should be valid: ${pattern}`).toBe(true)
+      })
+
+      // These are invalid edge cases that should be rejected
+      const invalidEdgeCases = [
+        '.api', // starts with dot
+        '/api', // starts with slash
+        'api.', // ends with dot
+        'api/', // ends with slash
+        '{api}', // starts with brace
+        'api{}', // empty braces
+      ]
+
+      invalidEdgeCases.forEach((pattern) => {
+        expect(isValidMappingPattern(pattern), `Pattern should be invalid: ${pattern}`).toBe(false)
       })
     })
   })
@@ -130,7 +230,7 @@ describe('Stereotype Decorators', () => {
       })
       class ValidComponent {}
 
-      const metadata = getComponentStereotype(ValidComponent)
+      const metadata = getComponentDetails(ValidComponent)
       expect(metadata?.name).toBe('valid-name')
       expect(metadata?.namespace).toBe('com.example.app')
     })
@@ -143,7 +243,7 @@ describe('Stereotype Decorators', () => {
       })
       class SymbolComponent {}
 
-      const metadata = getComponentStereotype(SymbolComponent)
+      const metadata = getComponentDetails(SymbolComponent)
       expect(metadata?.name).toBe(symbolName)
     })
 
@@ -154,10 +254,10 @@ describe('Stereotype Decorators', () => {
           namespace: 'com.example.app',
         })
         class InvalidNameComponent {}
-        expect(true).toBe(false) // Should not reach here
+        throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as any).message).toBe('Invalid component name: 1invalid-name')
+        expect((error as Error).message).toBe('Invalid component name: 1invalid-name')
       }
     })
 
@@ -168,10 +268,10 @@ describe('Stereotype Decorators', () => {
           namespace: 'invalid..namespace', // consecutive dots
         })
         class InvalidNamespaceComponent {}
-        expect(true).toBe(false) // Should not reach here
+        throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as any).message).toBe('Invalid component namespace: invalid..namespace')
+        expect((error as Error).message).toBe('Invalid component namespace: invalid..namespace')
       }
     })
 
@@ -179,10 +279,10 @@ describe('Stereotype Decorators', () => {
       try {
         @Component('1invalid-name')
         class InvalidStringNameComponent {}
-        expect(true).toBe(false) // Should not reach here
+        throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as any).message).toBe('Invalid component name: 1invalid-name')
+        expect((error as Error).message).toBe('Invalid component name: 1invalid-name')
       }
     })
 
@@ -193,10 +293,10 @@ describe('Stereotype Decorators', () => {
           namespace: 'com.example.app',
         })
         class InvalidSymbolComponent {}
-        expect(true).toBe(false) // Should not reach here
+        throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as any).message).toBe('Cannot specify a namespace when using a symbol as a component name')
+        expect((error as Error).message).toBe('Cannot specify a namespace when using a symbol as a component name')
       }
     })
   })
@@ -206,7 +306,7 @@ describe('Stereotype Decorators', () => {
       @Component()
       class TestComponent {}
 
-      const metadata = getComponentStereotype(TestComponent)
+      const metadata = getComponentDetails(TestComponent)
       expect(metadata?.kind).toBe(Stereotype.Component)
       expect(metadata?.name).toBe('TestComponent')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -216,7 +316,7 @@ describe('Stereotype Decorators', () => {
       @Component('custom-name')
       class TestComponent {}
 
-      const metadata = getComponentStereotype(TestComponent)
+      const metadata = getComponentDetails(TestComponent)
       expect(metadata?.kind).toBe(Stereotype.Component)
       expect(metadata?.name).toBe('custom-name')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -226,7 +326,7 @@ describe('Stereotype Decorators', () => {
       @Component({ kind: 'CustomFeature' })
       class TestComponent {}
 
-      const metadata = getComponentStereotype(TestComponent)
+      const metadata = getComponentDetails(TestComponent)
       expect(metadata?.kind).toBe('CustomFeature')
       expect(metadata?.name).toBe('TestComponent')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -236,7 +336,7 @@ describe('Stereotype Decorators', () => {
       @Component({ namespace: 'com.example.app' })
       class TestComponent {}
 
-      const metadata = getComponentStereotype(TestComponent)
+      const metadata = getComponentDetails(TestComponent)
       expect(metadata?.kind).toBe(Stereotype.Component)
       expect(metadata?.name).toBe('TestComponent')
       expect(metadata?.namespace).toBe('com.example.app')
@@ -251,7 +351,7 @@ describe('Stereotype Decorators', () => {
       })
       class TestComponent {}
 
-      const metadata = getComponentStereotype(TestComponent)
+      const metadata = getComponentDetails(TestComponent)
       expect(metadata?.kind).toBe('CustomFeature')
       expect(metadata?.name).toBe('custom-name')
       expect(metadata?.namespace).toBe('com.example.app')
@@ -267,7 +367,7 @@ describe('Stereotype Decorators', () => {
         throw Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as any).message).toBe('Stereotype decorator can only be used on classes')
+        expect((error as Error).message).toBe('Stereotype decorator can only be used on classes')
       }
     })
   })
@@ -277,7 +377,7 @@ describe('Stereotype Decorators', () => {
       @Service()
       class TestService {}
 
-      const metadata = getComponentStereotype(TestService)
+      const metadata = getComponentDetails(TestService)
       expect(metadata?.kind).toBe(Stereotype.Service)
       expect(metadata?.name).toBe('TestService')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -287,7 +387,7 @@ describe('Stereotype Decorators', () => {
       @Service('custom-service')
       class TestService {}
 
-      const metadata = getComponentStereotype(TestService)
+      const metadata = getComponentDetails(TestService)
       expect(metadata?.kind).toBe(Stereotype.Service)
       expect(metadata?.name).toBe('custom-service')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -297,7 +397,7 @@ describe('Stereotype Decorators', () => {
       @Service('name', { key: 'value' })
       class TestService {}
 
-      const metadata = getComponentStereotype(TestService)
+      const metadata = getComponentDetails(TestService)
       expect(metadata?.kind).toBe(Stereotype.Service)
       expect(metadata?.name).toBe('name')
       expect(metadata?.metadata).toEqual({ key: 'value' })
@@ -309,7 +409,7 @@ describe('Stereotype Decorators', () => {
       @Repository()
       class TestRepository {}
 
-      const metadata = getComponentStereotype(TestRepository)
+      const metadata = getComponentDetails(TestRepository)
       expect(metadata?.kind).toBe(Stereotype.Repository)
       expect(metadata?.name).toBe('TestRepository')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -319,7 +419,7 @@ describe('Stereotype Decorators', () => {
       @Repository('custom-repo')
       class TestRepository {}
 
-      const metadata = getComponentStereotype(TestRepository)
+      const metadata = getComponentDetails(TestRepository)
       expect(metadata?.kind).toBe(Stereotype.Repository)
       expect(metadata?.name).toBe('custom-repo')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -329,7 +429,7 @@ describe('Stereotype Decorators', () => {
       @Repository('name', { key: 'value' })
       class TestRepository {}
 
-      const metadata = getComponentStereotype(TestRepository)
+      const metadata = getComponentDetails(TestRepository)
       expect(metadata?.kind).toBe(Stereotype.Repository)
       expect(metadata?.name).toBe('name')
       expect(metadata?.metadata).toEqual({ key: 'value' })
@@ -341,7 +441,7 @@ describe('Stereotype Decorators', () => {
       @Controller()
       class TestController {}
 
-      const metadata = getComponentStereotype(TestController)
+      const metadata = getComponentDetails(TestController)
       expect(metadata?.kind).toBe(Stereotype.Controller)
       expect(metadata?.name).toBe('TestController')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -351,7 +451,7 @@ describe('Stereotype Decorators', () => {
       @Controller('custom-controller')
       class TestController {}
 
-      const metadata = getComponentStereotype(TestController)
+      const metadata = getComponentDetails(TestController)
       expect(metadata?.kind).toBe(Stereotype.Controller)
       expect(metadata?.name).toBe('custom-controller')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
@@ -361,24 +461,24 @@ describe('Stereotype Decorators', () => {
       @Controller('name', { key: 'value' })
       class TestController {}
 
-      const metadata = getComponentStereotype(TestController)
+      const metadata = getComponentDetails(TestController)
       expect(metadata?.kind).toBe(Stereotype.Controller)
       expect(metadata?.name).toBe('name')
       expect(metadata?.metadata).toEqual({ key: 'value' })
     })
   })
 
-  describe('getComponentStereotype', () => {
+  describe('getComponentDetails', () => {
     it('should return undefined for non-decorated class', () => {
       class TestClass {}
-      expect(getComponentStereotype(TestClass)).toBeUndefined()
+      expect(getComponentDetails(TestClass)).toBeUndefined()
     })
 
     it('should return undefined for non-class values', () => {
-      expect(getComponentStereotype(null)).toBeUndefined()
-      expect(getComponentStereotype(undefined)).toBeUndefined()
-      expect(getComponentStereotype({})).toBeUndefined()
-      expect(getComponentStereotype(() => {})).toBeUndefined()
+      expect(getComponentDetails(null)).toBeUndefined()
+      expect(getComponentDetails(undefined)).toBeUndefined()
+      expect(getComponentDetails({})).toBeUndefined()
+      expect(getComponentDetails(() => {})).toBeUndefined()
     })
 
     it('should handle inheritance correctly', () => {
@@ -388,14 +488,145 @@ describe('Stereotype Decorators', () => {
       @Service('child')
       class Child extends Parent {}
 
-      const parentMetadata = getComponentStereotype(Parent)
-      const childMetadata = getComponentStereotype(Child)
+      const parentMetadata = getComponentDetails(Parent)
+      const childMetadata = getComponentDetails(Child)
 
       expect(parentMetadata?.kind).toBe(Stereotype.Component)
       expect(parentMetadata?.namespace).toBe('parent')
 
       expect(childMetadata?.kind).toBe(Stereotype.Service)
       expect(childMetadata?.name).toBe('child')
+    })
+  })
+
+  describe('@mapping decorator', () => {
+    it('should decorate methods with pattern', () => {
+      @Controller()
+      class TestController {
+        @mapping('users/{id}')
+        getUser() {}
+      }
+
+      const metadata = getMappingDetails(TestController, 'getUser')
+      expect(metadata?.pattern).toBe('users/{id}')
+      expect(metadata?.metadata).toBeUndefined()
+    })
+
+    it('should support metadata', () => {
+      @Controller()
+      class TestController {
+        @mapping('users', { method: 'GET' })
+        listUsers() {}
+      }
+
+      const metadata = getMappingDetails(TestController, 'listUsers')
+      expect(metadata?.pattern).toBe('users')
+      expect(metadata?.metadata).toEqual({ method: 'GET' })
+    })
+
+    it('should throw error for invalid patterns', () => {
+      try {
+        @Controller()
+        class TestController {
+          @mapping('/users') // Invalid: starts with slash
+          listUsers() {}
+        }
+        throw new Error('wrong error')
+      } catch (error) {
+        expect(error).toBeInstanceOf(Error)
+        expect((error as Error).message).toBe('Invalid mapping pattern: /users')
+      }
+    })
+
+    it('should throw error when used on non-methods', () => {
+      try {
+        class InvalidTest {
+          // @ts-ignore Testing runtime behavior
+          @mapping('test')
+          testProperty = 'test'
+        }
+        throw new Error('wrong error')
+      } catch (error) {
+        expect(error).toBeInstanceOf(Error)
+        expect((error as Error).message).toBe('Mapping decorator can only be used on methods')
+      }
+    })
+
+    // TODO looks like deno does not implement this correctly yet
+    // it('should throw error when used on static or private methods', () => {
+    //   try {
+    //     @Controller()
+    //     class TestController {
+    //       @mapping('test')
+    //       private testMethod() {}
+    //     }
+    //     throw new Error('wrong error')
+    //   } catch (error) {
+    //     expect(error).toBeInstanceOf(Error)
+    //     expect((error as Error).message).toBe('Mapping decorator can only be used on public instance methods')
+    //   }
+
+    //   try {
+    //     @Controller()
+    //     class TestController {
+    //       @mapping('test')
+    //       static testMethod() {}
+    //     }
+    //     throw new Error('wrong error')
+    //   } catch (error) {
+    //     expect(error).toBeInstanceOf(Error)
+    //     expect((error as Error).message).toBe('Mapping decorator can only be used on public instance methods')
+    //   }
+    // })
+
+    it('should allow multiple mappings in same controller', () => {
+      @Controller()
+      class TestController {
+        @mapping('users')
+        listUsers() {}
+
+        @mapping('users/{id}')
+        getUser() {}
+
+        @mapping('users/{id}/profile')
+        getUserProfile() {}
+      }
+
+      const allMappings = getAllMappingDetails(TestController)
+
+      expect(allMappings.size).toBe(3)
+      expect(allMappings.get('listUsers')?.pattern).toBe('users')
+      expect(allMappings.get('getUser')?.pattern).toBe('users/{id}')
+      expect(allMappings.get('getUserProfile')?.pattern).toBe('users/{id}/profile')
+    })
+
+    it('should support different pattern types', () => {
+      @Controller()
+      class TestController {
+        // HTTP/REST patterns
+        @mapping('api/v1/users')
+        listUsers() {}
+
+        // Event patterns
+        @mapping('user.created')
+        handleUserCreated() {}
+
+        // Queue/Topic patterns
+        @mapping('notifications/email')
+        sendEmail() {}
+
+        // gRPC patterns
+        @mapping('UserService/GetUser')
+        getUser() {}
+      }
+
+      const allMappings = getAllMappingDetails(TestController)
+
+      expect(allMappings.size).toBe(4)
+      expect(allMappings.get('listUsers')?.pattern).toBe('api/v1/users')
+      expect(allMappings.get('handleUserCreated')?.pattern).toBe('user.created')
+      expect(allMappings.get('sendEmail')?.pattern).toBe('notifications/email')
+      expect(allMappings.get('getUser')?.pattern).toBe('UserService/GetUser')
     })
   })
 })

@@ -68,7 +68,7 @@ type DecoratorContext =
 const KEY_FIELD_NAME = Symbol('@catalyst/registry.decorators.KEY_FIELD_NAME')
 const OPTIONS_FIELD_NAME = Symbol('@catalyst/registry.decorators.OPTIONS_FIELD_NAME')
 const REGISTRY_FIELD_NAME = Symbol('@catalyst/registry.decorators.REGISTRY_FIELD_NAME')
-const Event_FIELD_NAME = Symbol('@catalyst/registry.decorators.Event_FIELD_NAME')
+const EVENT_FIELD_NAME = Symbol('@catalyst/registry.decorators.EVENT_FIELD_NAME')
 const LOCATE_FIELD_METADATA = Symbol('@catalyst/registry.decorators.LOCATE_METADATA_KEY')
 
 /**
@@ -212,7 +212,7 @@ export function event(): any {
       throw new Error('@event can only be used on class instance fields')
     }
 
-    context.metadata[Event_FIELD_NAME] = context.name
+    context.metadata[EVENT_FIELD_NAME] = context.name
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
@@ -246,9 +246,9 @@ export function locate(key: string, parameters?: KeyParameters): any {
       throw new Error('@locate can only be used on class instance fields')
     }
 
-    const metadata: _LocateFieldMetadata[] = (context.metadata[LOCATE_FIELD_METADATA] as _LocateFieldMetadata[]) ?? []
-    metadata.push({ field: context.name, key, parameters: parameters })
-    context.metadata[LOCATE_FIELD_METADATA] = metadata
+    const temp: _LocateFieldMetadata[] = (context.metadata[LOCATE_FIELD_METADATA] as _LocateFieldMetadata[]) ?? []
+    temp.push({ field: context.name, key, parameters: parameters })
+    context.metadata[LOCATE_FIELD_METADATA] = temp
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
@@ -355,7 +355,7 @@ export function _getRegistryFieldName(target: any): string | undefined {
  * @internal
  */
 export function _getEventFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[Event_FIELD_NAME]
+  return target[Symbol.metadata]?.[EVENT_FIELD_NAME]
 }
 
 /**
