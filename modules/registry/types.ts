@@ -23,14 +23,14 @@ export function isValidComponentKey(key: string | symbol): boolean {
  *
  * @enum {string}
  * @description
- * - APPLICATION: Single instance shared across all requests
- * - EVENT: Instance scoped to a specific event context
- * - PROTOTYPE: New instance created for each request
+ * - Application: Single instance shared across all requests
+ * - Event: Instance scoped to a specific event context
+ * - Prototype: New instance created for each request
  */
 export enum Scope {
-  APPLICATION = 'APPLICATION',
-  EVENT = 'EVENT',
-  PROTOTYPE = 'PROTOTYPE',
+  Application = 'Application',
+  Event = 'Event',
+  Prototype = 'Prototype',
 }
 
 /**
@@ -69,7 +69,7 @@ export type FactoryFn<T = unknown, E extends EventContext = EventContext, R exte
  * @interface
  * @template T - The type of object being built
  */
-export interface Builder<T = unknown> {
+export interface ComponentBuilder<T = unknown> {
   build: () => Promise<T>
 }
 
@@ -78,7 +78,7 @@ export interface Builder<T = unknown> {
  *
  * @template T - The type of object the builder creates
  */
-export type BuilderCtor<T = unknown> = new (...args: any[]) => Builder<T>
+export type BuilderConstructor<T = unknown> = new (...args: any[]) => ComponentBuilder<T>
 
 /**
  * Union type representing ways to provide instance creation logic.
@@ -90,7 +90,7 @@ export type BuilderCtor<T = unknown> = new (...args: any[]) => Builder<T>
  */
 export type Provider<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> =
   | FactoryFn<T, E, R>
-  | BuilderCtor<T>
+  | BuilderConstructor<T>
 
 /**
  * Interface for managing instance lifecycles.
@@ -150,7 +150,7 @@ export interface RegistrationOptions<
   readonly scope: Scope
   readonly factory?: FactoryFn<T, E, R>
   readonly binding?: LateBindingFn<T, E, R>
-  readonly builder?: BuilderCtor<T>
+  readonly builder?: BuilderConstructor<T>
   readonly lifecycle?: LifecycleManagerCtor<T>
 }
 

@@ -2,7 +2,7 @@ import { expect } from '@std/expect'
 import { beforeEach, describe, it } from '@std/testing/bdd'
 
 import { DefaultRegistry } from './registry.ts'
-import { $required, Builder, EventContext, LifecycleManager, Registry, Scope } from './types.ts'
+import { $required, ComponentBuilder, EventContext, LifecycleManager, Registry, Scope } from './types.ts'
 import { locate, parameters } from './decorators.ts'
 
 describe('DefaultRegistry', () => {
@@ -16,7 +16,7 @@ describe('DefaultRegistry', () => {
     describe('Basic Registration', () => {
       it('should register a component with factory function', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('test-service', Scope.APPLICATION, factory)
+        registry.add('test-service', Scope.Application, factory)
 
         const instance = await registry.locate<any>('test-service')
         expect(instance).toBeDefined()
@@ -24,13 +24,13 @@ describe('DefaultRegistry', () => {
       })
 
       it('should register a component with builder class', async () => {
-        class TestBuilder implements Builder<{ value: string }> {
+        class TestBuilder implements ComponentBuilder<{ value: string }> {
           async build() {
             return { value: 'builder-test' }
           }
         }
 
-        registry.add('test-builder', Scope.APPLICATION, TestBuilder)
+        registry.add('test-builder', Scope.Application, TestBuilder)
 
         const instance = await registry.locate<any>('test-builder')
         expect(instance).toBeDefined()
@@ -41,7 +41,7 @@ describe('DefaultRegistry', () => {
         const factory = async () => ({ value: 'options-test' })
         registry.add({
           key: 'test-options',
-          scope: Scope.APPLICATION,
+          scope: Scope.Application,
           factory,
         })
 
@@ -66,7 +66,7 @@ describe('DefaultRegistry', () => {
 
         for (const key of validKeys) {
           expect(() => {
-            registry.add(key, Scope.APPLICATION, factory)
+            registry.add(key, Scope.Application, factory)
           }).not.toThrow()
         }
       })
@@ -84,7 +84,7 @@ describe('DefaultRegistry', () => {
 
         for (const key of invalidKeys) {
           expect(() => {
-            registry.add(key, Scope.APPLICATION, factory)
+            registry.add(key, Scope.Application, factory)
           }).toThrow('Invalid key format')
         }
       })
@@ -94,7 +94,7 @@ describe('DefaultRegistry', () => {
         const originalKey = Symbol('original')
         const aliasKey = Symbol('alias')
 
-        r.add(originalKey, Scope.APPLICATION, async () => ({ value: 42 }))
+        r.add(originalKey, Scope.Application, async () => ({ value: 42 }))
         r.alias(aliasKey, originalKey)
 
         const originalInstance = await r.locate<{ value: number }>(originalKey)
@@ -108,10 +108,10 @@ describe('DefaultRegistry', () => {
     describe('Error Cases', () => {
       it('should throw on duplicate key registration', () => {
         const factory = async () => ({})
-        registry.add('test-service', Scope.APPLICATION, factory)
+        registry.add('test-service', Scope.Application, factory)
 
         expect(() => {
-          registry.add('test-service', Scope.APPLICATION, factory)
+          registry.add('test-service', Scope.Application, factory)
         }).toThrow('Key already in use')
       })
 
@@ -124,7 +124,7 @@ describe('DefaultRegistry', () => {
 
       it('should throw when registering with undefined provider', () => {
         expect(() => {
-          registry.add('test-service', Scope.APPLICATION, undefined as any)
+          registry.add('test-service', Scope.Application, undefined as any)
         }).toThrow('Scope and provider must be provided')
       })
 
@@ -132,7 +132,7 @@ describe('DefaultRegistry', () => {
         expect(() => {
           registry.add({
             key: 'test-service',
-            scope: Scope.APPLICATION,
+            scope: Scope.Application,
           } as any)
         }).toThrow('Either factory or builder must be provided')
       })
@@ -154,7 +154,7 @@ describe('DefaultRegistry', () => {
 
         registry.add({
           key: 'test-lifecycle',
-          scope: Scope.APPLICATION,
+          scope: Scope.Application,
           factory: async () => ({ value: 'test' }),
           lifecycle: TestLifecycle,
         })
@@ -175,7 +175,7 @@ describe('DefaultRegistry', () => {
 
         registry.add({
           key: 'test-binding',
-          scope: Scope.APPLICATION,
+          scope: Scope.Application,
           factory: async () => {
             factoryCalled = true
             return { value: 'bound' }
@@ -200,13 +200,13 @@ describe('DefaultRegistry', () => {
     describe('Circular Dependencies', () => {
       it('should detect simple circular dependency', async () => {
         // Register service A that depends on B
-        registry.add('service-a', Scope.APPLICATION, async (reg) => {
+        registry.add('service-a', Scope.Application, async (reg) => {
           await reg.locate('service-b')
           return { name: 'A' }
         })
 
         // Register service B that depends on A
-        registry.add('service-b', Scope.APPLICATION, async (reg) => {
+        registry.add('service-b', Scope.Application, async (reg) => {
           await reg.locate('service-a')
           return { name: 'B' }
         })
@@ -219,19 +219,19 @@ describe('DefaultRegistry', () => {
 
       it('should detect indirect circular dependency', async () => {
         // Register service A that depends on B
-        registry.add('service-a', Scope.APPLICATION, async (reg) => {
+        registry.add('service-a', Scope.Application, async (reg) => {
           await reg.locate('service-b')
           return { name: 'A' }
         })
 
         // Register service B that depends on C
-        registry.add('service-b', Scope.APPLICATION, async (reg) => {
+        registry.add('service-b', Scope.Application, async (reg) => {
           await reg.locate('service-c')
           return { name: 'B' }
         })
 
         // Register service C that depends on A
-        registry.add('service-c', Scope.APPLICATION, async (reg) => {
+        registry.add('service-c', Scope.Application, async (reg) => {
           await reg.locate('service-a')
           return { name: 'C' }
         })
@@ -243,7 +243,7 @@ describe('DefaultRegistry', () => {
       })
 
       it('should handle self-referential dependencies for factory', async () => {
-        registry.add('service-a', Scope.APPLICATION, async (reg) => {
+        registry.add('service-a', Scope.Application, async (reg) => {
           await reg.locate('service-a')
           return { name: 'A' }
         })
@@ -257,7 +257,7 @@ describe('DefaultRegistry', () => {
       it('should handle self-referential dependencies for builder', () => {
         const r = new DefaultRegistry()
 
-        class ServiceABuilder implements Builder<any> {
+        class ServiceABuilder implements ComponentBuilder<any> {
           @locate('service-a')
           private readonly a: any = $required()
 
@@ -267,7 +267,7 @@ describe('DefaultRegistry', () => {
         }
 
         expect(() => {
-          r.add('service-a', Scope.APPLICATION, ServiceABuilder)
+          r.add('service-a', Scope.Application, ServiceABuilder)
         }).toThrow('Circular dependency detected: service-a -> service-a')
       })
     })
@@ -277,7 +277,7 @@ describe('DefaultRegistry', () => {
     describe('Basic Aliasing', () => {
       it('should allow locating a component through an alias', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('original-service', Scope.APPLICATION, factory)
+        registry.add('original-service', Scope.Application, factory)
         registry.alias('alias-service', 'original-service')
 
         const instance = await registry.locate<any>('alias-service')
@@ -287,7 +287,7 @@ describe('DefaultRegistry', () => {
 
       it('should allow chained aliases (alias to an alias)', async () => {
         const factory = async () => ({ value: 'test', id: Math.random() })
-        registry.add('original-service', Scope.APPLICATION, factory)
+        registry.add('original-service', Scope.Application, factory)
 
         // Create first level alias
         registry.alias('first-alias', 'original-service')
@@ -307,7 +307,7 @@ describe('DefaultRegistry', () => {
 
       it('should allow multiple aliases for the same target', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('original-service', Scope.APPLICATION, factory)
+        registry.add('original-service', Scope.Application, factory)
         registry.alias('alias-1', 'original-service')
         registry.alias('alias-2', 'original-service')
 
@@ -319,9 +319,9 @@ describe('DefaultRegistry', () => {
         expect(instance2.value).toBe('test')
       })
 
-      it('should share the same instance for APPLICATION scope', async () => {
+      it('should share the same instance for Application scope', async () => {
         const factory = async () => ({ value: 'test', id: Math.random() })
-        registry.add('original-service', Scope.APPLICATION, factory)
+        registry.add('original-service', Scope.Application, factory)
         registry.alias('alias-service', 'original-service')
 
         const instance1 = await registry.locate<any>('original-service')
@@ -341,7 +341,7 @@ describe('DefaultRegistry', () => {
           '_service',
         ]
 
-        registry.add('original-service', Scope.APPLICATION, async () => ({}))
+        registry.add('original-service', Scope.Application, async () => ({}))
 
         for (const key of invalidKeys) {
           expect(() => {
@@ -360,7 +360,7 @@ describe('DefaultRegistry', () => {
           '_service',
         ]
 
-        registry.add('original-service', Scope.APPLICATION, async () => ({}))
+        registry.add('original-service', Scope.Application, async () => ({}))
 
         for (const key of invalidKeys) {
           expect(() => {
@@ -378,8 +378,8 @@ describe('DefaultRegistry', () => {
       })
 
       it('should throw when alias key is already in use as a registration', () => {
-        registry.add('service-1', Scope.APPLICATION, async () => ({}))
-        registry.add('service-2', Scope.APPLICATION, async () => ({}))
+        registry.add('service-1', Scope.Application, async () => ({}))
+        registry.add('service-2', Scope.Application, async () => ({}))
 
         expect(() => {
           registry.alias('service-2', 'service-1')
@@ -387,8 +387,8 @@ describe('DefaultRegistry', () => {
       })
 
       it('should throw when alias key is already in use as an alias', () => {
-        registry.add('service-1', Scope.APPLICATION, async () => ({}))
-        registry.add('service-2', Scope.APPLICATION, async () => ({}))
+        registry.add('service-1', Scope.Application, async () => ({}))
+        registry.add('service-2', Scope.Application, async () => ({}))
         registry.alias('alias-service', 'service-1')
 
         expect(() => {
@@ -400,7 +400,7 @@ describe('DefaultRegistry', () => {
     describe('Advanced Cases', () => {
       it('should support path parameters in aliases', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('usersvc/{id}', Scope.APPLICATION, factory)
+        registry.add('usersvc/{id}', Scope.Application, factory)
         registry.alias('user-service/{id}', 'usersvc/{id}')
 
         const instance = await registry.locate<any>({
@@ -414,8 +414,8 @@ describe('DefaultRegistry', () => {
       it('should maintain scope behavior through aliases', async () => {
         const factory = async () => ({ value: 'test', id: Math.random() })
 
-        // Test PROTOTYPE scope
-        registry.add('proto-service', Scope.PROTOTYPE, factory)
+        // Test Prototype scope
+        registry.add('proto-service', Scope.Prototype, factory)
         registry.alias('alias-proto', 'proto-service')
         const proto1 = await registry.locate<any>('alias-proto')
         const proto2 = await registry.locate<any>('alias-proto')
@@ -423,8 +423,8 @@ describe('DefaultRegistry', () => {
         expect(proto1.id).not.toBe(proto2.id)
         expect(proto1.id).not.toBe(proto3.id)
 
-        // Test EVENT scope
-        registry.add('event-service', Scope.EVENT, factory)
+        // Test Event scope
+        registry.add('event-service', Scope.Event, factory)
         registry.alias('alias-event', 'event-service')
         const event = { eventId: '123' }
         const event1 = await registry.locate<any>('alias-event', event)
@@ -433,8 +433,8 @@ describe('DefaultRegistry', () => {
         expect(event1.id).toBe(event2.id)
         expect(event1.id).toBe(event3.id)
 
-        // Test APPLICATION scope
-        registry.add('app-service', Scope.APPLICATION, factory)
+        // Test Application scope
+        registry.add('app-service', Scope.Application, factory)
         registry.alias('alias-app', 'app-service')
         const app1 = await registry.locate<any>('alias-app')
         const app2 = await registry.locate<any>('alias-app')
@@ -445,7 +445,7 @@ describe('DefaultRegistry', () => {
 
       it('should support circular dependency detection through aliases', async () => {
         // Register service A that depends on alias-b
-        registry.add('service-a', Scope.APPLICATION, async (reg) => {
+        registry.add('service-a', Scope.Application, async (reg) => {
           await reg.locate('service-b')
           return { name: 'A' }
         })
@@ -454,7 +454,7 @@ describe('DefaultRegistry', () => {
         registry.alias('alias-a', 'service-a')
 
         // Register service B that depends on service-a
-        registry.add('service-b', Scope.APPLICATION, async (reg) => {
+        registry.add('service-b', Scope.Application, async (reg) => {
           await reg.locate('alias-a')
           return { name: 'B' }
         })
@@ -477,7 +477,7 @@ describe('DefaultRegistry', () => {
     describe('Basic Resolution', () => {
       it('should resolve a simple registration', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('my-service', Scope.APPLICATION, factory)
+        registry.add('my-service', Scope.Application, factory)
 
         const instance = await registry.locate<any>('my-service')
         expect(instance).toBeDefined()
@@ -486,7 +486,7 @@ describe('DefaultRegistry', () => {
 
       it('should resolve using both key and options format', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('my-service', Scope.APPLICATION, factory)
+        registry.add('my-service', Scope.Application, factory)
 
         const instance1 = await registry.locate('my-service')
         const instance2 = await registry.locate({ key: 'my-service' })
@@ -498,7 +498,7 @@ describe('DefaultRegistry', () => {
 
       it('should pass the event context to the factory', async () => {
         const factory = async (_reg: Registry, event?: any) => ({ eventId: event?.eventId })
-        registry.add('my-service', Scope.EVENT, factory)
+        registry.add('my-service', Scope.Event, factory)
 
         const event = { eventId: '123' }
         const instance = await registry.locate<any>('my-service', event)
@@ -508,7 +508,7 @@ describe('DefaultRegistry', () => {
 
     describe('Path Parameters', () => {
       it('should resolve path parameters in key', async () => {
-        class BuilderA implements Builder<any> {
+        class BuilderA implements ComponentBuilder<any> {
           @parameters()
           private params: any = $required()
 
@@ -516,10 +516,10 @@ describe('DefaultRegistry', () => {
             return { id: this.params?.id }
           }
         }
-        registry.add('user/{id}', Scope.APPLICATION, BuilderA)
+        registry.add('user/{id}', Scope.Application, BuilderA)
 
         const factory = async (_reg: Registry, _event?: any, params?: any) => ({ id: params?.id })
-        registry.add('profile/{id}', Scope.APPLICATION, factory)
+        registry.add('profile/{id}', Scope.Application, factory)
 
         const instance1 = await registry.locate<any>({
           key: 'user/{id}',
@@ -536,7 +536,7 @@ describe('DefaultRegistry', () => {
 
       it('should throw if required path parameters are missing', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('user/{id}/profile/{type}', Scope.APPLICATION, factory)
+        registry.add('user/{id}/profile/{type}', Scope.Application, factory)
 
         await expect(
           registry.locate({
@@ -548,7 +548,7 @@ describe('DefaultRegistry', () => {
 
       it('should throw if extra path parameters are passed', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('profile/{type}', Scope.APPLICATION, factory)
+        registry.add('profile/{type}', Scope.Application, factory)
 
         await expect(
           registry.locate({
@@ -563,7 +563,7 @@ describe('DefaultRegistry', () => {
           userId: params?.userId,
           profileId: params?.profileId,
         })
-        registry.add('user/{userId}/profile/{profileId}', Scope.APPLICATION, factory)
+        registry.add('user/{userId}/profile/{profileId}', Scope.Application, factory)
 
         const instance = await registry.locate<any>({
           key: 'user/{userId}/profile/{profileId}',
@@ -591,27 +591,27 @@ describe('DefaultRegistry', () => {
     })
 
     describe('Scope Behavior', () => {
-      it('should create new instances for PROTOTYPE scope', async () => {
+      it('should create new instances for Prototype scope', async () => {
         const factory = async () => ({ id: Math.random() })
-        registry.add('proto-service', Scope.PROTOTYPE, factory)
+        registry.add('proto-service', Scope.Prototype, factory)
 
         const instance1 = await registry.locate<any>('proto-service')
         const instance2 = await registry.locate<any>('proto-service')
         expect(instance1.id).not.toBe(instance2.id)
       })
 
-      it('should reuse instances for APPLICATION scope', async () => {
+      it('should reuse instances for Application scope', async () => {
         const factory = async () => ({ id: Math.random() })
-        registry.add('app-service', Scope.APPLICATION, factory)
+        registry.add('app-service', Scope.Application, factory)
 
         const instance1 = await registry.locate<any>('app-service')
         const instance2 = await registry.locate<any>('app-service')
         expect(instance1.id).toBe(instance2.id)
       })
 
-      it('should reuse instances for EVENT scope within same event', async () => {
+      it('should reuse instances for Event scope within same event', async () => {
         const factory = async () => ({ id: Math.random() })
-        registry.add('event-service', Scope.EVENT, factory)
+        registry.add('event-service', Scope.Event, factory)
 
         const event1 = { eventId: '123' }
         const event2 = { eventId: '456' }
@@ -624,24 +624,24 @@ describe('DefaultRegistry', () => {
         expect(instance1.id).not.toBe(instance3.id)
       })
 
-      it('should throw when EVENT scope is used without eventId', async () => {
+      it('should throw when Event scope is used without eventId', async () => {
         const factory = async () => ({ value: 'test' })
-        registry.add('event-service', Scope.EVENT, factory)
+        registry.add('event-service', Scope.Event, factory)
 
         await expect(
           registry.locate('event-service'),
-        ).rejects.toThrow('Context with eventId is required for EVENT scoped instances')
+        ).rejects.toThrow('Context with eventId is required for Event scoped instances')
       })
     })
 
     describe('Error Cases', () => {
       it('should handle circular dependencies', async () => {
-        registry.add('service-a', Scope.APPLICATION, async (reg) => {
+        registry.add('service-a', Scope.Application, async (reg) => {
           await reg.locate('service-b')
           return { name: 'A' }
         })
 
-        registry.add('service-b', Scope.APPLICATION, async (reg) => {
+        registry.add('service-b', Scope.Application, async (reg) => {
           await reg.locate('service-a')
           return { name: 'B' }
         })
@@ -680,14 +680,14 @@ describe('DefaultRegistry', () => {
       r = new DefaultRegistry()
 
       // Register base services
-      r.add('singletonService', Scope.APPLICATION, async () => new SingletonScopedService())
-      r.add('eventService', Scope.EVENT, async () => new EventScopedService())
-      r.add('protoService', Scope.PROTOTYPE, async () => new PrototypeScopedService())
+      r.add('singletonService', Scope.Application, async () => new SingletonScopedService())
+      r.add('eventService', Scope.Event, async () => new EventScopedService())
+      r.add('protoService', Scope.Prototype, async () => new PrototypeScopedService())
     })
 
-    describe('EVENT scope dependencies', () => {
-      it('should allow EVENT components to depend on PROTOTYPE components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+    describe('Event scope dependencies', () => {
+      it('should allow Event components to depend on Prototype components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('protoService')
           private readonly dep: any = $required()
 
@@ -695,12 +695,12 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.EVENT, TestServiceBuilder)
+        r.add('service', Scope.Event, TestServiceBuilder)
         await expect(r.locate('service', event)).resolves.toBeDefined()
       })
 
-      it('should allow EVENT components to depend on APPLICATION components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+      it('should allow Event components to depend on Application components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('singletonService')
           private readonly dep: any = $required()
 
@@ -708,12 +708,12 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.EVENT, TestServiceBuilder)
+        r.add('service', Scope.Event, TestServiceBuilder)
         await expect(r.locate('service', event)).resolves.toBeDefined()
       })
 
-      it('should allow EVENT components to depend on EVENT components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+      it('should allow Event components to depend on Event components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('eventService')
           private readonly dep: any = $required()
 
@@ -721,14 +721,14 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.EVENT, TestServiceBuilder)
+        r.add('service', Scope.Event, TestServiceBuilder)
         await expect(r.locate('service', event)).resolves.toBeDefined()
       })
     })
 
-    describe('APPLICATION scope dependencies', () => {
-      it('should allow APPLICATION components to depend on PROTOTYPE components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+    describe('Application scope dependencies', () => {
+      it('should allow Application components to depend on Prototype components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('protoService')
           private readonly dep: any = $required()
 
@@ -736,12 +736,12 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.APPLICATION, TestServiceBuilder)
+        r.add('service', Scope.Application, TestServiceBuilder)
         await expect(r.locate('service')).resolves.toBeDefined()
       })
 
-      it('should allow APPLICATION components to depend on APPLICATION components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+      it('should allow Application components to depend on Application components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('singletonService')
           private readonly dep: any = $required()
 
@@ -749,12 +749,12 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.APPLICATION, TestServiceBuilder)
+        r.add('service', Scope.Application, TestServiceBuilder)
         await expect(r.locate('service')).resolves.toBeDefined()
       })
 
-      it('should not allow APPLICATION components to depend on EVENT components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+      it('should not allow Application components to depend on Event components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('eventService')
           private readonly dep: any = $required()
 
@@ -762,17 +762,17 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.APPLICATION, TestServiceBuilder)
+        r.add('service', Scope.Application, TestServiceBuilder)
         await expect(r.locate('service'))
           .rejects.toThrow(
-            /Invalid dependency: eventService \(EVENT\) cannot be injected into APPLICATION scoped component/,
+            /Invalid dependency: eventService \(Event\) cannot be injected into Application scoped component/,
           )
       })
     })
 
-    describe('PROTOTYPE scope dependencies', () => {
-      it('should allow PROTOTYPE components to depend on PROTOTYPE components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+    describe('Prototype scope dependencies', () => {
+      it('should allow Prototype components to depend on Prototype components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('protoService')
           private readonly dep: any = $required()
 
@@ -780,12 +780,12 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.PROTOTYPE, TestServiceBuilder)
+        r.add('service', Scope.Prototype, TestServiceBuilder)
         await expect(r.locate('service')).resolves.toBeDefined()
       })
 
-      it('should allow PROTOTYPE components to depend on APPLICATION components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+      it('should allow Prototype components to depend on Application components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('singletonService')
           private readonly dep: any = $required()
 
@@ -793,12 +793,12 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.PROTOTYPE, TestServiceBuilder)
+        r.add('service', Scope.Prototype, TestServiceBuilder)
         await expect(r.locate('service')).resolves.toBeDefined()
       })
 
-      it('should allow PROTOTYPE components to depend on EVENT components', async () => {
-        class TestServiceBuilder implements Builder<any> {
+      it('should allow Prototype components to depend on Event components', async () => {
+        class TestServiceBuilder implements ComponentBuilder<any> {
           @locate('eventService')
           private readonly dep: any = $required()
 
@@ -806,7 +806,7 @@ describe('DefaultRegistry', () => {
             return {}
           }
         }
-        r.add('service', Scope.PROTOTYPE, TestServiceBuilder)
+        r.add('service', Scope.Prototype, TestServiceBuilder)
         await expect(r.locate('service', event)).resolves.toBeDefined()
       })
     })
@@ -818,7 +818,7 @@ describe('DefaultRegistry', () => {
         const r = new DefaultRegistry()
         let receivedRegistry: Registry<EventContext> | undefined
 
-        r.add('service', Scope.APPLICATION, async (registry) => {
+        r.add('service', Scope.Application, async (registry) => {
           receivedRegistry = registry
           return { value: 42 }
         })
@@ -832,7 +832,7 @@ describe('DefaultRegistry', () => {
         let receivedEvent: EventContext | undefined
         const testEvent: EventContext = { eventId: 'test-event', customData: 'test-value' }
 
-        r.add('service', Scope.EVENT, async (registry, event) => {
+        r.add('service', Scope.Event, async (registry, event) => {
           receivedEvent = event
           return { value: 42 }
         })
@@ -847,7 +847,7 @@ describe('DefaultRegistry', () => {
         let receivedParams: any
         const r = new DefaultRegistry()
 
-        r.add('service/{id}', Scope.APPLICATION, async (registry, event, params) => {
+        r.add('service/{id}', Scope.Application, async (registry, event, params) => {
           receivedParams = params
           return { value: 42 }
         })
@@ -859,11 +859,11 @@ describe('DefaultRegistry', () => {
         expect(receivedParams.id).toBe('123')
       })
 
-      it('should handle undefined event parameter for non-EVENT scopes', async () => {
+      it('should handle undefined event parameter for non-Event scopes', async () => {
         const r = new DefaultRegistry()
         let receivedEvent: EventContext | undefined
 
-        r.add('service', Scope.APPLICATION, async (registry, event) => {
+        r.add('service', Scope.Application, async (registry, event) => {
           receivedEvent = event
           return { value: 42 }
         })
@@ -876,10 +876,10 @@ describe('DefaultRegistry', () => {
         const r = new DefaultRegistry()
 
         // Register a dependency first
-        r.add('dependency', Scope.APPLICATION, async () => ({ value: 'dep-value' }))
+        r.add('dependency', Scope.Application, async () => ({ value: 'dep-value' }))
 
         // Register a service that uses the registry to locate the dependency
-        r.add('service', Scope.APPLICATION, async (registry) => {
+        r.add('service', Scope.Application, async (registry) => {
           const dep = await registry.locate<any>('dependency')
           return {
             depValue: dep.value,
@@ -895,12 +895,12 @@ describe('DefaultRegistry', () => {
         const testEvent: EventContext = { eventId: 'test-event' }
 
         // Register a dependency that uses the event
-        r.add('eventDep', Scope.EVENT, async (registry, event) => ({
+        r.add('eventDep', Scope.Event, async (registry, event) => ({
           eventId: event?.eventId,
         }))
 
         // Register a service that uses both registry and event
-        r.add('service', Scope.EVENT, async (registry, event) => {
+        r.add('service', Scope.Event, async (registry, event) => {
           const dep = await registry.locate<any>('eventDep', event)
           return {
             eventId: event?.eventId,
@@ -943,13 +943,13 @@ describe('DefaultRegistry', () => {
       }
 
       // Builders that handle dependency injection
-      class ConnectionBuilder implements Builder<Connection> {
+      class ConnectionBuilder implements ComponentBuilder<Connection> {
         async build(): Promise<Connection> {
           return new Connection()
         }
       }
 
-      class UserRepositoryBuilder implements Builder<UserRepository> {
+      class UserRepositoryBuilder implements ComponentBuilder<UserRepository> {
         @locate('connection')
         private readonly connection: Connection = $required()
 
@@ -958,7 +958,7 @@ describe('DefaultRegistry', () => {
         }
       }
 
-      class UserServiceBuilder implements Builder<UserService> {
+      class UserServiceBuilder implements ComponentBuilder<UserService> {
         @locate('repository')
         private readonly repository: UserRepository = $required()
 
@@ -971,9 +971,9 @@ describe('DefaultRegistry', () => {
         const r = new DefaultRegistry()
 
         // Register components with their builders
-        r.add('connection', Scope.APPLICATION, ConnectionBuilder)
-        r.add('repository', Scope.PROTOTYPE, UserRepositoryBuilder)
-        r.add('userService', Scope.PROTOTYPE, UserServiceBuilder)
+        r.add('connection', Scope.Application, ConnectionBuilder)
+        r.add('repository', Scope.Prototype, UserRepositoryBuilder)
+        r.add('userService', Scope.Prototype, UserServiceBuilder)
 
         const userService = await r.locate<UserService>('userService')
         expect(userService).toBeInstanceOf(UserService)
@@ -997,9 +997,9 @@ describe('DefaultRegistry', () => {
         const r = new DefaultRegistry()
 
         // Register a mix of factory functions and constructor-based builders
-        r.add('connection', Scope.APPLICATION, ConnectionBuilder)
-        r.add('repository', Scope.PROTOTYPE, UserRepositoryBuilder)
-        r.add('counter', Scope.PROTOTYPE, async () => ({ value: 42 }))
+        r.add('connection', Scope.Application, ConnectionBuilder)
+        r.add('repository', Scope.Prototype, UserRepositoryBuilder)
+        r.add('counter', Scope.Prototype, async () => ({ value: 42 }))
 
         const repo = await r.locate<UserRepository>('repository')
         const counter = await r.locate<{ value: number }>('counter')
@@ -1030,7 +1030,7 @@ describe('DefaultRegistry', () => {
 
       r.add({
         key: 'service',
-        scope: Scope.APPLICATION,
+        scope: Scope.Application,
         factory: async () => ({ value: 42 }),
         lifecycle: TestLifecycle,
       })
@@ -1047,7 +1047,7 @@ describe('DefaultRegistry', () => {
       const r = new DefaultRegistry()
       const lifecycleEvents: string[] = []
 
-      class TestServiceBuilder implements Builder<any> {
+      class TestServiceBuilder implements ComponentBuilder<any> {
         async build(): Promise<any> {
           return { value: 'test' }
         }
@@ -1067,7 +1067,7 @@ describe('DefaultRegistry', () => {
 
       r.add({
         key: 'service',
-        scope: Scope.EVENT,
+        scope: Scope.Event,
         builder: TestServiceBuilder,
         lifecycle: TestLifecycle,
       })
@@ -1099,14 +1099,14 @@ describe('DefaultRegistry', () => {
 
       r.add({
         key: 'service1',
-        scope: Scope.EVENT,
+        scope: Scope.Event,
         factory: async () => ({ value: 'one' }),
         lifecycle: TestLifecycle,
       })
 
       r.add({
         key: 'service2',
-        scope: Scope.EVENT,
+        scope: Scope.Event,
         factory: async () => ({ value: 'two' }),
         lifecycle: TestLifecycle,
       })
@@ -1132,7 +1132,7 @@ describe('DefaultRegistry', () => {
 
       r.add({
         key: 'service',
-        scope: Scope.APPLICATION,
+        scope: Scope.Application,
         factory: async () => ({ value: 42 }),
         binding: async (instance: any, registry) => {
           bindingEvents.push(`bound:${String(instance.value)}`)
@@ -1150,7 +1150,7 @@ describe('DefaultRegistry', () => {
       const r = new DefaultRegistry()
       const bindingEvents: string[] = []
 
-      class TestServiceBuilder implements Builder<any> {
+      class TestServiceBuilder implements ComponentBuilder<any> {
         async build(): Promise<any> {
           return { value: 'test' }
         }
@@ -1158,7 +1158,7 @@ describe('DefaultRegistry', () => {
 
       r.add({
         key: 'service',
-        scope: Scope.APPLICATION,
+        scope: Scope.Application,
         builder: TestServiceBuilder,
         binding: async (instance: any, registry) => {
           bindingEvents.push(`bound:${String(instance.value)}`)
@@ -1178,13 +1178,13 @@ describe('DefaultRegistry', () => {
 
       r.add({
         key: 'dependency',
-        scope: Scope.APPLICATION,
+        scope: Scope.Application,
         factory: async () => ({ dep: true }),
       })
 
       r.add({
         key: 'service/{timeout}',
-        scope: Scope.EVENT,
+        scope: Scope.Event,
         factory: async () => ({ value: 'test' }),
         binding: async (instance: any, registry, event, params) => {
           const dep = await registry.locate<any>('dependency')
@@ -1226,7 +1226,7 @@ describe('DefaultRegistry', () => {
 
       r.add({
         key: 'service',
-        scope: Scope.APPLICATION,
+        scope: Scope.Application,
         factory: async () => ({ value: 'test' }),
         lifecycle: TestLifecycle,
         binding: async (instance) => {

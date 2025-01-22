@@ -1,6 +1,6 @@
 import {
-  Builder,
-  BuilderCtor,
+  ComponentBuilder,
+  BuilderConstructor,
   ComponentKey,
   EventContext,
   FactoryFn,
@@ -27,7 +27,7 @@ import {
 interface Registration<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> {
   readonly scope: Scope
   readonly factory?: FactoryFn<T, E, R>
-  readonly builder?: BuilderCtor<T>
+  readonly builder?: BuilderConstructor<T>
   readonly lifecycle?: new (instance: T) => LifecycleManager<T>
   readonly binding?: LateBindingFn<T, E, R>
 }
@@ -37,7 +37,7 @@ const GLOBAL_CONTEXT_ID = Symbol('@catalyst/registry.registry.GLOBAL_CONTEXT_ID'
 /**
  * Default implementation of the Registry interface.
  * Manages component registration, resolution, and lifecycle with support for:
- * - Multiple scope types (APPLICATION, EVENT, PROTOTYPE)
+ * - Multiple scope types (Application, Event, Prototype)
  * - Dependency injection via decorators
  * - Path parameter resolution
  * - Component aliasing
@@ -48,10 +48,10 @@ const GLOBAL_CONTEXT_ID = Symbol('@catalyst/registry.registry.GLOBAL_CONTEXT_ID'
  * @example
  * ```typescript
  * // Register a singleton component
- * registry.add('config', Scope.APPLICATION, ConfigBuilder)
+ * registry.add('config', Scope.Application, ConfigBuilder)
  *
  * // Register a component with path parameters
- * registry.add('user/{userId}', Scope.EVENT, UserBuilder)
+ * registry.add('user/{userId}', Scope.Event, UserBuilder)
  *
  * // Locate a component with parameters
  * const user = await registry.locate({
@@ -222,12 +222,12 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
 
     try {
       switch (registration.scope) {
-        case Scope.PROTOTYPE:
+        case Scope.Prototype:
           return await this.createInstance(targetKey, registration, eventArg, parameters)
 
-        case Scope.EVENT:
+        case Scope.Event:
           if (eventArg?.eventId === undefined) {
-            throw new Error('Context with eventId is required for EVENT scoped instances')
+            throw new Error('Context with eventId is required for Event scoped instances')
           }
           return await this.getOrCreateInstance(
             targetKey,
@@ -238,7 +238,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
             parameters,
           )
 
-        case Scope.APPLICATION:
+        case Scope.Application:
           return await this.getOrCreateInstance(
             targetKey,
             resolvedKey,
@@ -391,7 +391,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    *
    * @returns True if the provider is a builder constructor, false otherwise
    */
-  private isBuilderCtor(provider: any): provider is new (...args: any[]) => Builder<any> {
+  private isBuilderCtor(provider: any): provider is new (...args: any[]) => ComponentBuilder<any> {
     return typeof provider === 'function' && 'prototype' in provider
   }
 
@@ -459,9 +459,9 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    * @throws {Error} If the scope dependency is invalid
    */
   private validateScopeDependency(targetScope: Scope, dependencyScope: Scope, dependencyKey: string): void {
-    if (targetScope === Scope.APPLICATION && dependencyScope === Scope.EVENT) {
+    if (targetScope === Scope.Application && dependencyScope === Scope.Event) {
       throw new Error(
-        `Invalid dependency: ${dependencyKey} (${dependencyScope}) cannot be injected into APPLICATION scoped component`,
+        `Invalid dependency: ${dependencyKey} (${dependencyScope}) cannot be injected into Application scoped component`,
       )
     }
   }

@@ -28,47 +28,47 @@ interface ClassFieldDecoratorContext {
   addInitializer: (initializer: () => void) => void
 }
 
-interface ClassMethodDecoratorContext {
-  kind: 'method'
-  name: string | symbol
-  access: { get: () => unknown }
-  static: boolean
-  private: boolean
-  metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
-}
+// interface ClassMethodDecoratorContext {
+//   kind: 'method'
+//   name: string | symbol
+//   access: { get: () => unknown }
+//   static: boolean
+//   private: boolean
+//   metadata: Record<string | number | symbol, unknown>
+//   addInitializer: (initializer: () => void) => void
+// }
 
-interface ClassGetterDecoratorContext {
-  kind: 'getter'
-  name: string | symbol
-  access: { get: () => unknown }
-  static: boolean
-  private: boolean
-  metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
-}
+// interface ClassGetterDecoratorContext {
+//   kind: 'getter'
+//   name: string | symbol
+//   access: { get: () => unknown }
+//   static: boolean
+//   private: boolean
+//   metadata: Record<string | number | symbol, unknown>
+//   addInitializer: (initializer: () => void) => void
+// }
 
-interface ClassSetterDecoratorContext {
-  kind: 'setter'
-  name: string | symbol
-  access: { set: (value: unknown) => void }
-  static: boolean
-  private: boolean
-  metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
-}
+// interface ClassSetterDecoratorContext {
+//   kind: 'setter'
+//   name: string | symbol
+//   access: { set: (value: unknown) => void }
+//   static: boolean
+//   private: boolean
+//   metadata: Record<string | number | symbol, unknown>
+//   addInitializer: (initializer: () => void) => void
+// }
 
 type DecoratorContext =
   | ClassDecoratorContext
   | ClassFieldDecoratorContext
-  | ClassMethodDecoratorContext
-  | ClassGetterDecoratorContext
-  | ClassSetterDecoratorContext
+  // | ClassMethodDecoratorContext
+  // | ClassGetterDecoratorContext
+  // | ClassSetterDecoratorContext
 
 const KEY_FIELD_NAME = Symbol('@catalyst/registry.decorators.KEY_FIELD_NAME')
 const OPTIONS_FIELD_NAME = Symbol('@catalyst/registry.decorators.OPTIONS_FIELD_NAME')
 const REGISTRY_FIELD_NAME = Symbol('@catalyst/registry.decorators.REGISTRY_FIELD_NAME')
-const EVENT_FIELD_NAME = Symbol('@catalyst/registry.decorators.EVENT_FIELD_NAME')
+const Event_FIELD_NAME = Symbol('@catalyst/registry.decorators.Event_FIELD_NAME')
 const LOCATE_FIELD_METADATA = Symbol('@catalyst/registry.decorators.LOCATE_METADATA_KEY')
 
 /**
@@ -82,7 +82,7 @@ export interface _LocateFieldMetadata {
 }
 
 /**
- * Registration options for the @builder decorator
+ * Registration options for the @Builder decorator
  */
 export interface BuilderOptions<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> {
   readonly key: ComponentKey
@@ -212,7 +212,7 @@ export function event(): any {
       throw new Error('@event can only be used on class instance fields')
     }
 
-    context.metadata[EVENT_FIELD_NAME] = context.name
+    context.metadata[Event_FIELD_NAME] = context.name
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
@@ -266,7 +266,7 @@ export function locate(key: string, parameters?: KeyParameters): any {
  * @example
  * ```typescript
  * // Basic usage with key and scope
- * @builder('myService', Scope.APPLICATION)
+ * @Builder('myService', Scope.Application)
  * class MyServiceBuilder implements Builder<MyService> {
  *   async build(): Promise<MyService> {
  *     return new MyService()
@@ -274,9 +274,9 @@ export function locate(key: string, parameters?: KeyParameters): any {
  * }
  *
  * // Advanced usage with options object
- * @builder({
+ * @Builder({
  *   key: 'myService',
- *   scope: Scope.APPLICATION,
+ *   scope: Scope.Application,
  *   lifecycle: new CustomLifecycle(),
  *   binding: new CustomBinding(),
  *   registry: customRegistry
@@ -288,20 +288,20 @@ export function locate(key: string, parameters?: KeyParameters): any {
  * }
  * ```
  */
-export function builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
+export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   key: ComponentKey,
   scope?: Scope,
 ): any
-export function builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
+export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   options: BuilderOptions<T, E, R>,
 ): any
-export function builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
+export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   keyOrOptions: ComponentKey | BuilderOptions<T, E, R>,
   maybeScope?: Scope,
 ): any {
-  return function (builder: unknown, context: DecoratorContext) {
+  return function (target: unknown, context: DecoratorContext) {
     if (context.kind !== 'class') {
-      throw new Error('@builder can only be used on classes')
+      throw new Error('@Builder can only be used on classes')
     }
 
     let options: BuilderOptions<T, E, R>
@@ -327,10 +327,10 @@ export function builder<T, E extends EventContext = EventContext, R extends Regi
       scope: options.scope,
       lifecycle: options.lifecycle,
       binding: options.binding as any,
-      builder: builder as any,
+      builder: target as any,
     })
 
-    return builder
+    return target
   }
 }
 
@@ -355,7 +355,7 @@ export function _getRegistryFieldName(target: any): string | undefined {
  * @internal
  */
 export function _getEventFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[EVENT_FIELD_NAME]
+  return target[Symbol.metadata]?.[Event_FIELD_NAME]
 }
 
 /**

@@ -80,8 +80,8 @@ describe('API', () => {
       const registry1 = RegistryAPI.getRegistry('test1')
       const registry2 = RegistryAPI.getRegistry('test2')
 
-      registry1.add('service', Scope.APPLICATION, async () => ({ value: 1 }))
-      registry2.add('service', Scope.APPLICATION, async () => ({ value: 2 }))
+      registry1.add('service', Scope.Application, async () => ({ value: 1 }))
+      registry2.add('service', Scope.Application, async () => ({ value: 2 }))
 
       const service1 = await registry1.locate<any>('service')
       const service2 = await registry2.locate<any>('service')

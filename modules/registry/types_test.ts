@@ -52,9 +52,9 @@ describe('Types', () => {
 
   describe('Scope', () => {
     it('should have correct scope values', () => {
-      expect(Scope.APPLICATION).toBe('APPLICATION')
-      expect(Scope.EVENT).toBe('EVENT')
-      expect(Scope.PROTOTYPE).toBe('PROTOTYPE')
+      expect(Scope.Application).toBe('Application')
+      expect(Scope.Event).toBe('Event')
+      expect(Scope.Prototype).toBe('Prototype')
     })
   })
 

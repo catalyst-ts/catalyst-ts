@@ -8,7 +8,7 @@ import {
   _getLocateFieldMetadata,
   _getParametersFieldName,
   _getRegistryFieldName,
-  builder,
+  Builder,
   event,
   key,
   locate,
@@ -18,7 +18,7 @@ import {
 import {
   $optional,
   $required,
-  Builder,
+  ComponentBuilder,
   EventContext,
   LateBindingFn,
   LifecycleManager,
@@ -241,11 +241,11 @@ describe('Decorators', () => {
       }).toThrow('@event can only be used on class instance fields')
     })
 
-    it('should allow event injection only in EVENT scope', async () => {
+    it('should allow event injection only in Event scope', async () => {
       const r = new DefaultRegistry()
       const testContext: EventContext = { eventId: 'test' }
 
-      class ServiceWithContextBuilder implements Builder<any> {
+      class ServiceWithContextBuilder implements ComponentBuilder<any> {
         @event()
         private readonly e: EventContext = $required()
 
@@ -254,17 +254,17 @@ describe('Decorators', () => {
         }
       }
 
-      // Should work in EVENT scope
-      r.add('eventService', Scope.EVENT, ServiceWithContextBuilder)
+      // Should work in Event scope
+      r.add('eventService', Scope.Event, ServiceWithContextBuilder)
       expect((await r.locate<any>('eventService', testContext)).eventId).toBe('test')
 
-      // Should fail in PROTOTYPE scope
-      r.add('protoService', Scope.PROTOTYPE, ServiceWithContextBuilder)
+      // Should fail in Prototype scope
+      r.add('protoService', Scope.Prototype, ServiceWithContextBuilder)
       await expect(r.locate('protoService'))
         .rejects.toThrow('Event context is required for @event injection')
 
-      // Should fail in APPLICATION scope
-      r.add('singletonService', Scope.APPLICATION, ServiceWithContextBuilder)
+      // Should fail in Application scope
+      r.add('singletonService', Scope.Application, ServiceWithContextBuilder)
       await expect(r.locate('singletonService'))
         .rejects.toThrow('Event context is required for @event injection')
     })
@@ -375,7 +375,7 @@ describe('Decorators', () => {
     })
   })
 
-  describe('@builder', () => {
+  describe('@Builder', () => {
     describe('key-scope signature', () => {
       it('should register builder with default registry when using key and scope', () => {
         const defaultRegistry = RegistryAPI.getRegistry()
@@ -385,8 +385,8 @@ describe('Decorators', () => {
           registered.add(options.key)
         }
 
-        @builder('test-service', Scope.APPLICATION)
-        class TestBuilder implements Builder<unknown> {
+        @Builder('test-service', Scope.Application)
+        class TestBuilder implements ComponentBuilder<unknown> {
           async build() {
             return {}
           }
@@ -398,8 +398,8 @@ describe('Decorators', () => {
 
       it('should throw error when scope is not provided', () => {
         expect(() => {
-          @builder('test-service')
-          class TestBuilder implements Builder<unknown> {
+          @Builder('test-service')
+          class TestBuilder implements ComponentBuilder<unknown> {
             async build() {
               return {}
             }
@@ -415,30 +415,30 @@ describe('Decorators', () => {
           registered.set(options.key, options.scope)
         }
 
-        @builder('app-service', Scope.APPLICATION)
-        class AppBuilder implements Builder<unknown> {
+        @Builder('app-service', Scope.Application)
+        class AppBuilder implements ComponentBuilder<unknown> {
           async build() {
             return {}
           }
         }
 
-        @builder('event-service', Scope.EVENT)
-        class EventBuilder implements Builder<unknown> {
+        @Builder('event-service', Scope.Event)
+        class EventBuilder implements ComponentBuilder<unknown> {
           async build() {
             return {}
           }
         }
 
-        @builder('proto-service', Scope.PROTOTYPE)
-        class ProtoBuilder implements Builder<unknown> {
+        @Builder('proto-service', Scope.Prototype)
+        class ProtoBuilder implements ComponentBuilder<unknown> {
           async build() {
             return {}
           }
         }
 
-        expect(registered.get('app-service')).toBe(Scope.APPLICATION)
-        expect(registered.get('event-service')).toBe(Scope.EVENT)
-        expect(registered.get('proto-service')).toBe(Scope.PROTOTYPE)
+        expect(registered.get('app-service')).toBe(Scope.Application)
+        expect(registered.get('event-service')).toBe(Scope.Event)
+        expect(registered.get('proto-service')).toBe(Scope.Prototype)
         defaultRegistry.add = originalRegister
       })
     })
@@ -456,12 +456,12 @@ describe('Decorators', () => {
           registered.add(options.key)
         }
 
-        @builder({
+        @Builder({
           key: 'test-service',
-          scope: Scope.APPLICATION,
+          scope: Scope.Application,
           registry: customRegistry,
         })
-        class TestBuilder implements Builder<unknown> {
+        class TestBuilder implements ComponentBuilder<unknown> {
           async build() {
             return {}
           }
@@ -487,12 +487,12 @@ describe('Decorators', () => {
           expect(options.lifecycle).toBe(CustomLifecycle)
         }
 
-        @builder({
+        @Builder({
           key: 'test-service',
-          scope: Scope.APPLICATION,
+          scope: Scope.Application,
           lifecycle: CustomLifecycle as LifecycleManagerCtor<unknown>,
         })
-        class TestBuilder implements Builder<unknown> {
+        class TestBuilder implements ComponentBuilder<unknown> {
           async build() {
             return {}
           }
@@ -515,12 +515,12 @@ describe('Decorators', () => {
           expect(options.binding).toBe(customBinding)
         }
 
-        @builder({
+        @Builder({
           key: 'test-service',
-          scope: Scope.APPLICATION,
+          scope: Scope.Application,
           binding: customBinding,
         })
-        class TestBuilder implements Builder<unknown> {
+        class TestBuilder implements ComponentBuilder<unknown> {
           async build() {
             return {}
           }
@@ -534,11 +534,11 @@ describe('Decorators', () => {
     it('should throw error when used on non-class declarations', () => {
       expect(() => {
         class TestClass {
-          @builder('test', Scope.APPLICATION)
+          @Builder('test', Scope.Application)
           private testMethod() {}
         }
         new TestClass()
-      }).toThrow('@builder can only be used on classes')
+      }).toThrow('@Builder can only be used on classes')
     })
   })
 
@@ -571,8 +571,8 @@ describe('Decorators', () => {
 
       it('should correctly inject dependencies with @key, @parameters, @registry and @locate decorators', async () => {
         // First, create the connection builder
-        @builder('db/{schema}', Scope.APPLICATION)
-        class DbConnectionBuilder implements Builder<DbConnection> {
+        @Builder('db/{schema}', Scope.Application)
+        class DbConnectionBuilder implements ComponentBuilder<DbConnection> {
           @registry()
           private registry: Registry = $required()
 
@@ -591,8 +591,8 @@ describe('Decorators', () => {
         }
 
         // Then create the repository that depends on the connection
-        @builder('user-repository', Scope.APPLICATION)
-        class UserRepositoryBuilder implements Builder<UserRepository> {
+        @Builder('user-repository', Scope.Application)
+        class UserRepositoryBuilder implements ComponentBuilder<UserRepository> {
           @key()
           private k = $required()
 
@@ -610,8 +610,8 @@ describe('Decorators', () => {
         }
 
         // Finally create the service that depends on the repository
-        @builder('user-service', Scope.APPLICATION)
-        class UserServiceBuilder implements Builder<UserService> {
+        @Builder('user-service', Scope.Application)
+        class UserServiceBuilder implements ComponentBuilder<UserService> {
           @key()
           private k = $required()
 
@@ -666,8 +666,8 @@ describe('Decorators', () => {
         }
 
         // Connection builder that uses optional configuration
-        @builder('connection/{timeout}/{retries}', Scope.APPLICATION)
-        class ConfigurableConnectionBuilder implements Builder<ConfigurableConnection> {
+        @Builder('connection/{timeout}/{retries}', Scope.Application)
+        class ConfigurableConnectionBuilder implements ComponentBuilder<ConfigurableConnection> {
           @parameters()
           private config: ConnectionConfig = $required()
 
@@ -687,8 +687,8 @@ describe('Decorators', () => {
         }
 
         // Repository that depends on the configurable connection
-        @builder('configurable-repository', Scope.APPLICATION)
-        class ConfigurableRepositoryBuilder implements Builder<ConfigurableRepository> {
+        @Builder('configurable-repository', Scope.Application)
+        class ConfigurableRepositoryBuilder implements ComponentBuilder<ConfigurableRepository> {
           @key()
           private key: string = $required()
 
@@ -724,7 +724,7 @@ describe('Decorators', () => {
 
       it('should throw error when path parameter is missing in input', async () => {
         const registry = RegistryAPI.getRegistry()
-        registry.add<any>('connection/{timeout}', Scope.APPLICATION, async () => {})
+        registry.add<any>('connection/{timeout}', Scope.Application, async () => {})
 
         // Try to locate a component with missing path parameter
         await expect(
@@ -734,7 +734,7 @@ describe('Decorators', () => {
 
       it('should throw error when input has extra path parameter', async () => {
         const registry = RegistryAPI.getRegistry()
-        registry.add<any>('connection/test', Scope.APPLICATION, async () => {})
+        registry.add<any>('connection/test', Scope.Application, async () => {})
 
         // Try to locate a component with an extra path parameter
         await expect(
@@ -756,7 +756,7 @@ describe('Decorators', () => {
           a: ServiceA
         }
 
-        class ServiceABuilder implements Builder<ServiceA> {
+        class ServiceABuilder implements ComponentBuilder<ServiceA> {
           @locate('service-b')
           private b: ServiceB = $required()
 
@@ -768,7 +768,7 @@ describe('Decorators', () => {
           }
         }
 
-        class ServiceBBuilder implements Builder<ServiceB> {
+        class ServiceBBuilder implements ComponentBuilder<ServiceB> {
           @locate('service-a')
           private a: ServiceA = $required()
 
@@ -783,11 +783,11 @@ describe('Decorators', () => {
         const registry = RegistryAPI.getRegistry()
 
         // Register service-b first
-        registry.add<ServiceB>('service-b', Scope.APPLICATION, ServiceBBuilder)
+        registry.add<ServiceB>('service-b', Scope.Application, ServiceBBuilder)
 
         // Then try to register service-a, which should detect the circular dependency
         expect(() => {
-          registry.add<ServiceA>('service-a', Scope.APPLICATION, ServiceABuilder)
+          registry.add<ServiceA>('service-a', Scope.Application, ServiceABuilder)
         }).toThrow('Circular dependency detected: service-a -> service-b -> service-a')
       })
     })
