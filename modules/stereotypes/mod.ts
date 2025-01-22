@@ -1,1 +1,2 @@
-export { Component, Controller, getStereotype, Repository, Service } from './decorators.ts'
+export * from './decorators.ts'
+export * from './types.ts'

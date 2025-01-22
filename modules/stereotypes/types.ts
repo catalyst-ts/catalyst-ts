@@ -1,0 +1,118 @@
+/**
+ * Defines the different stereotypes that a class can have.
+ *
+ * @enum {string}
+ * @description
+ * - Component: The most basic building block of the application.
+ * - Service: Encapsulates business logic and operations.
+ * - Repository: Used for data access and persistence operations.
+ * - Controller: Handles incoming requests and returns responses.
+ */
+export enum Stereotype {
+  Component = 'Component',
+  Service = 'Service',
+  Repository = 'Repository',
+  Controller = 'Controller',
+}
+
+/**
+ * Validates whether a given stereotype name meets the naming requirements.
+ *
+ * @param stereotype - The stereotype name to validate
+ * @returns boolean - True if the stereotype name is valid
+ * @description Valid stereotype names must:
+ *  - Start with a letter [a-zA-Z]
+ *  - Can contain:
+ *    * Letters [a-zA-Z]
+ *    * Numbers [0-9]
+ *    * Special characters: plus (+), period (.), hyphen (-)
+ */
+export function isValidStereotypeKind(stereotype: Stereotype | string): boolean {
+  if (typeof stereotype !== 'string') return true
+  return /^[a-zA-Z][a-zA-Z0-9+.-]*$/.test(stereotype)
+}
+
+/**
+ * A type that represents a stereotype or a string.
+ * Custom stereotypes must follow the naming rules defined in isValidStereotypeKind.
+ */
+export type StereotypeKind = Stereotype | string
+
+/**
+ * Represents a unique identifier that can be either a string or a symbol.
+ * Could be used in a registry system to identify and reference registered components.
+ */
+export type ComponentName = string | symbol
+
+/**
+ * Validates whether a given name meets the component naming requirements.
+ *
+ * @param name - The name to validate
+ * @returns boolean - True if the name is either a symbol or matches the allowed pattern
+ * @description Valid names must:
+ *  - Start with a letter [a-zA-Z]
+ *  - Can contain:
+ *    * Letters [a-zA-Z]
+ *    * Numbers [0-9]
+ *    * Special characters: underscore (_), hyphen (-), forward slash (/), curly braces ({})
+ */
+export function isValidComponentName(name: string | symbol): boolean {
+  if (typeof name === 'symbol') return true
+  return /^[a-zA-Z][a-zA-Z0-9_\-/{}]*$/.test(name)
+}
+
+/**
+ * Represents a namespace for a component.
+ */
+export type ComponentNamespace = string
+
+/**
+ * Validates whether a given namespace meets the component naming requirements.
+ *
+ * @param namespace - The namespace to validate
+ * @returns boolean - True if the namespace matches package naming conventions
+ * @description Valid namespaces must:
+ *  - Be all lowercase
+ *  - Be composed of segments separated by dots (e.g., 'com.example.project')
+ *  - Each segment must:
+ *    * Start with a letter [a-z]
+ *    * Contain only letters [a-z], numbers [0-9], hyphens [-], or underscores
+ *  - Cannot:
+ *    * Start or end with a dot
+ *    * Have consecutive dots
+ *    * Be empty
+ */
+export function isValidComponentNamespace(namespace: string): boolean {
+  // Return false for empty strings
+  if (!namespace || namespace.length === 0) return false
+
+  // Check for invalid start/end dots and consecutive dots
+  if (
+    namespace.startsWith('.') ||
+    namespace.endsWith('.') ||
+    namespace.includes('..')
+  ) return false
+
+  // Split into segments and validate each one
+  const segments = namespace.split('.')
+
+  return segments.every((segment) => {
+    // Must start with a lowercase letter and contain only valid characters
+    return /^[a-z][a-z0-9_-]*$/.test(segment)
+  })
+}
+
+/**
+ * Represents the metadata stored on a component class.
+ * @interface ComponentStereotype
+ * @property {StereotypeKind} kind - The kind of stereotype applied to the component
+ * @property {ComponentName} name - The name of the component
+ * @property {string} [namespace] - Optional namespace to prevent name collisions between components.
+ *                                 Components with the same name but different namespaces are considered distinct.
+ */
+export interface ComponentStereotype {
+  kind: StereotypeKind
+  name: ComponentName
+  namespace?: string
+  metadata?: Record<string | number | symbol, unknown>
+}
