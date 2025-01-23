@@ -1,7 +1,8 @@
 import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { beforeEach, describe, it } from 'jsr:@std/testing/bdd'
 
 import {
+  _clearComponents,
   Component,
   Controller,
   DEFAULT_NAMESPACE,
@@ -9,6 +10,7 @@ import {
   getComponentDetails,
   getMappingDetails,
   mapping,
+  queryComponents,
   Repository,
   Service,
 } from './decorators.ts'
@@ -90,11 +92,11 @@ describe('Stereotype Decorators', () => {
       ]
 
       validStereotypes.forEach((kind) => {
-        @Component({ kind })
+        @Component({ stereotype: kind })
         class TestComponent {}
 
         const metadata = getComponentDetails(TestComponent)
-        expect(metadata?.kind).toBe(kind)
+        expect(metadata?.stereotype).toBe(kind)
       })
     })
 
@@ -109,7 +111,7 @@ describe('Stereotype Decorators', () => {
 
       invalidStereotypes.forEach((kind) => {
         try {
-          @Component({ kind })
+          @Component({ stereotype: kind })
           class TestComponent {}
           throw new Error('wrong error')
         } catch (error) {
@@ -123,11 +125,11 @@ describe('Stereotype Decorators', () => {
       const enumValues = Object.values(Stereotype)
 
       enumValues.forEach((kind) => {
-        @Component({ kind })
+        @Component({ stereotype: kind })
         class TestComponent {}
 
         const metadata = getComponentDetails(TestComponent)
-        expect(metadata?.kind).toBe(kind)
+        expect(metadata?.stereotype).toBe(kind)
       })
     })
   })
@@ -307,7 +309,7 @@ describe('Stereotype Decorators', () => {
       class TestComponent {}
 
       const metadata = getComponentDetails(TestComponent)
-      expect(metadata?.kind).toBe(Stereotype.Component)
+      expect(metadata?.stereotype).toBe(Stereotype.Component)
       expect(metadata?.name).toBe('TestComponent')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
@@ -317,17 +319,17 @@ describe('Stereotype Decorators', () => {
       class TestComponent {}
 
       const metadata = getComponentDetails(TestComponent)
-      expect(metadata?.kind).toBe(Stereotype.Component)
+      expect(metadata?.stereotype).toBe(Stereotype.Component)
       expect(metadata?.name).toBe('custom-name')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
 
     it('should support custom kind via options', () => {
-      @Component({ kind: 'CustomFeature' })
+      @Component({ stereotype: 'CustomFeature' })
       class TestComponent {}
 
       const metadata = getComponentDetails(TestComponent)
-      expect(metadata?.kind).toBe('CustomFeature')
+      expect(metadata?.stereotype).toBe('CustomFeature')
       expect(metadata?.name).toBe('TestComponent')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
@@ -337,14 +339,14 @@ describe('Stereotype Decorators', () => {
       class TestComponent {}
 
       const metadata = getComponentDetails(TestComponent)
-      expect(metadata?.kind).toBe(Stereotype.Component)
+      expect(metadata?.stereotype).toBe(Stereotype.Component)
       expect(metadata?.name).toBe('TestComponent')
       expect(metadata?.namespace).toBe('com.example.app')
     })
 
     it('should support full options configuration', () => {
       @Component({
-        kind: 'CustomFeature',
+        stereotype: 'CustomFeature',
         name: 'custom-name',
         namespace: 'com.example.app',
         metadata: { key: 'value' },
@@ -352,7 +354,7 @@ describe('Stereotype Decorators', () => {
       class TestComponent {}
 
       const metadata = getComponentDetails(TestComponent)
-      expect(metadata?.kind).toBe('CustomFeature')
+      expect(metadata?.stereotype).toBe('CustomFeature')
       expect(metadata?.name).toBe('custom-name')
       expect(metadata?.namespace).toBe('com.example.app')
       expect(metadata?.metadata).toEqual({ key: 'value' })
@@ -378,7 +380,7 @@ describe('Stereotype Decorators', () => {
       class TestService {}
 
       const metadata = getComponentDetails(TestService)
-      expect(metadata?.kind).toBe(Stereotype.Service)
+      expect(metadata?.stereotype).toBe(Stereotype.Service)
       expect(metadata?.name).toBe('TestService')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
@@ -388,7 +390,7 @@ describe('Stereotype Decorators', () => {
       class TestService {}
 
       const metadata = getComponentDetails(TestService)
-      expect(metadata?.kind).toBe(Stereotype.Service)
+      expect(metadata?.stereotype).toBe(Stereotype.Service)
       expect(metadata?.name).toBe('custom-service')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
@@ -398,7 +400,7 @@ describe('Stereotype Decorators', () => {
       class TestService {}
 
       const metadata = getComponentDetails(TestService)
-      expect(metadata?.kind).toBe(Stereotype.Service)
+      expect(metadata?.stereotype).toBe(Stereotype.Service)
       expect(metadata?.name).toBe('name')
       expect(metadata?.metadata).toEqual({ key: 'value' })
     })
@@ -410,7 +412,7 @@ describe('Stereotype Decorators', () => {
       class TestRepository {}
 
       const metadata = getComponentDetails(TestRepository)
-      expect(metadata?.kind).toBe(Stereotype.Repository)
+      expect(metadata?.stereotype).toBe(Stereotype.Repository)
       expect(metadata?.name).toBe('TestRepository')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
@@ -420,7 +422,7 @@ describe('Stereotype Decorators', () => {
       class TestRepository {}
 
       const metadata = getComponentDetails(TestRepository)
-      expect(metadata?.kind).toBe(Stereotype.Repository)
+      expect(metadata?.stereotype).toBe(Stereotype.Repository)
       expect(metadata?.name).toBe('custom-repo')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
@@ -430,7 +432,7 @@ describe('Stereotype Decorators', () => {
       class TestRepository {}
 
       const metadata = getComponentDetails(TestRepository)
-      expect(metadata?.kind).toBe(Stereotype.Repository)
+      expect(metadata?.stereotype).toBe(Stereotype.Repository)
       expect(metadata?.name).toBe('name')
       expect(metadata?.metadata).toEqual({ key: 'value' })
     })
@@ -442,7 +444,7 @@ describe('Stereotype Decorators', () => {
       class TestController {}
 
       const metadata = getComponentDetails(TestController)
-      expect(metadata?.kind).toBe(Stereotype.Controller)
+      expect(metadata?.stereotype).toBe(Stereotype.Controller)
       expect(metadata?.name).toBe('TestController')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
@@ -452,7 +454,7 @@ describe('Stereotype Decorators', () => {
       class TestController {}
 
       const metadata = getComponentDetails(TestController)
-      expect(metadata?.kind).toBe(Stereotype.Controller)
+      expect(metadata?.stereotype).toBe(Stereotype.Controller)
       expect(metadata?.name).toBe('custom-controller')
       expect(metadata?.namespace).toBe(DEFAULT_NAMESPACE)
     })
@@ -462,7 +464,7 @@ describe('Stereotype Decorators', () => {
       class TestController {}
 
       const metadata = getComponentDetails(TestController)
-      expect(metadata?.kind).toBe(Stereotype.Controller)
+      expect(metadata?.stereotype).toBe(Stereotype.Controller)
       expect(metadata?.name).toBe('name')
       expect(metadata?.metadata).toEqual({ key: 'value' })
     })
@@ -491,10 +493,10 @@ describe('Stereotype Decorators', () => {
       const parentMetadata = getComponentDetails(Parent)
       const childMetadata = getComponentDetails(Child)
 
-      expect(parentMetadata?.kind).toBe(Stereotype.Component)
+      expect(parentMetadata?.stereotype).toBe(Stereotype.Component)
       expect(parentMetadata?.namespace).toBe('parent')
 
-      expect(childMetadata?.kind).toBe(Stereotype.Service)
+      expect(childMetadata?.stereotype).toBe(Stereotype.Service)
       expect(childMetadata?.name).toBe('child')
     })
   })
@@ -627,6 +629,110 @@ describe('Stereotype Decorators', () => {
       expect(allMappings.get('handleUserCreated')?.pattern).toBe('user.created')
       expect(allMappings.get('sendEmail')?.pattern).toBe('notifications/email')
       expect(allMappings.get('getUser')?.pattern).toBe('UserService/GetUser')
+    })
+  })
+
+  describe('Component Registration', () => {
+    beforeEach(() => {
+      // Clear all registered components before each test
+      _clearComponents()
+    })
+
+    it('should register components', () => {
+      @Component('test')
+      class TestComponent {}
+
+      const components = queryComponents()
+      expect(components.length).toBe(1)
+      expect(components[0].name).toBe('test')
+      expect(components[0].stereotype).toBe(Stereotype.Component)
+    })
+
+    it('should query components by stereotype', () => {
+      @Controller('users')
+      class UsersController {}
+
+      @Service('user-service')
+      class UserService {}
+
+      @Repository('user-repo')
+      class UserRepository {}
+
+      const controllers = queryComponents({ stereotype: Stereotype.Controller })
+      expect(controllers.length).toBe(1)
+      expect(controllers[0].name).toBe('users')
+
+      const services = queryComponents({ stereotype: Stereotype.Service })
+      expect(services.length).toBe(1)
+      expect(services[0].name).toBe('user-service')
+
+      const repos = queryComponents({ stereotype: Stereotype.Repository })
+      expect(repos.length).toBe(1)
+      expect(repos[0].name).toBe('user-repo')
+    })
+
+    it('should query components by namespace', () => {
+      @Component({
+        name: 'users',
+        namespace: 'com.example.app',
+      })
+      class UsersComponent {}
+
+      @Component({
+        name: 'products',
+        namespace: 'com.example.shop',
+      })
+      class ProductsComponent {}
+
+      const appComponents = queryComponents({ namespace: 'com.example.app' })
+      expect(appComponents.length).toBe(1)
+      expect(appComponents[0].name).toBe('users')
+
+      const allComExampleComponents = queryComponents({ namespace: 'com.example' })
+      expect(allComExampleComponents.length).toBe(2)
+    })
+
+    it('should query components by name', () => {
+      @Component('user-service')
+      class UserService {}
+
+      @Component('user-repository')
+      class UserRepository {}
+
+      @Component('product-service')
+      class ProductService {}
+
+      const userComponents = queryComponents({ name: 'user-repository' })
+      expect(userComponents.length).toBe(1)
+
+      const productComponents = queryComponents({ name: 'product-service' })
+      expect(productComponents.length).toBe(1)
+    })
+
+    it('should combine multiple query criteria', () => {
+      @Controller('user-controller')
+      class DefaultUserController {}
+
+      @Controller({
+        name: 'user-controller',
+        namespace: 'factory',
+      })
+      class FactoryUserController {}
+
+      @Controller({
+        name: 'product-controller',
+        namespace: 'factory',
+      })
+      class ProductController {}
+
+      const factoryControllers = queryComponents({
+        stereotype: Stereotype.Controller,
+        namespace: 'factory',
+      })
+      expect(factoryControllers.length).toBe(2)
+
+      const allControllers = queryComponents({ stereotype: Stereotype.Controller })
+      expect(allControllers.length).toBe(3)
     })
   })
 })

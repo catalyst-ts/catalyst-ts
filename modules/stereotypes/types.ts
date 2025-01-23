@@ -106,13 +106,13 @@ export function isValidComponentNamespace(namespace: string): boolean {
  * Represents the details stored on a component class.
  *
  * @interface ComponentDetails
- * @property {StereotypeKind} kind - The kind of stereotype applied to the component
+ * @property {StereotypeKind} stereotype - The kind of stereotype applied to the component
  * @property {ComponentName} name - The name of the component
  * @property {string} [namespace] - Optional namespace to prevent name collisions between components.
  *                                 Components with the same name but different namespaces are considered distinct.
  */
 export interface ComponentDetails {
-  readonly kind: StereotypeKind
+  readonly stereotype: StereotypeKind
   readonly name: ComponentName
   readonly namespace?: string
   readonly metadata?: Record<string | number | symbol, unknown>
