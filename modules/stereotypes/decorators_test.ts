@@ -552,7 +552,7 @@ describe('Stereotype Decorators', () => {
       }
     })
 
-    // TODO looks like deno does not implement this correctly yet
+    // TODO looks like deno does not implement this correctly yet, static and private are not set on method context
     // it('should throw error when used on static or private methods', () => {
     //   try {
     //     @Controller()
