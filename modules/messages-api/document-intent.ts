@@ -1,9 +1,5 @@
-import { BasicMessage } from "./basic-message";
-import {
-  MessageAttributes,
-  MessageExpiryAttributes,
-  MessageSequenceAttributes,
-} from "./message-attributes";
+import { BasicMessage } from './basic-message'
+import { MessageAttributes, MessageExpiryAttributes, MessageSequenceAttributes } from './message-attributes'
 
 /**
  * An opinionated document message body, containing the document ID and its data.
@@ -12,18 +8,18 @@ export interface DocumentBody<Data = unknown> {
   /**
    * The type of the document. This can be a type reference, an uri, or a schema.
    */
-  readonly type: string;
+  readonly type: string
 
   /**
    * The unique identifier of the document will likely be a composite key that includes the
    * document type and a unique identifier for the document.
    */
-  readonly id: string;
+  readonly id: string
 
   /**
    * The data of the document.
    */
-  readonly data: Data;
+  readonly data: Data
 }
 
 /**
@@ -33,7 +29,7 @@ export interface DocumentBody<Data = unknown> {
 export type DocumentMessageHeaderAttributes =
   & MessageAttributes
   & Partial<MessageSequenceAttributes>
-  & Partial<MessageExpiryAttributes>;
+  & Partial<MessageExpiryAttributes>
 
 /**
  * Document messages are similar to event messages, but the difference is in timing and content.

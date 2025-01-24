@@ -1,13 +1,7 @@
-import { CommandMessageHeaderAttributes } from "./command-intent";
-import {
-  DocumentBody,
-  DocumentMessageHeaderAttributes,
-} from "./document-intent";
-import { BasicMessage } from "./basic-message";
-import {
-  CorrelationIdentifierAttributes,
-  ReturnAddressAttributes,
-} from "./message-attributes";
+import { CommandMessageHeaderAttributes } from './command-intent'
+import { DocumentBody, DocumentMessageHeaderAttributes } from './document-intent'
+import { BasicMessage } from './basic-message'
+import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
 
 /**
  * An opinionated body of an RPC request, containing the procedure name and its arguments.
@@ -16,12 +10,12 @@ export interface RemoteProcedureCallBody<PARAMETERS = Record<string, any>> {
   /**
    * The name of the procedure to invoke.
    */
-  readonly procedure: string;
+  readonly procedure: string
 
   /**
    * The parameters to pass to the procedure.
    */
-  readonly parameters: PARAMETERS;
+  readonly parameters: PARAMETERS
 }
 
 /**
@@ -32,7 +26,7 @@ export interface RemoteProcedureCallBody<PARAMETERS = Record<string, any>> {
 export type RCPRequestHeaderAttributes =
   & CommandMessageHeaderAttributes
   & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes;
+  & CorrelationIdentifierAttributes
 
 /**
  * An RPC (Remote Procedure Call) request message instructs the receiver to execute a specific procedure
@@ -63,7 +57,7 @@ export interface RPCRequest<
  */
 export type RPCReplyHeaderAttributes =
   & DocumentMessageHeaderAttributes
-  & CorrelationIdentifierAttributes;
+  & CorrelationIdentifierAttributes
 
 /**
  * An RPC (Remote Procedure Call) reply message contains the result of executing a procedure invoked by an

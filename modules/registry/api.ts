@@ -1,5 +1,5 @@
-import { EventContext, Registry, RegistryProvider } from "./types.ts";
-import { DefaultRegistry } from "./registry.ts";
+import { EventContext, Registry, RegistryProvider } from './types.ts'
+import { DefaultRegistry } from './registry.ts'
 
 /**
  * Default implementation of the RegistryProvider interface returns the DefaultRegistry.
@@ -8,13 +8,13 @@ import { DefaultRegistry } from "./registry.ts";
  */
 export class DefaultRegistryProvider implements RegistryProvider {
   getRegistry<E extends EventContext = EventContext>(): Registry<E> {
-    return new DefaultRegistry<E>();
+    return new DefaultRegistry<E>()
   }
 }
 
 // Private state using module-level closure
-const registries: Map<string, Registry<any>> = new Map();
-let provider: RegistryProvider = new DefaultRegistryProvider();
+const registries: Map<string, Registry<any>> = new Map()
+let provider: RegistryProvider = new DefaultRegistryProvider()
 
 /**
  * The RegistryAPI provides access to the global registry provider.
@@ -31,12 +31,12 @@ export const RegistryAPI = {
    * @returns A Registry instance
    */
   getRegistry<E extends EventContext = EventContext>(
-    name: string = "default",
+    name: string = 'default',
   ): Registry<E> {
     if (!registries.has(name)) {
-      registries.set(name, provider.getRegistry<E>());
+      registries.set(name, provider.getRegistry<E>())
     }
-    return registries.get(name) as Registry<E>;
+    return registries.get(name) as Registry<E>
   },
 
   /**
@@ -46,8 +46,8 @@ export const RegistryAPI = {
    * @returns true if the provider was set successfully.
    */
   setGlobalRegistryProvider(newProvider: RegistryProvider): boolean {
-    provider = newProvider;
-    return true;
+    provider = newProvider
+    return true
   },
 
   /**
@@ -55,6 +55,6 @@ export const RegistryAPI = {
    * @returns the global registry provider.
    */
   getGlobalRegistryProvider(): RegistryProvider {
-    return provider;
+    return provider
   },
-};
+}

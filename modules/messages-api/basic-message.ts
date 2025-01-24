@@ -1,4 +1,4 @@
-import { MessageAttributes } from "./message-attributes";
+import { MessageAttributes } from './message-attributes'
 
 /**
  * A generic `Message` represents the fundamental structure of all messages exchanged within the messaging system.
@@ -64,37 +64,37 @@ export interface BasicMessage<Body = unknown, Attributes = MessageAttributes> {
   /**
    * A unique identifier for the message.
    */
-  readonly messageId: string;
+  readonly messageId: string
 
   /**
    * The last channel from which the message was retrieved.
    */
-  readonly channel: string;
+  readonly channel: string
 
   /**
    * The identifier of the sender of the message.
    */
-  readonly principal: string;
+  readonly principal: string
 
   /**
    * The ISO 8601 date and time string when the message was sent.
    */
-  readonly sentAt: string;
+  readonly sentAt: string
 
   /**
    * Additional attributes that can be used for application-specific purposes.
    */
-  readonly attributes?: Attributes;
+  readonly attributes?: Attributes
 
   /**
    * The trace context of the message.
    */
-  readonly traceContext?: TraceContext;
+  readonly traceContext?: TraceContext
 
   /**
    * The body of the message containing the payload.
    */
-  readonly body: Body;
+  readonly body: Body
 }
 
 /**
@@ -105,22 +105,22 @@ export interface TraceContext {
    * A unique identifier for a trace. All spans from the same trace share the same traceId.
    * It is a 16-byte array represented as a 32-character hexadecimal string.
    */
-  readonly traceId: string;
+  readonly traceId: string
 
   /**
    * A unique identifier for a span within a trace. It is an 8-byte array represented
    * as a 16-character hexadecimal string.
    */
-  readonly spanId: string;
+  readonly spanId: string
 
   /**
    * An 8-bit field that controls tracing flags such as sampling.
    * Represented as an integer between 0 and 255.
    */
-  readonly traceFlags: number;
+  readonly traceFlags: number
 
   /**
    * An optional string representing vendor-specific trace identification information.
    */
-  readonly traceState?: string;
+  readonly traceState?: string
 }

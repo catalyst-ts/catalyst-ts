@@ -1,11 +1,11 @@
-import { BasicMessage } from "./basic-message";
+import { BasicMessage } from './basic-message'
 
-export interface MessageChannelSender<
-  Message = Omit<BasicMessage, "messageId">,
-> {
-  sendMessage: (message: Message) => Promise<void>;
+export type SendMessageInput = Omit<BasicMessage, 'messageId'>
+
+export interface MessageChannelSender<Message = SendMessageInput> {
+  sendMessage: (message: Message) => Promise<void>
 }
 
 export interface MessageChannelReceiver<Message = BasicMessage> {
-  onMessage: (message: Promise<Message>) => Promise<void>;
+  onMessage: (message: Promise<Message>) => Promise<void>
 }

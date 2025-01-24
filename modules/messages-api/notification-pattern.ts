@@ -1,15 +1,12 @@
-import { EventMessageHeaderAttributes } from "./event-intent";
-import { BasicMessage } from "./basic-message";
-import {
-  CorrelationIdentifierAttributes,
-  ReturnAddressAttributes,
-} from "./message-attributes";
+import { EventMessageHeaderAttributes } from './event-intent'
+import { BasicMessage } from './basic-message'
+import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
 
 /**
  * An opinionated body of a Notification request, containing the notification.
  */
 export interface NotificationBody {
-  readonly message: string;
+  readonly message: string
 }
 
 /**
@@ -20,7 +17,7 @@ export interface NotificationBody {
 export type NotificationHeaderAttributes =
   & EventMessageHeaderAttributes
   & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes;
+  & CorrelationIdentifierAttributes
 
 /**
  * A Notification Message informs the receiver(s) of a significant event or change that has occurred
@@ -46,7 +43,7 @@ export interface Notification<
  * Represents the body of an Acknowledgement message.
  */
 export interface AcknowledgementBody {
-  readonly received: true;
+  readonly received: true
 }
 
 /**
@@ -55,7 +52,7 @@ export interface AcknowledgementBody {
  */
 export type AcknowledgementHeaderAttributes =
   & EventMessageHeaderAttributes
-  & CorrelationIdentifierAttributes;
+  & CorrelationIdentifierAttributes
 
 /**
  * An Acknowledgement Message is sent by a receiver to confirm that a message has been received and

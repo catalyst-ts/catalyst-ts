@@ -1,13 +1,7 @@
-import { CommandMessageHeaderAttributes } from "./command-intent";
-import {
-  DocumentBody,
-  DocumentMessageHeaderAttributes,
-} from "./document-intent";
-import { BasicMessage } from "./basic-message";
-import {
-  CorrelationIdentifierAttributes,
-  ReturnAddressAttributes,
-} from "./message-attributes";
+import { CommandMessageHeaderAttributes } from './command-intent'
+import { DocumentBody, DocumentMessageHeaderAttributes } from './document-intent'
+import { BasicMessage } from './basic-message'
+import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
 
 /**
  * An opinionated body of a Remote Query request, containing the query and its arguments.
@@ -16,12 +10,12 @@ export interface RemoteQueryBody<Parameters = Record<string, unknown>> {
   /**
    * The query to be executed.
    */
-  readonly query: string;
+  readonly query: string
 
   /**
    * The arguments to pass to the query.
    */
-  readonly parameters: Parameters;
+  readonly parameters: Parameters
 }
 
 /**
@@ -32,7 +26,7 @@ export interface RemoteQueryBody<Parameters = Record<string, unknown>> {
 export type RemoteQueryRequestHeaderAttributes =
   & CommandMessageHeaderAttributes
   & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes;
+  & CorrelationIdentifierAttributes
 
 /**
  * A Remote Query Request Message instructs the receiver to execute a query and return the results.
@@ -62,7 +56,7 @@ export interface RemoteQueryRequest<
  */
 export type RemoteQueryReplyHeaderAttributes =
   & DocumentMessageHeaderAttributes
-  & CorrelationIdentifierAttributes;
+  & CorrelationIdentifierAttributes
 
 /**
  * A Remote Query Reply Message contains the results of executing a query requested by a `RemoteQueryRequest`.

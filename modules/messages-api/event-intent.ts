@@ -1,8 +1,5 @@
-import { BasicMessage } from "./basic-message";
-import {
-  MessageAttributes,
-  MessageExpiryAttributes,
-} from "./message-attributes";
+import { BasicMessage } from './basic-message'
+import { MessageAttributes, MessageExpiryAttributes } from './message-attributes'
 
 /**
  * An opinionated event message body. Events are sent via publish-subscribe channels
@@ -13,17 +10,17 @@ export interface EventBody<Details = Record<string, unknown>> {
   /**
    * The source service that generated the event.
    */
-  readonly source: string;
+  readonly source: string
 
   /**
    * The event type.
    */
-  readonly eventType: string;
+  readonly eventType: string
 
   /**
    * The event details.
    */
-  readonly details: Details;
+  readonly details: Details
 }
 
 /**
@@ -33,7 +30,7 @@ export interface EventBody<Details = Record<string, unknown>> {
  */
 export type EventMessageHeaderAttributes =
   & MessageAttributes
-  & Partial<MessageExpiryAttributes>;
+  & Partial<MessageExpiryAttributes>
 
 /**
  * An event message notifies the receiver(s) of something that has occurred in the sender's context.

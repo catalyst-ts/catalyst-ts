@@ -1,8 +1,5 @@
-import { BasicMessage } from "./basic-message";
-import {
-  MessageAttributes,
-  MessageExpiryAttributes,
-} from "./message-attributes";
+import { BasicMessage } from './basic-message'
+import { MessageAttributes, MessageExpiryAttributes } from './message-attributes'
 
 /**
  * An opinionated command message body, containing the command name and its parameters.
@@ -11,12 +8,12 @@ export interface CommandBody<Parameters = Record<string, unknown>> {
   /**
    * The name of the command to invoke.
    */
-  readonly command: string;
+  readonly command: string
 
   /**
    * The parameters to pass to the procedure.
    */
-  readonly parameters: Parameters;
+  readonly parameters: Parameters
 }
 
 /**
@@ -24,7 +21,7 @@ export interface CommandBody<Parameters = Record<string, unknown>> {
  */
 export type CommandMessageHeaderAttributes =
   & MessageAttributes
-  & Partial<MessageExpiryAttributes>;
+  & Partial<MessageExpiryAttributes>
 
 /**
  * A command message instructs the receiver to perform a command. This can be a remote procedure

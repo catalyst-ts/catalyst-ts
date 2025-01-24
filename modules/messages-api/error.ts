@@ -1,9 +1,6 @@
-import { DocumentMessageHeaderAttributes } from "./document-intent";
-import { BasicMessage } from "./basic-message";
-import {
-  CorrelationIdentifierAttributes,
-  MessageErrorAttributes,
-} from "./message-attributes";
+import { DocumentMessageHeaderAttributes } from './document-intent'
+import { BasicMessage } from './basic-message'
+import { CorrelationIdentifierAttributes, MessageErrorAttributes } from './message-attributes'
 
 /**
  * An oppinionated error message body, applicable in request-response patterns.
@@ -12,23 +9,23 @@ export interface ErrorMessageBody {
   /**
    * A code representing the type of error.
    */
-  readonly code: string;
+  readonly code: string
 
   /**
    * A human-readable message describing the error.
    */
-  readonly message: string;
+  readonly message: string
 
   /**
    * Optional stack trace information for debugging.
    * This is typically included in development environments but not in production.
    */
-  readonly stackTrace?: string;
+  readonly stackTrace?: string
 
   /**
    * Additional attributes associated with the error.
    */
-  readonly attributes?: { [key: string]: any };
+  readonly attributes?: { [key: string]: any }
 }
 
 /**
@@ -38,7 +35,7 @@ export interface ErrorMessageBody {
 export type ErrorMessageHeaderAttributes =
   & DocumentMessageHeaderAttributes
   & CorrelationIdentifierAttributes
-  & MessageErrorAttributes;
+  & MessageErrorAttributes
 
 /**
  * An Error Message indicates that an error occurred during the execution of the response in a request-response

@@ -3,7 +3,7 @@
  * These are application-specific attributes that provide extra information about the message.
  */
 export interface MessageAttributes {
-  readonly [key: string]: string | boolean | number;
+  readonly [key: string]: string | boolean | number
 }
 
 /**
@@ -17,17 +17,17 @@ export interface FormatIndicatorAttributes {
   /**
    * The MIME type of the message body, e.g., application/json, application/xml, text/plain.
    */
-  readonly contentType: string;
+  readonly contentType: string
 
   /**
    * The version of the message format.
    */
-  readonly version?: string;
+  readonly version?: string
 
   /**
    * The location of the schema that describes the message format.
    */
-  readonly schema?: string;
+  readonly schema?: string
 }
 
 /**
@@ -38,7 +38,7 @@ export interface MessageExpiryAttributes {
   /**
    * The ISO 8601 date and time string when the message should expire.
    */
-  readonly expireAt: string;
+  readonly expireAt: string
 }
 
 /**
@@ -57,17 +57,17 @@ export interface MessageSequenceAttributes {
   /**
    * A unique identifier for the sequence of messages, assigned by the sender.
    */
-  readonly sequenceId: string;
+  readonly sequenceId: string
 
   /**
    * The index of the message in the sequence, starting at 0.
    */
-  readonly sequenceIndex: number;
+  readonly sequenceIndex: number
 
   /**
    * The total number of messages in the sequence.
    */
-  readonly sequenceSize: number;
+  readonly sequenceSize: number
 }
 
 /**
@@ -79,7 +79,7 @@ export interface CorrelationIdentifierAttributes {
   /**
    * An identifier used to correlate a reply message with the original request message.
    */
-  readonly correlationId: string;
+  readonly correlationId: string
 }
 
 /**
@@ -89,7 +89,7 @@ export interface ReturnAddressAttributes {
   /**
    * The address where the reply message should be sent.
    */
-  readonly replyTo: string;
+  readonly replyTo: string
 }
 
 /**
@@ -101,14 +101,14 @@ export const ErrorType = {
   /**
    * Indicates a system failure or technical issue in the receiver's system.
    */
-  Fault: "Fault",
+  Fault: 'Fault',
 
   /**
    * Indicates an error due to incorrect message format, business rule violation, or invalid data.
    */
-  Error: "Error",
-} as const;
-export type ErrorType = typeof ErrorType[keyof typeof ErrorType]; // eslint-disable-line @typescript-eslint/no-redeclare
+  Error: 'Error',
+} as const
+export type ErrorType = typeof ErrorType[keyof typeof ErrorType] // eslint-disable-line @typescript-eslint/no-redeclare
 
 /**
  * Attributes that identify the error type encountered while processing a message.
@@ -117,7 +117,7 @@ export interface MessageErrorAttributes {
   /**
    * The type of error that occurred.
    */
-  readonly errorType: ErrorType;
+  readonly errorType: ErrorType
 }
 
 export interface BodyDigestAttributes {
@@ -125,12 +125,12 @@ export interface BodyDigestAttributes {
    * A digest (hash) of the message body or part thereof, used for integrity verification or
    * content based de-duplication.
    */
-  readonly bodyDigest?: string;
+  readonly bodyDigest?: string
 
   /**
    * The algorithm used to generate the digest, e.g., SHA-256, SHA-512, MD5.
    */
-  readonly bodyDigestAlgorithm?: string;
+  readonly bodyDigestAlgorithm?: string
 }
 
 //
