@@ -8,24 +8,24 @@ import {
   Registry,
   REQUIRED_TOKEN,
   Scope,
-} from './types.ts'
-import { RegistryAPI } from './api.ts'
+} from "./types.ts";
+import { RegistryAPI } from "./api.ts";
 
 interface ClassDecoratorContext {
-  kind: 'class'
-  name: string | undefined
-  metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
+  kind: "class";
+  name: string | undefined;
+  metadata: Record<string | number | symbol, unknown>;
+  addInitializer: (initializer: () => void) => void;
 }
 
 interface ClassFieldDecoratorContext {
-  kind: 'field'
-  name: string | symbol
-  access: { get: () => unknown; set: (value: unknown) => void }
-  static: boolean
-  private: boolean
-  metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
+  kind: "field";
+  name: string | symbol;
+  access: { get: () => unknown; set: (value: unknown) => void };
+  static: boolean;
+  private: boolean;
+  metadata: Record<string | number | symbol, unknown>;
+  addInitializer: (initializer: () => void) => void;
 }
 
 // interface ClassMethodDecoratorContext {
@@ -60,36 +60,48 @@ interface ClassFieldDecoratorContext {
 
 type DecoratorContext =
   | ClassDecoratorContext
-  | ClassFieldDecoratorContext
-  // | ClassMethodDecoratorContext
-  // | ClassGetterDecoratorContext
-  // | ClassSetterDecoratorContext
+  | ClassFieldDecoratorContext;
+// | ClassMethodDecoratorContext
+// | ClassGetterDecoratorContext
+// | ClassSetterDecoratorContext
 
-const KEY_FIELD_NAME = Symbol('@catalyst/registry.decorators.KEY_FIELD_NAME')
-const OPTIONS_FIELD_NAME = Symbol('@catalyst/registry.decorators.OPTIONS_FIELD_NAME')
-const REGISTRY_FIELD_NAME = Symbol('@catalyst/registry.decorators.REGISTRY_FIELD_NAME')
-const EVENT_FIELD_NAME = Symbol('@catalyst/registry.decorators.EVENT_FIELD_NAME')
-const LOCATE_FIELD_METADATA = Symbol('@catalyst/registry.decorators.LOCATE_METADATA_KEY')
+const KEY_FIELD_NAME = Symbol("@catalyst/registry.decorators.KEY_FIELD_NAME");
+const OPTIONS_FIELD_NAME = Symbol(
+  "@catalyst/registry.decorators.OPTIONS_FIELD_NAME",
+);
+const REGISTRY_FIELD_NAME = Symbol(
+  "@catalyst/registry.decorators.REGISTRY_FIELD_NAME",
+);
+const EVENT_FIELD_NAME = Symbol(
+  "@catalyst/registry.decorators.EVENT_FIELD_NAME",
+);
+const LOCATE_FIELD_METADATA = Symbol(
+  "@catalyst/registry.decorators.LOCATE_METADATA_KEY",
+);
 
 /**
  * Metadata for locating dependencies within the registry.
  * @internal
  */
 export interface _LocateFieldMetadata {
-  readonly field: string | symbol
-  readonly key: ComponentKey
-  readonly parameters?: KeyParameters
+  readonly field: string | symbol;
+  readonly key: ComponentKey;
+  readonly parameters?: KeyParameters;
 }
 
 /**
  * Registration options for the @Builder decorator
  */
-export interface BuilderOptions<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> {
-  readonly key: ComponentKey
-  readonly scope: Scope
-  readonly binding?: LateBindingFn<T, E, R>
-  readonly lifecycle?: LifecycleManagerCtor<T>
-  readonly registry?: R
+export interface BuilderOptions<
+  T,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+> {
+  readonly key: ComponentKey;
+  readonly scope: Scope;
+  readonly binding?: LateBindingFn<T, E, R>;
+  readonly lifecycle?: LifecycleManagerCtor<T>;
+  readonly registry?: R;
 }
 
 /**
@@ -110,19 +122,21 @@ export interface BuilderOptions<T, E extends EventContext = EventContext, R exte
  */
 export function key(): any {
   return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@key can only be used on class instance fields')
+    if (context.kind !== "field" || context.static) {
+      throw new Error("@key can only be used on class instance fields");
     }
 
-    context.metadata[KEY_FIELD_NAME] = context.name
+    context.metadata[KEY_FIELD_NAME] = context.name;
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error('fields with a @key decorator must be assigned $required()')
+        throw new Error(
+          "fields with a @key decorator must be assigned $required()",
+        );
       }
-      return initialValue
-    }
-  }
+      return initialValue;
+    };
+  };
 }
 
 /**
@@ -142,19 +156,21 @@ export function key(): any {
  */
 export function parameters(): any {
   return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@parameters can only be used on class instance fields')
+    if (context.kind !== "field" || context.static) {
+      throw new Error("@parameters can only be used on class instance fields");
     }
 
-    context.metadata[OPTIONS_FIELD_NAME] = context.name
+    context.metadata[OPTIONS_FIELD_NAME] = context.name;
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error('fields with a @parameters decorator must be assigned $required()')
+        throw new Error(
+          "fields with a @parameters decorator must be assigned $required()",
+        );
       }
-      return initialValue
-    }
-  }
+      return initialValue;
+    };
+  };
 }
 
 /**
@@ -175,19 +191,21 @@ export function parameters(): any {
  */
 export function registry(): any {
   return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@registry can only be used on class instance fields')
+    if (context.kind !== "field" || context.static) {
+      throw new Error("@registry can only be used on class instance fields");
     }
 
-    context.metadata[REGISTRY_FIELD_NAME] = context.name
+    context.metadata[REGISTRY_FIELD_NAME] = context.name;
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error('fields with a @registry decorator must be assigned $required()')
+        throw new Error(
+          "fields with a @registry decorator must be assigned $required()",
+        );
       }
-      return initialValue
-    }
-  }
+      return initialValue;
+    };
+  };
 }
 
 /**
@@ -208,19 +226,21 @@ export function registry(): any {
  */
 export function event(): any {
   return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@event can only be used on class instance fields')
+    if (context.kind !== "field" || context.static) {
+      throw new Error("@event can only be used on class instance fields");
     }
 
-    context.metadata[EVENT_FIELD_NAME] = context.name
+    context.metadata[EVENT_FIELD_NAME] = context.name;
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
-        throw new Error('fields with a @event decorator must be assigned $required() or $optional()')
+        throw new Error(
+          "fields with a @event decorator must be assigned $required() or $optional()",
+        );
       }
-      return initialValue
-    }
-  }
+      return initialValue;
+    };
+  };
 }
 
 /**
@@ -242,21 +262,24 @@ export function event(): any {
  */
 export function locate(key: string, parameters?: KeyParameters): any {
   return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@locate can only be used on class instance fields')
+    if (context.kind !== "field" || context.static) {
+      throw new Error("@locate can only be used on class instance fields");
     }
 
-    const temp: _LocateFieldMetadata[] = (context.metadata[LOCATE_FIELD_METADATA] as _LocateFieldMetadata[]) ?? []
-    temp.push({ field: context.name, key, parameters: parameters })
-    context.metadata[LOCATE_FIELD_METADATA] = temp
+    const temp: _LocateFieldMetadata[] =
+      (context.metadata[LOCATE_FIELD_METADATA] as _LocateFieldMetadata[]) ?? [];
+    temp.push({ field: context.name, key, parameters: parameters });
+    context.metadata[LOCATE_FIELD_METADATA] = temp;
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
-        throw new Error('fields with a @locate decorator must be assigned $required() or $optional()')
+        throw new Error(
+          "fields with a @locate decorator must be assigned $required() or $optional()",
+        );
       }
-      return initialValue
-    }
-  }
+      return initialValue;
+    };
+  };
 }
 
 /**
@@ -288,38 +311,52 @@ export function locate(key: string, parameters?: KeyParameters): any {
  * }
  * ```
  */
-export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
+export function Builder<
+  T,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+>(
   key: ComponentKey,
   scope?: Scope,
-): any
-export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
+): any;
+export function Builder<
+  T,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+>(
   options: BuilderOptions<T, E, R>,
-): any
-export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
+): any;
+export function Builder<
+  T,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+>(
   keyOrOptions: ComponentKey | BuilderOptions<T, E, R>,
   maybeScope?: Scope,
 ): any {
   return function (target: unknown, context: DecoratorContext) {
-    if (context.kind !== 'class') {
-      throw new Error('@Builder can only be used on classes')
+    if (context.kind !== "class") {
+      throw new Error("@Builder can only be used on classes");
     }
 
-    let options: BuilderOptions<T, E, R>
+    let options: BuilderOptions<T, E, R>;
 
-    if (typeof keyOrOptions === 'object') {
-      options = keyOrOptions
+    if (typeof keyOrOptions === "object") {
+      options = keyOrOptions;
     } else {
       if (maybeScope === undefined) {
-        throw new Error('Scope must be provided when using key-scope signature')
+        throw new Error(
+          "Scope must be provided when using key-scope signature",
+        );
       }
       options = {
         key: keyOrOptions,
         scope: maybeScope,
-      }
+      };
     }
 
     // Get the registry
-    const registry = options.registry ?? RegistryAPI.getRegistry()
+    const registry = options.registry ?? RegistryAPI.getRegistry();
 
     // Register the class
     registry.add({
@@ -328,10 +365,10 @@ export function Builder<T, E extends EventContext = EventContext, R extends Regi
       lifecycle: options.lifecycle,
       binding: options.binding as any,
       builder: target as any,
-    })
+    });
 
-    return target
-  }
+    return target;
+  };
 }
 
 /**
@@ -339,7 +376,7 @@ export function Builder<T, E extends EventContext = EventContext, R extends Regi
  * @internal
  */
 export function _getLocateFieldMetadata(target: any): _LocateFieldMetadata[] {
-  return target[Symbol.metadata]?.[LOCATE_FIELD_METADATA] ?? []
+  return target[Symbol.metadata]?.[LOCATE_FIELD_METADATA] ?? [];
 }
 
 /**
@@ -347,7 +384,7 @@ export function _getLocateFieldMetadata(target: any): _LocateFieldMetadata[] {
  * @internal
  */
 export function _getRegistryFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[REGISTRY_FIELD_NAME]
+  return target[Symbol.metadata]?.[REGISTRY_FIELD_NAME];
 }
 
 /**
@@ -355,7 +392,7 @@ export function _getRegistryFieldName(target: any): string | undefined {
  * @internal
  */
 export function _getEventFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[EVENT_FIELD_NAME]
+  return target[Symbol.metadata]?.[EVENT_FIELD_NAME];
 }
 
 /**
@@ -363,7 +400,7 @@ export function _getEventFieldName(target: any): string | undefined {
  * @internal
  */
 export function _getKeyFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[KEY_FIELD_NAME]
+  return target[Symbol.metadata]?.[KEY_FIELD_NAME];
 }
 
 /**
@@ -371,5 +408,5 @@ export function _getKeyFieldName(target: any): string | undefined {
  * @internal
  */
 export function _getParametersFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[OPTIONS_FIELD_NAME]
+  return target[Symbol.metadata]?.[OPTIONS_FIELD_NAME];
 }

@@ -9,10 +9,10 @@
  * - Controller: Handles incoming requests and returns responses.
  */
 export enum Stereotype {
-  Component = 'Component',
-  Service = 'Service',
-  Repository = 'Repository',
-  Controller = 'Controller',
+  Component = "Component",
+  Service = "Service",
+  Repository = "Repository",
+  Controller = "Controller",
 }
 
 /**
@@ -27,22 +27,24 @@ export enum Stereotype {
  *    * Numbers [0-9]
  *    * Special characters: plus (+), period (.), hyphen (-)
  */
-export function isValidStereotypeKind(stereotype: Stereotype | string): boolean {
-  if (typeof stereotype !== 'string') return true
-  return /^[a-zA-Z][a-zA-Z0-9+.-]*$/.test(stereotype)
+export function isValidStereotypeKind(
+  stereotype: Stereotype | string,
+): boolean {
+  if (typeof stereotype !== "string") return true;
+  return /^[a-zA-Z][a-zA-Z0-9+.-]*$/.test(stereotype);
 }
 
 /**
  * A type that represents a stereotype or a string.
  * Custom stereotypes must follow the naming rules defined in isValidStereotypeKind.
  */
-export type StereotypeKind = Stereotype | string
+export type StereotypeKind = Stereotype | string;
 
 /**
  * Represents a unique identifier that can be either a string or a symbol.
  * Could be used in a registry system to identify and reference registered components.
  */
-export type ComponentName = string | symbol
+export type ComponentName = string | symbol;
 
 /**
  * Validates whether a given name meets the component naming requirements.
@@ -57,14 +59,14 @@ export type ComponentName = string | symbol
  *    * Special characters: underscore (_), hyphen (-), forward slash (/), curly braces ({})
  */
 export function isValidComponentName(name: string | symbol): boolean {
-  if (typeof name === 'symbol') return true
-  return /^[a-zA-Z][a-zA-Z0-9_\-/{}]*$/.test(name)
+  if (typeof name === "symbol") return true;
+  return /^[a-zA-Z][a-zA-Z0-9_\-/{}]*$/.test(name);
 }
 
 /**
  * Represents a namespace for a component.
  */
-export type ComponentNamespace = string
+export type ComponentNamespace = string;
 
 /**
  * Validates whether a given namespace meets the component naming requirements.
@@ -84,22 +86,22 @@ export type ComponentNamespace = string
  */
 export function isValidComponentNamespace(namespace: string): boolean {
   // Return false for empty strings
-  if (!namespace || namespace.length === 0) return false
+  if (!namespace || namespace.length === 0) return false;
 
   // Check for invalid start/end dots and consecutive dots
   if (
-    namespace.startsWith('.') ||
-    namespace.endsWith('.') ||
-    namespace.includes('..')
-  ) return false
+    namespace.startsWith(".") ||
+    namespace.endsWith(".") ||
+    namespace.includes("..")
+  ) return false;
 
   // Split into segments and validate each one
-  const segments = namespace.split('.')
+  const segments = namespace.split(".");
 
   return segments.every((segment) => {
     // Must start with a lowercase letter and contain only valid characters
-    return /^[a-z][a-z0-9_-]*$/.test(segment)
-  })
+    return /^[a-z][a-z0-9_-]*$/.test(segment);
+  });
 }
 
 /**
@@ -112,13 +114,13 @@ export function isValidComponentNamespace(namespace: string): boolean {
  *                                 Components with the same name but different namespaces are considered distinct.
  */
 export interface ComponentDetails {
-  readonly stereotype: StereotypeKind
-  readonly name: ComponentName
-  readonly namespace?: string
-  readonly metadata?: Record<string | number | symbol, unknown>
+  readonly stereotype: StereotypeKind;
+  readonly name: ComponentName;
+  readonly namespace?: string;
+  readonly metadata?: Record<string | number | symbol, unknown>;
 }
 
-export type MappingPattern = string
+export type MappingPattern = string;
 
 /**
  * Validates whether a given pattern meets the mapping pattern requirements.
@@ -141,19 +143,19 @@ export type MappingPattern = string
  */
 export function isValidMappingPattern(pattern: string): boolean {
   // Check for empty string or whitespace
-  if (!pattern || pattern.trim().length === 0) return false
+  if (!pattern || pattern.trim().length === 0) return false;
 
   // Check for empty or unmatched braces
-  const openBraces = pattern.match(/{/g)?.length ?? 0
-  const closeBraces = pattern.match(/}/g)?.length ?? 0
-  if (openBraces !== closeBraces) return false
-  if (pattern.includes('{}')) return false
+  const openBraces = pattern.match(/{/g)?.length ?? 0;
+  const closeBraces = pattern.match(/}/g)?.length ?? 0;
+  if (openBraces !== closeBraces) return false;
+  if (pattern.includes("{}")) return false;
 
   // Check for consecutive dots or slashes
-  if (pattern.includes('..') || pattern.includes('//')) return false
+  if (pattern.includes("..") || pattern.includes("//")) return false;
 
   // Must start with a letter and only contain valid characters
-  return /^[a-zA-Z]([a-zA-Z0-9_\-/.{}]*[a-zA-Z0-9_\-}])?$/.test(pattern)
+  return /^[a-zA-Z]([a-zA-Z0-9_\-/.{}]*[a-zA-Z0-9_\-}])?$/.test(pattern);
 }
 
 /**
@@ -163,6 +165,6 @@ export function isValidMappingPattern(pattern: string): boolean {
  * @property {string} pattern - The pattern to match against the request path
  */
 export interface MappingDetails {
-  readonly pattern: string
-  readonly metadata?: Record<string | number | symbol, unknown>
+  readonly pattern: string;
+  readonly metadata?: Record<string | number | symbol, unknown>;
 }

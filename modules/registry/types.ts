@@ -2,7 +2,7 @@
  * Represents a unique identifier that can be either a string or a symbol.
  * Used throughout the registry system to identify and reference registered components.
  */
-export type ComponentKey = string | symbol
+export type ComponentKey = string | symbol;
 
 /**
  * Validates whether a given key meets the registry's naming requirements.
@@ -14,8 +14,8 @@ export type ComponentKey = string | symbol
  *  - Can contain letters, numbers, hyphens, colons, forward slashes, dots, and curly braces
  */
 export function isValidComponentKey(key: string | symbol): boolean {
-  if (typeof key === 'symbol') return true
-  return /^[a-zA-Z][a-zA-Z0-9\-:/.{}]*$/.test(key)
+  if (typeof key === "symbol") return true;
+  return /^[a-zA-Z][a-zA-Z0-9\-:/.{}]*$/.test(key);
 }
 
 /**
@@ -28,9 +28,9 @@ export function isValidComponentKey(key: string | symbol): boolean {
  * - Prototype: New instance created for each request
  */
 export enum Scope {
-  Application = 'Application',
-  Event = 'Event',
-  Prototype = 'Prototype',
+  Application = "Application",
+  Event = "Event",
+  Prototype = "Prototype",
 }
 
 /**
@@ -42,8 +42,8 @@ export enum Scope {
  * @property {any} [key: string] - Additional dynamic properties specific to the event
  */
 export interface EventContext {
-  readonly eventId: string
-  readonly [key: string]: any
+  readonly eventId: string;
+  readonly [key: string]: any;
 }
 
 /**
@@ -56,11 +56,15 @@ export interface EventContext {
  * @param event - Optional event context for scoped instances
  * @returns Promise<T> - The created instance
  */
-export type FactoryFn<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> = (
+export type FactoryFn<
+  T = unknown,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+> = (
   registry: R,
   event?: E,
   parameters?: KeyParameters,
-) => Promise<T>
+) => Promise<T>;
 
 /**
  * Interface for implementing the Builder pattern.
@@ -70,7 +74,7 @@ export type FactoryFn<T = unknown, E extends EventContext = EventContext, R exte
  * @template T - The type of object being built
  */
 export interface ComponentBuilder<T = unknown> {
-  build: () => Promise<T>
+  build: () => Promise<T>;
 }
 
 /**
@@ -78,7 +82,9 @@ export interface ComponentBuilder<T = unknown> {
  *
  * @template T - The type of object the builder creates
  */
-export type BuilderConstructor<T = unknown> = new (...args: any[]) => ComponentBuilder<T>
+export type BuilderConstructor<T = unknown> = new (
+  ...args: any[]
+) => ComponentBuilder<T>;
 
 /**
  * Union type representing ways to provide instance creation logic.
@@ -88,9 +94,13 @@ export type BuilderConstructor<T = unknown> = new (...args: any[]) => ComponentB
  * @template E - The event type
  * @template R - The registry type
  */
-export type Provider<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> =
+export type Provider<
+  T = unknown,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+> =
   | FactoryFn<T, E, R>
-  | BuilderConstructor<T>
+  | BuilderConstructor<T>;
 
 /**
  * Interface for managing instance lifecycles.
@@ -101,9 +111,9 @@ export type Provider<T = unknown, E extends EventContext = EventContext, R exten
  * @property {T} instance - The instance being managed
  */
 export interface LifecycleManager<T = unknown> {
-  readonly instance: T
-  init: () => Promise<void>
-  destroy: () => Promise<void>
+  readonly instance: T;
+  init: () => Promise<void>;
+  destroy: () => Promise<void>;
 }
 
 /**
@@ -111,7 +121,9 @@ export interface LifecycleManager<T = unknown> {
  *
  * @template T - The type of instance being managed
  */
-export type LifecycleManagerCtor<T = unknown> = new (instance: T) => LifecycleManager<T>
+export type LifecycleManagerCtor<T = unknown> = new (
+  instance: T,
+) => LifecycleManager<T>;
 
 /**
  * Function type for late binding of dependencies.
@@ -121,12 +133,16 @@ export type LifecycleManagerCtor<T = unknown> = new (instance: T) => LifecycleMa
  * @template E - The event type
  * @template R - The registry type
  */
-export type LateBindingFn<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> = (
+export type LateBindingFn<
+  T = unknown,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+> = (
   instance: T,
   registry: R,
   event?: E,
   parameters?: KeyParameters,
-) => Promise<void>
+) => Promise<void>;
 
 /**
  * Configuration options for component registration.
@@ -146,12 +162,12 @@ export interface RegistrationOptions<
   E extends EventContext = EventContext,
   R extends Registry<E> = Registry<E>,
 > {
-  readonly key: ComponentKey
-  readonly scope: Scope
-  readonly factory?: FactoryFn<T, E, R>
-  readonly binding?: LateBindingFn<T, E, R>
-  readonly builder?: BuilderConstructor<T>
-  readonly lifecycle?: LifecycleManagerCtor<T>
+  readonly key: ComponentKey;
+  readonly scope: Scope;
+  readonly factory?: FactoryFn<T, E, R>;
+  readonly binding?: LateBindingFn<T, E, R>;
+  readonly builder?: BuilderConstructor<T>;
+  readonly lifecycle?: LifecycleManagerCtor<T>;
 }
 
 /**
@@ -165,7 +181,7 @@ export interface RegistrationOptions<
  * const parameters: KeyParameters = { userId: "123", role: "admin", isActive: true, count: 42 };
  */
 export interface KeyParameters {
-  readonly [param: string]: string | number | boolean | null
+  readonly [param: string]: string | number | boolean | null;
 }
 
 /**
@@ -178,10 +194,10 @@ export interface KeyParameters {
  * @property {boolean} [optional] - No error if the registration is not found
  */
 export interface LocateOptions<E extends EventContext = EventContext> {
-  readonly key: ComponentKey
-  readonly parameters?: KeyParameters
-  readonly event?: E
-  readonly optional?: boolean
+  readonly key: ComponentKey;
+  readonly parameters?: KeyParameters;
+  readonly event?: E;
+  readonly optional?: boolean;
 }
 
 /**
@@ -206,14 +222,18 @@ export interface Registry<E extends EventContext = EventContext> {
    * @param provider - Provider for creating instances
    */
   add:
-    & (<T = unknown>(key: ComponentKey, scope: Scope, provider: Provider<T>) => void)
-    & (<T = unknown>(options: RegistrationOptions<T>) => void)
+    & (<T = unknown>(
+      key: ComponentKey,
+      scope: Scope,
+      provider: Provider<T>,
+    ) => void)
+    & (<T = unknown>(options: RegistrationOptions<T>) => void);
   /**
    * Creates an alias for an existing registration.
    * @param alias - The new key to use as an alias
    * @param target - The existing key to create an alias for
    */
-  alias: (alias: ComponentKey, target: ComponentKey) => void
+  alias: (alias: ComponentKey, target: ComponentKey) => void;
   /**
    * Locates and returns an instance from the registry.
    * @template T - The type of instance to locate
@@ -222,12 +242,12 @@ export interface Registry<E extends EventContext = EventContext> {
    */
   locate:
     & (<T = unknown>(key: ComponentKey, event?: E) => Promise<T>)
-    & (<T = unknown>(options: LocateOptions<E>) => Promise<T>)
+    & (<T = unknown>(options: LocateOptions<E>) => Promise<T>);
   /**
    * Destroys instances managed by the registry.
    * @param event - Optional event to scope the destruction
    */
-  destroy: (event?: E) => Promise<void>
+  destroy: (event?: E) => Promise<void>;
 }
 
 /**
@@ -242,13 +262,15 @@ export interface RegistryProvider {
    * @param name
    * @returns
    */
-  getRegistry: <E extends EventContext = EventContext>() => Registry<E>
+  getRegistry: <E extends EventContext = EventContext>() => Registry<E>;
 }
 
 /**
  * This is a placeholder for required variables which have not be bound yet.
  */
-export const REQUIRED_TOKEN = Symbol.for('@catalyst/registry.types.REQUIRED_TOKEN')
+export const REQUIRED_TOKEN = Symbol.for(
+  "@catalyst/registry.types.REQUIRED_TOKEN",
+);
 
 /**
  * Indicates that the variable which is to be bound is required.
@@ -256,13 +278,15 @@ export const REQUIRED_TOKEN = Symbol.for('@catalyst/registry.types.REQUIRED_TOKE
  * @returns REQUIRED_SYMBOL which will be replaced with the response from the @locate decorator
  */
 export const $required = <T = unknown>(): T => {
-  return REQUIRED_TOKEN as any
-}
+  return REQUIRED_TOKEN as any;
+};
 
 /**
  * This is a placeholder for optional variables which have not be bound yet.
  */
-export const OPTIONAL_TOKEN = Symbol.for('@catalyst/registry.types.OPTIONAL_TOKEN')
+export const OPTIONAL_TOKEN = Symbol.for(
+  "@catalyst/registry.types.OPTIONAL_TOKEN",
+);
 
 /**
  * Indicates that the variable which is to be bound is optional.
@@ -270,5 +294,5 @@ export const OPTIONAL_TOKEN = Symbol.for('@catalyst/registry.types.OPTIONAL_TOKE
  * @returns OPTIONAL_SYMBOL which will be replaced with the response from the @locate decorator
  */
 export const $optional = <T = unknown>(): T | undefined => {
-  return OPTIONAL_TOKEN as any
-}
+  return OPTIONAL_TOKEN as any;
+};

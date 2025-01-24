@@ -1,8 +1,8 @@
-import { NoopLoggerFactoryProvider } from './noop.ts'
-import { _diag } from './internal.ts'
+import { NoopLoggerFactoryProvider } from "./noop.ts";
+import { _diag } from "./internal.ts";
 
 // Private state using module-level closure
-let globalProvider: LoggerFactoryProvider = new NoopLoggerFactoryProvider()
+let globalProvider: LoggerFactoryProvider = new NoopLoggerFactoryProvider();
 
 /**
  * The LoggingAPI provides access to the global logger provider.
@@ -15,9 +15,9 @@ export const LoggingAPI = {
    * @returns true if the provider was set successfully.
    */
   setGlobalFactoryProvider(provider: LoggerFactoryProvider): boolean {
-    _diag.trace('LoggingAPI::setGlobalFactoryProvider')
-    globalProvider = provider
-    return true
+    _diag.trace("LoggingAPI::setGlobalFactoryProvider");
+    globalProvider = provider;
+    return true;
   },
 
   /**
@@ -25,8 +25,8 @@ export const LoggingAPI = {
    * @returns the global logger factory provider.
    */
   getFactoryProvider(): LoggerFactoryProvider {
-    _diag.trace('LoggingAPI::getFactoryProvider')
-    return globalProvider
+    _diag.trace("LoggingAPI::getFactoryProvider");
+    return globalProvider;
   },
 
   /**
@@ -37,9 +37,13 @@ export const LoggingAPI = {
    * @param options
    * @returns
    */
-  getLoggerFactory(name: string, version?: string, options?: LoggerFactoryOptions): LoggerFactory {
-    _diag.trace('LoggingAPI::getLoggerFactory', { name, version, options })
-    return globalProvider.getLoggerFactory(name, version, options)
+  getLoggerFactory(
+    name: string,
+    version?: string,
+    options?: LoggerFactoryOptions,
+  ): LoggerFactory {
+    _diag.trace("LoggingAPI::getLoggerFactory", { name, version, options });
+    return globalProvider.getLoggerFactory(name, version, options);
   },
 
   /**
@@ -47,11 +51,11 @@ export const LoggingAPI = {
    * provider with a NoopLoggerFactoryProvider.
    */
   disable(): void {
-    _diag.trace('LoggingAPI::disable')
-    _diag.info('Disable global logger provider')
-    globalProvider = new NoopLoggerFactoryProvider()
+    _diag.trace("LoggingAPI::disable");
+    _diag.info("Disable global logger provider");
+    globalProvider = new NoopLoggerFactoryProvider();
   },
-}
+};
 
 /**
  * LoggerFactoryProvider is a factory for creating Logger Factory instances.
@@ -65,7 +69,11 @@ export interface LoggerFactoryProvider {
    * @param options
    * @returns
    */
-  getLoggerFactory: (name: string, version?: string, options?: LoggerFactoryOptions) => LoggerFactory
+  getLoggerFactory: (
+    name: string,
+    version?: string,
+    options?: LoggerFactoryOptions,
+  ) => LoggerFactory;
 }
 
 /**
@@ -75,7 +83,7 @@ export interface LoggerFactoryOptions {
   /**
    * The schema URL of the logger.
    */
-  readonly schemaUrl?: string
+  readonly schemaUrl?: string;
 }
 
 /**
@@ -88,7 +96,7 @@ export interface LoggerFactory {
    * @param options
    * @returns
    */
-  createLogger: (options?: LoggerOptions) => Logger
+  createLogger: (options?: LoggerOptions) => Logger;
 }
 
 /**
@@ -98,17 +106,17 @@ export interface LoggerOptions {
   /**
    * The instrumentation scope of the logger.
    */
-  readonly scope?: string
+  readonly scope?: string;
 
   /**
    * The resource associated with the logger.
    */
-  readonly resource?: LogResource
+  readonly resource?: LogResource;
 
   /**
    * The attributes of the logger.
    */
-  readonly attributes?: EventAttributes
+  readonly attributes?: EventAttributes;
 }
 
 /**
@@ -122,12 +130,14 @@ export interface Logger {
    *
    * @param context
    */
-  setSpanContext: (context: { traceId?: string; spanId?: string; traceFlags?: number }) => void
+  setSpanContext: (
+    context: { traceId?: string; spanId?: string; traceFlags?: number },
+  ) => void;
 
   /**
    * Clears the span context for the logger.
    */
-  clearSpanContext: () => void
+  clearSpanContext: () => void;
 
   /**
    * A fine-grained debugging event. Typically disabled in default configurations.
@@ -136,7 +146,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  trace: (message: any, details?: any, eventInfo?: EventInformation) => void
+  trace: (message: any, details?: any, eventInfo?: EventInformation) => void;
 
   /**
    * A debugging event.
@@ -145,7 +155,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  debug: (message: any, details?: any, eventInfo?: EventInformation) => void
+  debug: (message: any, details?: any, eventInfo?: EventInformation) => void;
 
   /**
    * An informational event. Indicates that an event happened.
@@ -154,7 +164,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  info: (message: any, details?: any, eventInfo?: EventInformation) => void
+  info: (message: any, details?: any, eventInfo?: EventInformation) => void;
 
   /**
    * A warning event. Not an error but is likely more important than an informational event.
@@ -163,7 +173,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  warn: (message: any, details?: any, eventInfo?: EventInformation) => void
+  warn: (message: any, details?: any, eventInfo?: EventInformation) => void;
 
   /**
    * An error event. Something went wrong.
@@ -172,7 +182,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  error: (message: any, details?: any, eventInfo?: EventInformation) => void
+  error: (message: any, details?: any, eventInfo?: EventInformation) => void;
 
   /**
    * A fatal error such as application or system crash.
@@ -181,7 +191,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  fatal: (message: any, details?: any, eventInfo?: EventInformation) => void
+  fatal: (message: any, details?: any, eventInfo?: EventInformation) => void;
 
   /**
    * Write a log record with a specific severity.
@@ -191,7 +201,12 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  write: (severity: Severity, message: any, details?: any, eventInfo?: EventInformation) => void
+  write: (
+    severity: Severity,
+    message: any,
+    details?: any,
+    eventInfo?: EventInformation,
+  ) => void;
 }
 
 /**
@@ -203,7 +218,7 @@ export interface EventInformation {
   /**
    * Time when the event occurred measured by the origin clock, i.e. the time at the source.
    */
-  readonly observedTimestamp?: Date | string | number
+  readonly observedTimestamp?: Date | string | number;
 
   /**
    * Open telemetry trace context fields.
@@ -213,36 +228,39 @@ export interface EventInformation {
      * Request trace id, can be set for logs that are part of request processing and have an
      * assigned trace id.
      */
-    readonly traceId?: string
+    readonly traceId?: string;
 
     /**
      * Span id, can be set for logs that are part of a particular processing span. If SpanId
      * is present TraceId SHOULD be also present.
      */
-    readonly spanId?: string
+    readonly spanId?: string;
 
     /**
      * The specification defines only one trace flag - the SAMPLED flag.
      */
-    readonly traceFlags?: number
-  }
+    readonly traceFlags?: number;
+  };
 
   /**
    * Additional attributes about the event.
    */
-  readonly attributes?: EventAttributes
+  readonly attributes?: EventAttributes;
 }
 
 /**
  * LogAttributes are key-value pairs, can contain information about the request context (other
  * than Trace Context Fields).
  */
-export type EventAttributes = Record<string, any>
+export type EventAttributes = Record<string, any>;
 
 /**
  * LogResource is a set of key-value pairs that represent the resource associated with the log record.
  */
-export type LogResource = Record<string, string | boolean | number | string[] | boolean[] | number[]>
+export type LogResource = Record<
+  string,
+  string | boolean | number | string[] | boolean[] | number[]
+>;
 
 /**
  * LogLevel represents the severity of a log record.
@@ -251,36 +269,36 @@ export class Severity {
   /**
    * A fine-grained debugging event.
    */
-  static TRACE = new Severity(1, 4, 'TRACE')
+  static TRACE = new Severity(1, 4, "TRACE");
 
   /**
    * A debugging event.
    */
-  static DEBUG = new Severity(5, 8, 'DEBUG')
+  static DEBUG = new Severity(5, 8, "DEBUG");
 
   /**
    * An informational event. Indicates that an event happened.
    */
-  static INFO = new Severity(9, 12, 'INFO')
+  static INFO = new Severity(9, 12, "INFO");
 
   /**
    * A warning event. Not an error but is likely more important than an informational event.
    */
-  static WARN = new Severity(13, 16, 'WARN')
+  static WARN = new Severity(13, 16, "WARN");
 
   /**
    * An error event. Something went wrong.
    */
-  static ERROR = new Severity(17, 20, 'ERROR')
+  static ERROR = new Severity(17, 20, "ERROR");
 
   /**
    * A fatal error such as application or system crash.
    */
-  static FATAL = new Severity(21, 24, 'FATAL')
+  static FATAL = new Severity(21, 24, "FATAL");
 
-  readonly bottom: number
-  readonly top: number
-  readonly text: string
+  readonly bottom: number;
+  readonly top: number;
+  readonly text: string;
 
   /**
    * Private to restrict the creation of LogLevel instances.
@@ -290,10 +308,10 @@ export class Severity {
    * @param value
    */
   private constructor(bottom: number, top: number, value: string) {
-    _diag.trace('Severity::constructor', { bottom, top, value })
-    this.bottom = bottom
-    this.top = top
-    this.text = value
+    _diag.trace("Severity::constructor", { bottom, top, value });
+    this.bottom = bottom;
+    this.top = top;
+    this.text = value;
   }
 
   /**
@@ -302,22 +320,22 @@ export class Severity {
    * @returns
    */
   static parse(lookup: string): Severity {
-    _diag.trace('Severity::parse', { lookup })
-    if (lookup.toUpperCase() === 'TRACE') {
-      return Severity.TRACE
-    } else if (lookup.toUpperCase() === 'DEBUG') {
-      return Severity.DEBUG
-    } else if (lookup.toUpperCase() === 'INFO') {
-      return Severity.INFO
-    } else if (lookup.toUpperCase() === 'WARN') {
-      return Severity.WARN
-    } else if (lookup.toUpperCase() === 'ERROR') {
-      return Severity.ERROR
-    } else if (lookup.toUpperCase() === 'FATAL') {
-      return Severity.FATAL
+    _diag.trace("Severity::parse", { lookup });
+    if (lookup.toUpperCase() === "TRACE") {
+      return Severity.TRACE;
+    } else if (lookup.toUpperCase() === "DEBUG") {
+      return Severity.DEBUG;
+    } else if (lookup.toUpperCase() === "INFO") {
+      return Severity.INFO;
+    } else if (lookup.toUpperCase() === "WARN") {
+      return Severity.WARN;
+    } else if (lookup.toUpperCase() === "ERROR") {
+      return Severity.ERROR;
+    } else if (lookup.toUpperCase() === "FATAL") {
+      return Severity.FATAL;
     } else {
-      _diag.error(`LogLevel ${lookup} not found, default to ERROR`)
-      return Severity.ERROR
+      _diag.error(`LogLevel ${lookup} not found, default to ERROR`);
+      return Severity.ERROR;
     }
   }
 
@@ -327,22 +345,32 @@ export class Severity {
    * @returns
    */
   static lookup(severity: number): Severity {
-    _diag.trace('Severity::lookup', { severity })
+    _diag.trace("Severity::lookup", { severity });
     if (severity >= Severity.TRACE.bottom && severity <= Severity.TRACE.top) {
-      return Severity.TRACE
-    } else if (severity >= Severity.DEBUG.bottom && severity <= Severity.DEBUG.top) {
-      return Severity.DEBUG
-    } else if (severity >= Severity.INFO.bottom && severity <= Severity.INFO.top) {
-      return Severity.INFO
-    } else if (severity >= Severity.WARN.bottom && severity <= Severity.WARN.top) {
-      return Severity.WARN
-    } else if (severity >= Severity.ERROR.bottom && severity <= Severity.ERROR.top) {
-      return Severity.ERROR
-    } else if (severity >= Severity.FATAL.bottom && severity <= Severity.FATAL.top) {
-      return Severity.FATAL
+      return Severity.TRACE;
+    } else if (
+      severity >= Severity.DEBUG.bottom && severity <= Severity.DEBUG.top
+    ) {
+      return Severity.DEBUG;
+    } else if (
+      severity >= Severity.INFO.bottom && severity <= Severity.INFO.top
+    ) {
+      return Severity.INFO;
+    } else if (
+      severity >= Severity.WARN.bottom && severity <= Severity.WARN.top
+    ) {
+      return Severity.WARN;
+    } else if (
+      severity >= Severity.ERROR.bottom && severity <= Severity.ERROR.top
+    ) {
+      return Severity.ERROR;
+    } else if (
+      severity >= Severity.FATAL.bottom && severity <= Severity.FATAL.top
+    ) {
+      return Severity.FATAL;
     } else {
-      _diag.error(`LogLevel ${severity} not found, default to ERROR`)
-      return Severity.ERROR
+      _diag.error(`LogLevel ${severity} not found, default to ERROR`);
+      return Severity.ERROR;
     }
   }
 
@@ -351,8 +379,8 @@ export class Severity {
    * @returns
    */
   toString(): string {
-    _diag.trace('Severity::toString')
-    return this.text
+    _diag.trace("Severity::toString");
+    return this.text;
   }
 
   /**
@@ -360,8 +388,8 @@ export class Severity {
    * @returns
    */
   toSeverityText(): string {
-    _diag.trace('Severity::toSeverityText')
-    return this.text
+    _diag.trace("Severity::toSeverityText");
+    return this.text;
   }
 
   /**
@@ -369,7 +397,7 @@ export class Severity {
    * @returns
    */
   toSeverityNumber(): number {
-    _diag.trace('Severity::toSeverityNumber')
-    return this.top
+    _diag.trace("Severity::toSeverityNumber");
+    return this.top;
   }
 }

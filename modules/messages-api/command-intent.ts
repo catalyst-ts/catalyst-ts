@@ -1,5 +1,8 @@
-import { Message, MessageHeader } from './basic-message'
-import { MessageAttributes, MessageExpiryAttributes } from './message-attributes'
+import { BasicMessage } from "./basic-message";
+import {
+  MessageAttributes,
+  MessageExpiryAttributes,
+} from "./message-attributes";
 
 /**
  * An opinionated command message body, containing the command name and its parameters.
@@ -8,23 +11,20 @@ export interface CommandBody<Parameters = Record<string, unknown>> {
   /**
    * The name of the command to invoke.
    */
-  readonly command: string
+  readonly command: string;
 
   /**
    * The parameters to pass to the procedure.
    */
-  readonly parameters: Parameters
+  readonly parameters: Parameters;
 }
 
 /**
  * Attributes that may be included in a Command Message Header.
  */
-export type CommandMessageHeaderAttributes = MessageAttributes & Partial<MessageExpiryAttributes>
-
-/**
- * Represents the header for a Command Message, which instructs the receiver to perform an action.
- */
-export interface CommandMessageHeader<Attributes = CommandMessageHeaderAttributes> extends MessageHeader<Attributes> {}
+export type CommandMessageHeaderAttributes =
+  & MessageAttributes
+  & Partial<MessageExpiryAttributes>;
 
 /**
  * A command message instructs the receiver to perform a command. This can be a remote procedure
@@ -39,4 +39,7 @@ export interface CommandMessageHeader<Attributes = CommandMessageHeaderAttribute
  * to do something with the message. However, it may have expiry times, because the sender may
  * not want the receiver to act on a message after a certain time.
  */
-export interface CommandMessage<Body = CommandBody, Header = CommandMessageHeader> extends Message<Body, Header> {}
+export interface CommandMessage<
+  Body = CommandBody,
+  Attributes = CommandMessageHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}

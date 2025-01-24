@@ -1,27 +1,26 @@
-import { EventMessageHeaderAttributes } from './event-intent'
-import { Message, MessageHeader } from './basic-message'
-import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
+import { EventMessageHeaderAttributes } from "./event-intent";
+import { BasicMessage } from "./basic-message";
+import {
+  CorrelationIdentifierAttributes,
+  ReturnAddressAttributes,
+} from "./message-attributes";
 
 /**
  * An opinionated body of a Notification request, containing the notification.
  */
 export interface NotificationBody {
-  readonly message: string
+  readonly message: string;
 }
 
 /**
  * The attributes of a Notification Header.
+ * The header for a Notification message.
+ * Extends MessageHeader and includes a return address and correlation identifier.
  */
 export type NotificationHeaderAttributes =
   & EventMessageHeaderAttributes
   & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes
-
-/**
- * The header for a Notification message.
- * Extends MessageHeader and includes a return address and correlation identifier.
- */
-export interface NotificationHeader<Attributes = NotificationHeaderAttributes> extends MessageHeader<Attributes> {}
+  & CorrelationIdentifierAttributes;
 
 /**
  * A Notification Message informs the receiver(s) of a significant event or change that has occurred
@@ -38,23 +37,25 @@ export interface NotificationHeader<Attributes = NotificationHeaderAttributes> e
  * Guaranteed delivery may be important, depending on the criticality of the notification and the actions
  * expected from the receivers.
  */
-export interface Notification<Body = NotificationBody, Header = NotificationHeader> extends Message<Body, Header> {}
+export interface Notification<
+  Body = NotificationBody,
+  Attributes = NotificationHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}
 
 /**
  * Represents the body of an Acknowledgement message.
  */
 export interface AcknowledgementBody {
-  readonly received: true
+  readonly received: true;
 }
-
-export type AcknowledgementHeaderAttributes = EventMessageHeaderAttributes & CorrelationIdentifierAttributes
 
 /**
  * The header for an Acknowledgement message.
  * Extends EventMessageHeader and includes a correlation identifier.
  */
-export interface AcknowledgementHeader<Attributes = AcknowledgementHeaderAttributes>
-  extends MessageHeader<Attributes> {}
+export type AcknowledgementHeaderAttributes =
+  & EventMessageHeaderAttributes
+  & CorrelationIdentifierAttributes;
 
 /**
  * An Acknowledgement Message is sent by a receiver to confirm that a message has been received and
@@ -70,5 +71,7 @@ export interface AcknowledgementHeader<Attributes = AcknowledgementHeaderAttribu
  * rely on acknowledgements to proceed with further processing or to ensure that critical notifications
  * have been received.
  */
-export interface Acknowledgement<Body = AcknowledgementBody, Header = AcknowledgementHeader>
-  extends Message<Body, Header> {}
+export interface Acknowledgement<
+  Body = AcknowledgementBody,
+  Attributes = AcknowledgementHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}

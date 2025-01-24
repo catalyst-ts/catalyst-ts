@@ -1,7 +1,13 @@
-import { CommandMessageHeaderAttributes } from './command-intent'
-import { DocumentBody, DocumentMessageHeaderAttributes } from './document-intent'
-import { Message, MessageHeader } from './basic-message'
-import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
+import { CommandMessageHeaderAttributes } from "./command-intent";
+import {
+  DocumentBody,
+  DocumentMessageHeaderAttributes,
+} from "./document-intent";
+import { BasicMessage } from "./basic-message";
+import {
+  CorrelationIdentifierAttributes,
+  ReturnAddressAttributes,
+} from "./message-attributes";
 
 /**
  * An opinionated body of an RPC request, containing the procedure name and its arguments.
@@ -10,27 +16,23 @@ export interface RemoteProcedureCallBody<PARAMETERS = Record<string, any>> {
   /**
    * The name of the procedure to invoke.
    */
-  readonly procedure: string
+  readonly procedure: string;
 
   /**
    * The parameters to pass to the procedure.
    */
-  readonly parameters: PARAMETERS
+  readonly parameters: PARAMETERS;
 }
 
 /**
  * Attributes for a Remote Procedure Invocation request.
+ * The header for a Remote Procedure Invocation request.
+ * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
 export type RCPRequestHeaderAttributes =
   & CommandMessageHeaderAttributes
   & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes
-
-/**
- * The header for a Remote Procedure Invocation request.
- * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
- */
-export interface RPCRequestHeader<Attributes = RCPRequestHeaderAttributes> extends MessageHeader<Attributes> {}
+  & CorrelationIdentifierAttributes;
 
 /**
  * An RPC (Remote Procedure Call) request message instructs the receiver to execute a specific procedure
@@ -49,18 +51,19 @@ export interface RPCRequestHeader<Attributes = RCPRequestHeaderAttributes> exten
  * The message may have an expiration time, after which the sender may no longer require the procedure to be
  * executed.
  */
-export interface RPCRequest<Body = RemoteProcedureCallBody, Header = RPCRequestHeader> extends Message<Body, Header> {}
+export interface RPCRequest<
+  Body = RemoteProcedureCallBody,
+  Attributes = RCPRequestHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}
 
 /**
  * Attributes for a Remote Procedure Invocation reply.
- */
-export type RPCReplyHeaderAttributes = DocumentMessageHeaderAttributes & CorrelationIdentifierAttributes
-
-/**
  * The header for a Remote Procedure Invocation reply.
  * Extends DocumentMessageHeader and includes a correlation identifier.
  */
-export interface RPCReplyHeader<Attributes = RPCReplyHeaderAttributes> extends MessageHeader<Attributes> {}
+export type RPCReplyHeaderAttributes =
+  & DocumentMessageHeaderAttributes
+  & CorrelationIdentifierAttributes;
 
 /**
  * An RPC (Remote Procedure Call) reply message contains the result of executing a procedure invoked by an
@@ -75,4 +78,7 @@ export interface RPCReplyHeader<Attributes = RPCReplyHeaderAttributes> extends M
  * procedure execution to proceed with its processing. The reply may also include additional metadata or attributes
  * relevant to the procedure's outcome.
  */
-export interface RPCReply<Body = DocumentBody, Header = RPCReplyHeader> extends Message<Body, Header> {}
+export interface RPCReply<
+  Body = DocumentBody,
+  Attributes = RPCReplyHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}

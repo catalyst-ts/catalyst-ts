@@ -1,5 +1,9 @@
-import { Message, MessageHeader } from './basic-message'
-import { MessageAttributes, MessageExpiryAttributes, MessageSequenceAttributes } from './message-attributes'
+import { BasicMessage } from "./basic-message";
+import {
+  MessageAttributes,
+  MessageExpiryAttributes,
+  MessageSequenceAttributes,
+} from "./message-attributes";
 
 /**
  * An opinionated document message body, containing the document ID and its data.
@@ -8,34 +12,28 @@ export interface DocumentBody<Data = unknown> {
   /**
    * The type of the document. This can be a type reference, an uri, or a schema.
    */
-  readonly type: string
+  readonly type: string;
 
   /**
    * The unique identifier of the document will likely be a composite key that includes the
    * document type and a unique identifier for the document.
    */
-  readonly id: string
+  readonly id: string;
 
   /**
    * The data of the document.
    */
-  readonly data: Data
+  readonly data: Data;
 }
 
 /**
  * Attributes that may be included in a Document Message Header.
+ * May include message sequence attributes.
  */
 export type DocumentMessageHeaderAttributes =
   & MessageAttributes
   & Partial<MessageSequenceAttributes>
-  & Partial<MessageExpiryAttributes>
-
-/**
- * Represents the header for a Document Message, which carries data without specifying how it should be processed.
- * May include message sequence attributes.
- */
-export interface DocumentMessageHeader<Attributes = DocumentMessageHeaderAttributes>
-  extends MessageHeader<Attributes> {}
+  & Partial<MessageExpiryAttributes>;
 
 /**
  * Document messages are similar to event messages, but the difference is in timing and content.
@@ -52,4 +50,7 @@ export interface DocumentMessageHeader<Attributes = DocumentMessageHeaderAttribu
  * to receive the content. However, it may have expiry times, because the document may not be
  * relevant after a certain time.
  */
-export interface DocumentMessage<Body = DocumentBody, Header = DocumentMessageHeader> extends Message<Body, Header> {}
+export interface DocumentMessage<
+  Body = DocumentBody,
+  Attributes = DocumentMessageHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}

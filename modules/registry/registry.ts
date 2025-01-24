@@ -1,6 +1,6 @@
 import {
-  ComponentBuilder,
   BuilderConstructor,
+  ComponentBuilder,
   ComponentKey,
   EventContext,
   FactoryFn,
@@ -14,7 +14,7 @@ import {
   RegistrationOptions,
   Registry,
   Scope,
-} from './types.ts'
+} from "./types.ts";
 import {
   _getEventFieldName,
   _getKeyFieldName,
@@ -22,17 +22,23 @@ import {
   _getParametersFieldName,
   _getRegistryFieldName,
   _LocateFieldMetadata,
-} from './decorators.ts'
+} from "./decorators.ts";
 
-interface Registration<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> {
-  readonly scope: Scope
-  readonly factory?: FactoryFn<T, E, R>
-  readonly builder?: BuilderConstructor<T>
-  readonly lifecycle?: new (instance: T) => LifecycleManager<T>
-  readonly binding?: LateBindingFn<T, E, R>
+interface Registration<
+  T,
+  E extends EventContext = EventContext,
+  R extends Registry<E> = Registry<E>,
+> {
+  readonly scope: Scope;
+  readonly factory?: FactoryFn<T, E, R>;
+  readonly builder?: BuilderConstructor<T>;
+  readonly lifecycle?: new (instance: T) => LifecycleManager<T>;
+  readonly binding?: LateBindingFn<T, E, R>;
 }
 
-const GLOBAL_CONTEXT_ID = Symbol('@catalyst/registry.registry.GLOBAL_CONTEXT_ID')
+const GLOBAL_CONTEXT_ID = Symbol(
+  "@catalyst/registry.registry.GLOBAL_CONTEXT_ID",
+);
 
 /**
  * Default implementation of the Registry interface.
@@ -61,36 +67,56 @@ const GLOBAL_CONTEXT_ID = Symbol('@catalyst/registry.registry.GLOBAL_CONTEXT_ID'
  * })
  * ```
  */
-export class DefaultRegistry<E extends EventContext = EventContext> implements Registry<E> {
-  private readonly registrations: Map<ComponentKey, Registration<any>> = new Map()
-  private readonly instances: Map<string | symbol, Map<ComponentKey, any>> = new Map()
-  private readonly lifecycles: Map<string | symbol, Map<ComponentKey, LifecycleManager<any>>> = new Map()
-  private readonly aliases: Map<ComponentKey, ComponentKey> = new Map()
-  private readonly resolutionChain: Set<ComponentKey> = new Set()
+export class DefaultRegistry<E extends EventContext = EventContext>
+  implements Registry<E> {
+  private readonly registrations: Map<ComponentKey, Registration<any>> =
+    new Map();
+  private readonly instances: Map<string | symbol, Map<ComponentKey, any>> =
+    new Map();
+  private readonly lifecycles: Map<
+    string | symbol,
+    Map<ComponentKey, LifecycleManager<any>>
+  > = new Map();
+  private readonly aliases: Map<ComponentKey, ComponentKey> = new Map();
+  private readonly resolutionChain: Set<ComponentKey> = new Set();
 
-  add<T>(keyOrOptions: ComponentKey | RegistrationOptions<T>, scope?: Scope, provider?: Provider<T>): void {
+  add<T>(
+    keyOrOptions: ComponentKey | RegistrationOptions<T>,
+    scope?: Scope,
+    provider?: Provider<T>,
+  ): void {
     if (!this.isRegisterOpts(keyOrOptions)) {
       if (scope === undefined || provider === undefined) {
-        throw new Error('Scope and provider must be provided when registering a key')
+        throw new Error(
+          "Scope and provider must be provided when registering a key",
+        );
       }
 
       return this.add(
         this.isBuilderCtor(provider)
           ? { key: keyOrOptions, scope, builder: provider }
           : { key: keyOrOptions, scope, factory: provider },
-      )
+      );
     }
 
     if (!isValidComponentKey(keyOrOptions.key)) {
-      throw new Error('Invalid key format')
+      throw new Error("Invalid key format");
     }
 
-    if (this.registrations.has(keyOrOptions.key) || this.aliases.has(keyOrOptions.key)) {
-      throw new Error(`Key already in use: ${String(keyOrOptions.key)}`)
+    if (
+      this.registrations.has(keyOrOptions.key) ||
+      this.aliases.has(keyOrOptions.key)
+    ) {
+      throw new Error(`Key already in use: ${String(keyOrOptions.key)}`);
     }
 
-    if ((keyOrOptions.factory === undefined) && (keyOrOptions.builder === undefined)) {
-      throw new Error('Either factory or builder must be provided in RegisterOpts')
+    if (
+      (keyOrOptions.factory === undefined) &&
+      (keyOrOptions.builder === undefined)
+    ) {
+      throw new Error(
+        "Either factory or builder must be provided in RegisterOpts",
+      );
     }
 
     const registration: Registration<T> = {
@@ -99,26 +125,28 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       builder: keyOrOptions.builder,
       lifecycle: keyOrOptions.lifecycle,
       binding: keyOrOptions.binding,
-    }
-    this.registrations.set(keyOrOptions.key, registration)
-    this.detectCircularDependencyWithMetadata(keyOrOptions.key)
+    };
+    this.registrations.set(keyOrOptions.key, registration);
+    this.detectCircularDependencyWithMetadata(keyOrOptions.key);
   }
 
   alias(alias: ComponentKey, target: ComponentKey): void {
     if (!isValidComponentKey(alias)) {
-      throw new Error('Invalid alias key format')
+      throw new Error("Invalid alias key format");
     }
     if (!isValidComponentKey(target)) {
-      throw new Error('Invalid target key format')
+      throw new Error("Invalid target key format");
     }
 
     if (this.registrations.has(alias) || this.aliases.has(alias)) {
-      throw new Error(`Key already in use: ${String(alias)}`)
+      throw new Error(`Key already in use: ${String(alias)}`);
     }
     if (!this.registrations.has(target) && !this.aliases.has(target)) {
-      throw new Error(`No registration found for target key: ${String(target)}`)
+      throw new Error(
+        `No registration found for target key: ${String(target)}`,
+      );
     }
-    this.aliases.set(alias, target)
+    this.aliases.set(alias, target);
   }
 
   /**
@@ -131,103 +159,128 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    */
   private resolvePathParams(key: string, parameters?: KeyParameters): string {
     // Validate all parameters in key are in the input parameters
-    const pathParamsInKey = [...key.matchAll(/{([^}]+)}/g)].map((match) => match[1]).sort()
+    const pathParamsInKey = [...key.matchAll(/{([^}]+)}/g)].map((match) =>
+      match[1]
+    ).sort();
     if (pathParamsInKey.length > 0) {
-      let missing: string[] = []
+      let missing: string[] = [];
       if (parameters === undefined) {
-        missing = pathParamsInKey
+        missing = pathParamsInKey;
       } else {
         for (const paramInKey of pathParamsInKey) {
           if (parameters[paramInKey] === undefined) {
-            missing.push(paramInKey)
+            missing.push(paramInKey);
           }
         }
       }
       if (missing.length > 0) {
-        throw new Error(`Key requires the following path parameters: ${missing.join(', ')}`)
+        throw new Error(
+          `Key requires the following path parameters: ${missing.join(", ")}`,
+        );
       }
     }
 
     // Validate all parameters in the input parameters are in the key
     if (parameters !== undefined) {
-      let extra: string[] = []
+      let extra: string[] = [];
       for (const paramInInput of Object.keys(parameters)) {
         if (!key.includes(`{${paramInInput}}`)) {
-          extra.push(paramInInput)
+          extra.push(paramInInput);
         }
       }
       if (extra.length > 0) {
-        throw new Error(`Key does not contain the following path parameters: ${extra.join(', ')}`)
+        throw new Error(
+          `Key does not contain the following path parameters: ${
+            extra.join(", ")
+          }`,
+        );
       }
     }
 
     // Now resolve the parameters
-    const params = [...key.matchAll(/{([^}]+)}/g)]
-    let resolvedKey = key
+    const params = [...key.matchAll(/{([^}]+)}/g)];
+    let resolvedKey = key;
     for (const param of params) {
-      const paramName = param[1]
-      const value = parameters?.[paramName]
-      resolvedKey = resolvedKey.replace(param[0], String(value))
+      const paramName = param[1];
+      const value = parameters?.[paramName];
+      resolvedKey = resolvedKey.replace(param[0], String(value));
     }
 
-    return resolvedKey
+    return resolvedKey;
   }
 
-  async locate<T>(keyOrOpts: ComponentKey | LocateOptions<E>, event?: E): Promise<T> {
-    let keyOrAlias: ComponentKey
-    let eventArg: E | undefined
-    let parameters: KeyParameters | undefined
-    let required: boolean
+  async locate<T>(
+    keyOrOpts: ComponentKey | LocateOptions<E>,
+    event?: E,
+  ): Promise<T> {
+    let keyOrAlias: ComponentKey;
+    let eventArg: E | undefined;
+    let parameters: KeyParameters | undefined;
+    let required: boolean;
 
-    if (typeof keyOrOpts === 'object' && !Array.isArray(keyOrOpts) && !(keyOrOpts instanceof Symbol)) {
-      keyOrAlias = keyOrOpts.key
-      eventArg = keyOrOpts.event
-      parameters = keyOrOpts.parameters
-      required = typeof keyOrOpts.optional === 'boolean' ? !keyOrOpts.optional : true
+    if (
+      typeof keyOrOpts === "object" && !Array.isArray(keyOrOpts) &&
+      !(keyOrOpts instanceof Symbol)
+    ) {
+      keyOrAlias = keyOrOpts.key;
+      eventArg = keyOrOpts.event;
+      parameters = keyOrOpts.parameters;
+      required = typeof keyOrOpts.optional === "boolean"
+        ? !keyOrOpts.optional
+        : true;
     } else {
-      keyOrAlias = keyOrOpts as ComponentKey
-      eventArg = event
-      required = true
+      keyOrAlias = keyOrOpts as ComponentKey;
+      eventArg = event;
+      required = true;
     }
 
     // Resolve aliases
-    let maybeAlias = keyOrAlias
+    let maybeAlias = keyOrAlias;
     while (this.aliases.has(maybeAlias)) {
-      maybeAlias = this.aliases.get(maybeAlias)!
+      maybeAlias = this.aliases.get(maybeAlias)!;
     }
-    const targetKey = maybeAlias
+    const targetKey = maybeAlias;
 
     // Get registration
-    const registration = this.registrations.get(targetKey)
+    const registration = this.registrations.get(targetKey);
     if (registration === undefined) {
       if (required) {
-        throw new Error(`No registration found for key: ${String(targetKey)}`)
+        throw new Error(`No registration found for key: ${String(targetKey)}`);
       } else {
-        return undefined as T
+        return undefined as T;
       }
     }
 
     // Resolve path parameters if present
-    const resolvedKey = typeof targetKey === 'string' ? this.resolvePathParams(targetKey, parameters) : targetKey
+    const resolvedKey = typeof targetKey === "string"
+      ? this.resolvePathParams(targetKey, parameters)
+      : targetKey;
 
     // Check for circular dependencies during runtime resolution
     if (this.resolutionChain.has(resolvedKey)) {
-      const chain = Array.from(this.resolutionChain)
-      chain.push(resolvedKey)
-      throw new Error(`Circular dependency detected: ${chain.join(' -> ')}`)
+      const chain = Array.from(this.resolutionChain);
+      chain.push(resolvedKey);
+      throw new Error(`Circular dependency detected: ${chain.join(" -> ")}`);
     }
 
     // Add the current key to the resolution chain
-    this.resolutionChain.add(resolvedKey)
+    this.resolutionChain.add(resolvedKey);
 
     try {
       switch (registration.scope) {
         case Scope.Prototype:
-          return await this.createInstance(targetKey, registration, eventArg, parameters)
+          return await this.createInstance(
+            targetKey,
+            registration,
+            eventArg,
+            parameters,
+          );
 
         case Scope.Event:
           if (eventArg?.eventId === undefined) {
-            throw new Error('Context with eventId is required for Event scoped instances')
+            throw new Error(
+              "Context with eventId is required for Event scoped instances",
+            );
           }
           return await this.getOrCreateInstance(
             targetKey,
@@ -236,7 +289,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
             eventArg.eventId,
             eventArg,
             parameters,
-          )
+          );
 
         case Scope.Application:
           return await this.getOrCreateInstance(
@@ -246,33 +299,41 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
             GLOBAL_CONTEXT_ID,
             eventArg,
             parameters,
-          )
+          );
 
         default:
-          throw new Error(`Unknown scope: ${String(registration.scope)}`)
+          throw new Error(`Unknown scope: ${String(registration.scope)}`);
       }
     } finally {
       // Always remove the key from the resolution chain when we're done
-      this.resolutionChain.delete(resolvedKey)
+      this.resolutionChain.delete(resolvedKey);
     }
   }
 
   async destroy(event?: E): Promise<void> {
     if (event === undefined) {
       // Clean up singleton instances
-      const singletons = this.lifecycles.get(GLOBAL_CONTEXT_ID)
+      const singletons = this.lifecycles.get(GLOBAL_CONTEXT_ID);
       if (singletons !== undefined) {
-        await Promise.all(Array.from(singletons.values()).map(async (lifecycle) => await lifecycle.destroy()))
-        this.lifecycles.delete(GLOBAL_CONTEXT_ID)
-        this.instances.delete(GLOBAL_CONTEXT_ID)
+        await Promise.all(
+          Array.from(singletons.values()).map(async (lifecycle) =>
+            await lifecycle.destroy()
+          ),
+        );
+        this.lifecycles.delete(GLOBAL_CONTEXT_ID);
+        this.instances.delete(GLOBAL_CONTEXT_ID);
       }
     } else {
       // Clean up event-scoped instances
-      const eventLifecycles = this.lifecycles.get(event.eventId)
+      const eventLifecycles = this.lifecycles.get(event.eventId);
       if (eventLifecycles !== undefined) {
-        await Promise.all(Array.from(eventLifecycles.values()).map(async (lifecycle) => await lifecycle.destroy()))
-        this.lifecycles.delete(event.eventId)
-        this.instances.delete(event.eventId)
+        await Promise.all(
+          Array.from(eventLifecycles.values()).map(async (lifecycle) =>
+            await lifecycle.destroy()
+          ),
+        );
+        this.lifecycles.delete(event.eventId);
+        this.instances.delete(event.eventId);
       }
     }
   }
@@ -284,8 +345,10 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    *
    * @returns True if the options are registration options, false otherwise
    */
-  private isRegisterOpts<T>(opts: ComponentKey | RegistrationOptions<T>): opts is RegistrationOptions<T> {
-    return typeof opts === 'object' && 'key' in opts
+  private isRegisterOpts<T>(
+    opts: ComponentKey | RegistrationOptions<T>,
+  ): opts is RegistrationOptions<T> {
+    return typeof opts === "object" && "key" in opts;
   }
 
   /**
@@ -306,82 +369,90 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     event?: E,
     parameters?: KeyParameters,
   ): Promise<T> {
-    let instance: T
+    let instance: T;
 
     if (registration.builder !== undefined) {
       // Get the target scope from the registration
-      const targetRegistration = this.registrations.get(targetKey)
+      const targetRegistration = this.registrations.get(targetKey);
       if (targetRegistration === undefined) {
-        throw new Error(`Target service not found: ${String(targetKey)}`)
+        throw new Error(`Target service not found: ${String(targetKey)}`);
       }
 
       // Create builder instance with resolved dependencies
-      const Ctor = registration.builder
-      const builder = new Ctor()
+      const Ctor = registration.builder;
+      const builder = new Ctor();
 
       // Handle key injection
-      const keyField = _getKeyFieldName(Ctor)
+      const keyField = _getKeyFieldName(Ctor);
       if (keyField !== undefined) {
-        _set(builder, keyField, targetKey)
+        _set(builder, keyField, targetKey);
       }
 
       // Handle options injection
-      const optsField = _getParametersFieldName(Ctor)
+      const optsField = _getParametersFieldName(Ctor);
       if (optsField !== undefined) {
-        _set(builder, optsField, parameters)
+        _set(builder, optsField, parameters);
       }
 
       // Handle registry injection
-      const registryField = _getRegistryFieldName(Ctor)
+      const registryField = _getRegistryFieldName(Ctor);
       if (registryField !== undefined) {
-        _set(builder, registryField, this)
+        _set(builder, registryField, this);
       }
 
       // Handle event injection
-      const eventField = _getEventFieldName(Ctor)
+      const eventField = _getEventFieldName(Ctor);
       if (eventField !== undefined) {
         if (event === undefined) {
-          throw new Error('Event context is required for @event injection')
+          throw new Error("Event context is required for @event injection");
         }
-        _set(builder, eventField, event)
+        _set(builder, eventField, event);
       }
 
       // Handle locate field injections
-      const locateFields: _LocateFieldMetadata[] = _getLocateFieldMetadata(Ctor)
+      const locateFields: _LocateFieldMetadata[] = _getLocateFieldMetadata(
+        Ctor,
+      );
       for (const meta of locateFields) {
-        const dependencyKey = this.aliases.get(meta.key) ?? meta.key
-        const dependencyReg = this.registrations.get(dependencyKey)
+        const dependencyKey = this.aliases.get(meta.key) ?? meta.key;
+        const dependencyReg = this.registrations.get(dependencyKey);
         if (dependencyReg === undefined) {
-          throw new Error(`No registration found for dependency: ${String(dependencyKey)}`)
+          throw new Error(
+            `No registration found for dependency: ${String(dependencyKey)}`,
+          );
         }
 
         // Validate dependency scope
-        this.validateScopeDependency(targetRegistration.scope, dependencyReg.scope, String(dependencyKey))
+        this.validateScopeDependency(
+          targetRegistration.scope,
+          dependencyReg.scope,
+          String(dependencyKey),
+        );
 
-        const token = _get(builder, meta.field)
+        const token = _get(builder, meta.field);
         const dependency = await this.locate({
           key: meta.key,
           event,
           parameters: meta.parameters,
           optional: token === OPTIONAL_TOKEN,
-        })
-        _set(builder, meta.field, dependency)
+        });
+        _set(builder, meta.field, dependency);
       }
 
-      instance = await builder.build()
+      instance = await builder.build();
     } else if (registration.factory !== undefined) {
       // Handle function-based factory
-      instance = await registration.factory(this as any, event, parameters)
+      instance = await registration.factory(this as any, event, parameters);
     } else {
-      throw new Error('Registration must have either a builder or factory')
+      throw new Error("Registration must have either a builder or factory");
     }
 
     // Handle late binding if specified
     if (registration.binding !== undefined) {
-      await registration.binding(instance, this as any, event, parameters)
+      await registration.binding(instance, this as any, event, parameters);
     }
 
-    return instance
+    return instance;
   }
 
   /**
@@ -391,8 +462,10 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    *
    * @returns True if the provider is a builder constructor, false otherwise
    */
-  private isBuilderCtor(provider: any): provider is new (...args: any[]) => ComponentBuilder<any> {
-    return typeof provider === 'function' && 'prototype' in provider
+  private isBuilderCtor(
+    provider: any,
+  ): provider is new (...args: any[]) => ComponentBuilder<any> {
+    return typeof provider === "function" && "prototype" in provider;
   }
 
   /**
@@ -416,37 +489,37 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     event?: E,
     parameters?: KeyParameters,
   ): Promise<T> {
-    let eventMap = this.instances.get(eventId)
+    let eventMap = this.instances.get(eventId);
     if (eventMap === undefined) {
-      eventMap = new Map()
-      this.instances.set(eventId, eventMap)
+      eventMap = new Map();
+      this.instances.set(eventId, eventMap);
     }
 
-    let lifecycleMap = this.lifecycles.get(eventId)
+    let lifecycleMap = this.lifecycles.get(eventId);
     if (lifecycleMap === undefined) {
-      lifecycleMap = new Map()
-      this.lifecycles.set(eventId, lifecycleMap)
+      lifecycleMap = new Map();
+      this.lifecycles.set(eventId, lifecycleMap);
     }
 
-    let instance = eventMap.get(resolvedKey)
+    let instance = eventMap.get(resolvedKey);
     if (instance === undefined) {
       instance = await this.createInstance(
         targetKey,
         registration,
         eventId === GLOBAL_CONTEXT_ID ? undefined : event,
         parameters,
-      )
-      eventMap.set(resolvedKey, instance)
+      );
+      eventMap.set(resolvedKey, instance);
 
       // Create and initialize lifecycle manager if specified
       if (registration.lifecycle !== undefined) {
-        const Ctor = registration.lifecycle
-        const lifecycle = new Ctor(instance)
-        await lifecycle.init()
-        lifecycleMap.set(resolvedKey, lifecycle)
+        const Ctor = registration.lifecycle;
+        const lifecycle = new Ctor(instance);
+        await lifecycle.init();
+        lifecycleMap.set(resolvedKey, lifecycle);
       }
     }
-    return instance
+    return instance;
   }
 
   /**
@@ -458,11 +531,15 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    *
    * @throws {Error} If the scope dependency is invalid
    */
-  private validateScopeDependency(targetScope: Scope, dependencyScope: Scope, dependencyKey: string): void {
+  private validateScopeDependency(
+    targetScope: Scope,
+    dependencyScope: Scope,
+    dependencyKey: string,
+  ): void {
     if (targetScope === Scope.Application && dependencyScope === Scope.Event) {
       throw new Error(
         `Invalid dependency: ${dependencyKey} (${dependencyScope}) cannot be injected into Application scoped component`,
-      )
+      );
     }
   }
 
@@ -471,26 +548,28 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     chain: ComponentKey[] = [],
   ): void {
     if (chain.includes(key)) {
-      throw new Error(`Circular dependency detected: ${[...chain, key].join(' -> ')}`)
+      throw new Error(
+        `Circular dependency detected: ${[...chain, key].join(" -> ")}`,
+      );
     }
 
-    const registration = this.registrations.get(key)
-    const provider = registration?.builder
+    const registration = this.registrations.get(key);
+    const provider = registration?.builder;
     if (provider === undefined || !this.isBuilderCtor(provider)) {
-      return
+      return;
     }
 
-    const metadata = _getLocateFieldMetadata(provider)
+    const metadata = _getLocateFieldMetadata(provider);
     for (const dep of metadata) {
-      this.detectCircularDependencyWithMetadata(dep.key, [...chain, key])
+      this.detectCircularDependencyWithMetadata(dep.key, [...chain, key]);
     }
   }
 }
 
 function _get(obj: unknown, key: string | symbol): unknown {
-  return (obj as any)[key]
+  return (obj as any)[key];
 }
 
 function _set(obj: unknown, key: string | symbol, val: unknown): void {
-  ;(obj as any)[key] = val
+  (obj as any)[key] = val;
 }

@@ -1,7 +1,13 @@
-import { CommandMessageHeaderAttributes } from './command-intent'
-import { DocumentBody, DocumentMessageHeaderAttributes } from './document-intent'
-import { Message, MessageHeader } from './basic-message'
-import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
+import { CommandMessageHeaderAttributes } from "./command-intent";
+import {
+  DocumentBody,
+  DocumentMessageHeaderAttributes,
+} from "./document-intent";
+import { BasicMessage } from "./basic-message";
+import {
+  CorrelationIdentifierAttributes,
+  ReturnAddressAttributes,
+} from "./message-attributes";
 
 /**
  * An opinionated body of a Remote Query request, containing the query and its arguments.
@@ -10,28 +16,23 @@ export interface RemoteQueryBody<Parameters = Record<string, unknown>> {
   /**
    * The query to be executed.
    */
-  readonly query: string
+  readonly query: string;
 
   /**
    * The arguments to pass to the query.
    */
-  readonly parameters: Parameters
+  readonly parameters: Parameters;
 }
 
 /**
  * Attributes that may be included in a Remote Query Request Header.
+ * The header for a Remote Query request.
+ * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
 export type RemoteQueryRequestHeaderAttributes =
   & CommandMessageHeaderAttributes
   & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes
-
-/**
- * The header for a Remote Query request.
- * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
- */
-export interface RemoteQueryRequestHeader<Attributes = RemoteQueryRequestHeaderAttributes>
-  extends MessageHeader<Attributes> {}
+  & CorrelationIdentifierAttributes;
 
 /**
  * A Remote Query Request Message instructs the receiver to execute a query and return the results.
@@ -49,20 +50,19 @@ export interface RemoteQueryRequestHeader<Attributes = RemoteQueryRequestHeaderA
  * The message may have an expiration time if the query results are only relevant within a certain timeframe.
  * The sender may not want the receiver to execute the query after the expiration time has passed.
  */
-export interface RemoteQueryRequest<Body = RemoteQueryBody, Header = RemoteQueryRequestHeader>
-  extends Message<Body, Header> {}
+export interface RemoteQueryRequest<
+  Body = RemoteQueryBody,
+  Attributes = RemoteQueryRequestHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}
 
 /**
  * Attributes that may be included in a Remote Query Reply Header.
- */
-export type RemoteQueryReplyHeaderAttributes = DocumentMessageHeaderAttributes & CorrelationIdentifierAttributes
-
-/**
  * The header for a Remote Query reply.
  * Extends DocumentMessageHeader and includes a correlation identifier.
  */
-export interface RemoteQueryReplyHeader<Attributes = RemoteQueryReplyHeaderAttributes>
-  extends MessageHeader<Attributes> {}
+export type RemoteQueryReplyHeaderAttributes =
+  & DocumentMessageHeaderAttributes
+  & CorrelationIdentifierAttributes;
 
 /**
  * A Remote Query Reply Message contains the results of executing a query requested by a `RemoteQueryRequest`.
@@ -77,4 +77,7 @@ export interface RemoteQueryReplyHeader<Attributes = RemoteQueryReplyHeaderAttri
  * to proceed with its processing. The reply may include data sets, status information, or other relevant details
  * obtained from the query execution.
  */
-export interface RemoteQueryReply<Body = DocumentBody, Header = RemoteQueryReplyHeader> extends Message<Body, Header> {}
+export interface RemoteQueryReply<
+  Body = DocumentBody,
+  Attributes = RemoteQueryReplyHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}

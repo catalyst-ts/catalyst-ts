@@ -1,5 +1,5 @@
-import { expect } from '@std/expect'
-import { describe, it } from '@std/testing/bdd'
+import { expect } from "@std/expect";
+import { describe, it } from "@std/testing/bdd";
 
 import {
   $optional,
@@ -9,76 +9,80 @@ import {
   OPTIONAL_TOKEN,
   REQUIRED_TOKEN,
   Scope,
-} from './types.ts'
+} from "./types.ts";
 
-describe('Types', () => {
-  describe('ComponentKey Validation', () => {
-    it('should validate symbol keys', () => {
-      const symbolKey = Symbol('test')
-      expect(isValidComponentKey(symbolKey)).toBe(true)
-    })
+describe("Types", () => {
+  describe("ComponentKey Validation", () => {
+    it("should validate symbol keys", () => {
+      const symbolKey = Symbol("test");
+      expect(isValidComponentKey(symbolKey)).toBe(true);
+    });
 
-    it('should validate valid string keys', () => {
+    it("should validate valid string keys", () => {
       const validKeys = [
-        'myService',
-        'my-service',
-        'my:service',
-        'my/service',
-        'my.service',
-        'service{param}',
-        'a123',
-      ]
+        "myService",
+        "my-service",
+        "my:service",
+        "my/service",
+        "my.service",
+        "service{param}",
+        "a123",
+      ];
 
       for (const key of validKeys) {
-        expect(isValidComponentKey(key)).toBe(true)
+        expect(isValidComponentKey(key)).toBe(true);
       }
-    })
+    });
 
-    it('should reject invalid string keys', () => {
+    it("should reject invalid string keys", () => {
       const invalidKeys = [
-        '',
-        '123service',
-        'my service',
-        'my@service',
-        'my#service',
-        '_service',
-      ]
+        "",
+        "123service",
+        "my service",
+        "my@service",
+        "my#service",
+        "_service",
+      ];
 
       for (const key of invalidKeys) {
-        expect(isValidComponentKey(key)).toBe(false)
+        expect(isValidComponentKey(key)).toBe(false);
       }
-    })
-  })
+    });
+  });
 
-  describe('Scope', () => {
-    it('should have correct scope values', () => {
-      expect(Scope.Application).toBe('Application')
-      expect(Scope.Event).toBe('Event')
-      expect(Scope.Prototype).toBe('Prototype')
-    })
-  })
+  describe("Scope", () => {
+    it("should have correct scope values", () => {
+      expect(Scope.Application).toBe("Application");
+      expect(Scope.Event).toBe("Event");
+      expect(Scope.Prototype).toBe("Prototype");
+    });
+  });
 
-  describe('Tokens', () => {
-    it('should have correct required token symbol', () => {
-      expect(REQUIRED_TOKEN.toString()).toBe('Symbol(@catalyst/registry.types.REQUIRED_TOKEN)')
-      expect($required()).toBe(REQUIRED_TOKEN)
-    })
+  describe("Tokens", () => {
+    it("should have correct required token symbol", () => {
+      expect(REQUIRED_TOKEN.toString()).toBe(
+        "Symbol(@catalyst/registry.types.REQUIRED_TOKEN)",
+      );
+      expect($required()).toBe(REQUIRED_TOKEN);
+    });
 
-    it('should have correct optional token symbol', () => {
-      expect(OPTIONAL_TOKEN.toString()).toBe('Symbol(@catalyst/registry.types.OPTIONAL_TOKEN)')
-      expect($optional()).toBe(OPTIONAL_TOKEN)
-    })
-  })
+    it("should have correct optional token symbol", () => {
+      expect(OPTIONAL_TOKEN.toString()).toBe(
+        "Symbol(@catalyst/registry.types.OPTIONAL_TOKEN)",
+      );
+      expect($optional()).toBe(OPTIONAL_TOKEN);
+    });
+  });
 
-  describe('Type Interfaces', () => {
+  describe("Type Interfaces", () => {
     // Test EventContext interface
-    it('should allow creating valid event context', () => {
+    it("should allow creating valid event context", () => {
       const event: EventContext = {
-        eventId: '123',
-        customField: 'value',
-      }
-      expect(event.eventId).toBe('123')
-      expect(event.customField).toBe('value')
-    })
-  })
-})
+        eventId: "123",
+        customField: "value",
+      };
+      expect(event.eventId).toBe("123");
+      expect(event.customField).toBe("value");
+    });
+  });
+});

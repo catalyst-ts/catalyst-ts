@@ -1,5 +1,8 @@
-import { Message, MessageHeader } from './basic-message'
-import { MessageAttributes, MessageExpiryAttributes } from './message-attributes'
+import { BasicMessage } from "./basic-message";
+import {
+  MessageAttributes,
+  MessageExpiryAttributes,
+} from "./message-attributes";
 
 /**
  * An opinionated event message body. Events are sent via publish-subscribe channels
@@ -10,30 +13,27 @@ export interface EventBody<Details = Record<string, unknown>> {
   /**
    * The source service that generated the event.
    */
-  readonly source: string
+  readonly source: string;
 
   /**
    * The event type.
    */
-  readonly eventType: string
+  readonly eventType: string;
 
   /**
    * The event details.
    */
-  readonly details: Details
+  readonly details: Details;
 }
-
-/**
- * The attributes of an Event Message Header.
- */
-export type EventMessageHeaderAttributes = MessageAttributes & Partial<MessageExpiryAttributes>
 
 /**
  * Represents the header for an Event Message, which notifies the receiver of an event that has occurred.
  * Includes expiration attributes and may include optional format indicator attributes.
  * Event messages are time-sensitive; the delivery timing is more critical than the information they carry.
  */
-export interface EventMessageHeader<Attributes = EventMessageHeaderAttributes> extends MessageHeader<Attributes> {}
+export type EventMessageHeaderAttributes =
+  & MessageAttributes
+  & Partial<MessageExpiryAttributes>;
 
 /**
  * An event message notifies the receiver(s) of something that has occurred in the sender's context.
@@ -51,4 +51,7 @@ export interface EventMessageHeader<Attributes = EventMessageHeaderAttributes> e
  * Unlike command or document messages, guaranteed delivery is less critical, and best-effort delivery
  * may be acceptable.
  */
-export interface EventMessage<Body = EventBody, Header = EventMessageHeader> extends Message<Body, Header> {}
+export interface EventMessage<
+  Body = EventBody,
+  Attributes = EventMessageHeaderAttributes,
+> extends BasicMessage<Body, Attributes> {}

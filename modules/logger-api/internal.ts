@@ -1,53 +1,76 @@
-import process from 'node:process'
+import process from "node:process";
 
-const _LEVEL = process.env['CATALYST_LOGGER_LOG_LEVEL'] ?? 'WARN'
+const _LEVEL = process.env["CATALYST_LOGGER_LOG_LEVEL"] ?? "WARN";
 
-function _entry(level: string, message: any, details?: Record<string, any>): any {
+function _entry(
+  level: string,
+  message: any,
+  details?: Record<string, any>,
+): any {
   return {
     timestamp: new Date().toISOString(),
-    scope: '@catalyst/logger-api',
+    scope: "@catalyst/logger-api",
     level,
     message,
     details,
-  }
+  };
 }
 
 function trace(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('TRACE', message, details)) + '\n')
+  if (_LEVEL === "TRACE") {
+    process.stdout.write(
+      JSON.stringify(_entry("TRACE", message, details)) + "\n",
+    );
   }
 }
 
 function debug(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('DEBUG', message, details)) + '\n')
+  if (_LEVEL === "DEBUG" || _LEVEL === "TRACE") {
+    process.stdout.write(
+      JSON.stringify(_entry("DEBUG", message, details)) + "\n",
+    );
   }
 }
 
 function info(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('INFO', message, details)) + '\n')
+  if (_LEVEL === "INFO" || _LEVEL === "DEBUG" || _LEVEL === "TRACE") {
+    process.stdout.write(
+      JSON.stringify(_entry("INFO", message, details)) + "\n",
+    );
   }
 }
 
 function warn(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('WARN', message, details)) + '\n')
+  if (
+    _LEVEL === "WARN" || _LEVEL === "INFO" || _LEVEL === "DEBUG" ||
+    _LEVEL === "TRACE"
+  ) {
+    process.stdout.write(
+      JSON.stringify(_entry("WARN", message, details)) + "\n",
+    );
   }
 }
 
 function error(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stderr.write(JSON.stringify(_entry('ERROR', message, details)) + '\n')
+  if (
+    _LEVEL === "ERROR" || _LEVEL === "WARN" || _LEVEL === "INFO" ||
+    _LEVEL === "DEBUG" || _LEVEL === "TRACE"
+  ) {
+    process.stderr.write(
+      JSON.stringify(_entry("ERROR", message, details)) + "\n",
+    );
   }
 }
 
 function fatal(message: string, details?: Record<string, any>): void {
   if (
-    _LEVEL === 'FATAL' || _LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' ||
-    _LEVEL === 'TRACE'
+    _LEVEL === "FATAL" || _LEVEL === "ERROR" || _LEVEL === "WARN" ||
+    _LEVEL === "INFO" || _LEVEL === "DEBUG" ||
+    _LEVEL === "TRACE"
   ) {
-    process.stderr.write(JSON.stringify(_entry('FATAL', message, details)) + '\n')
+    process.stderr.write(
+      JSON.stringify(_entry("FATAL", message, details)) + "\n",
+    );
   }
 }
 
@@ -61,4 +84,4 @@ export const _diag = {
   warn,
   error,
   fatal,
-}
+};
