@@ -1,4 +1,4 @@
-import { EventMessageHeaderAttributes } from './event-intent'
+import { EventMessageAttributes } from './event-intent'
 import { BasicMessage } from './basic-message'
 import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
 
@@ -14,8 +14,8 @@ export interface NotificationBody {
  * The header for a Notification message.
  * Extends MessageHeader and includes a return address and correlation identifier.
  */
-export type NotificationHeaderAttributes =
-  & EventMessageHeaderAttributes
+export type NotificationAttributes =
+  & EventMessageAttributes
   & ReturnAddressAttributes
   & CorrelationIdentifierAttributes
 
@@ -36,7 +36,7 @@ export type NotificationHeaderAttributes =
  */
 export interface Notification<
   Body = NotificationBody,
-  Attributes = NotificationHeaderAttributes,
+  Attributes = NotificationAttributes,
 > extends BasicMessage<Body, Attributes> {}
 
 /**
@@ -50,8 +50,8 @@ export interface AcknowledgementBody {
  * The header for an Acknowledgement message.
  * Extends EventMessageHeader and includes a correlation identifier.
  */
-export type AcknowledgementHeaderAttributes =
-  & EventMessageHeaderAttributes
+export type AcknowledgementAttributes =
+  & EventMessageAttributes
   & CorrelationIdentifierAttributes
 
 /**
@@ -70,5 +70,5 @@ export type AcknowledgementHeaderAttributes =
  */
 export interface Acknowledgement<
   Body = AcknowledgementBody,
-  Attributes = AcknowledgementHeaderAttributes,
+  Attributes = AcknowledgementAttributes,
 > extends BasicMessage<Body, Attributes> {}

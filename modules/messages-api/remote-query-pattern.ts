@@ -1,5 +1,5 @@
-import { CommandMessageHeaderAttributes } from './command-intent'
-import { DocumentBody, DocumentMessageHeaderAttributes } from './document-intent'
+import { CommandMessageAttributes } from './command-intent'
+import { DocumentBody, DocumentMessageAttributes } from './document-intent'
 import { BasicMessage } from './basic-message'
 import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
 
@@ -23,8 +23,8 @@ export interface RemoteQueryBody<Parameters = Record<string, unknown>> {
  * The header for a Remote Query request.
  * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
-export type RemoteQueryRequestHeaderAttributes =
-  & CommandMessageHeaderAttributes
+export type RemoteQueryRequestAttributes =
+  & CommandMessageAttributes
   & ReturnAddressAttributes
   & CorrelationIdentifierAttributes
 
@@ -46,7 +46,7 @@ export type RemoteQueryRequestHeaderAttributes =
  */
 export interface RemoteQueryRequest<
   Body = RemoteQueryBody,
-  Attributes = RemoteQueryRequestHeaderAttributes,
+  Attributes = RemoteQueryRequestAttributes,
 > extends BasicMessage<Body, Attributes> {}
 
 /**
@@ -54,8 +54,8 @@ export interface RemoteQueryRequest<
  * The header for a Remote Query reply.
  * Extends DocumentMessageHeader and includes a correlation identifier.
  */
-export type RemoteQueryReplyHeaderAttributes =
-  & DocumentMessageHeaderAttributes
+export type RemoteQueryReplyAttributes =
+  & DocumentMessageAttributes
   & CorrelationIdentifierAttributes
 
 /**
@@ -73,5 +73,5 @@ export type RemoteQueryReplyHeaderAttributes =
  */
 export interface RemoteQueryReply<
   Body = DocumentBody,
-  Attributes = RemoteQueryReplyHeaderAttributes,
+  Attributes = RemoteQueryReplyAttributes,
 > extends BasicMessage<Body, Attributes> {}

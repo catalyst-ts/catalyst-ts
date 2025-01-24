@@ -1,4 +1,12 @@
-import { MessageAttributes } from './message-attributes'
+import { BodyDigestAttributes, FormatIndicatorAttributes, MessageAttributes } from './message-attributes'
+
+/**
+ * These are the attributes that are common to all messages.
+ */
+export type BasicMessageAttributes = 
+  & MessageAttributes 
+  & Partial<FormatIndicatorAttributes>
+  & Partial<BodyDigestAttributes>
 
 /**
  * A generic `Message` represents the fundamental structure of all messages exchanged within the messaging system.
@@ -60,7 +68,7 @@ import { MessageAttributes } from './message-attributes'
  * };
  * ```
  */
-export interface BasicMessage<Body = unknown, Attributes = MessageAttributes> {
+export interface BasicMessage<Body = unknown, Attributes = BasicMessageAttributes> {
   /**
    * A unique identifier for the message.
    */

@@ -1,5 +1,5 @@
-import { BasicMessage } from './basic-message'
-import { MessageAttributes, MessageExpiryAttributes } from './message-attributes'
+import { BasicMessage, BasicMessageAttributes } from './basic-message'
+import { MessageExpiryAttributes } from './message-attributes'
 
 /**
  * An opinionated event message body. Events are sent via publish-subscribe channels
@@ -28,8 +28,8 @@ export interface EventBody<Details = Record<string, unknown>> {
  * Includes expiration attributes and may include optional format indicator attributes.
  * Event messages are time-sensitive; the delivery timing is more critical than the information they carry.
  */
-export type EventMessageHeaderAttributes =
-  & MessageAttributes
+export type EventMessageAttributes =
+  & BasicMessageAttributes
   & Partial<MessageExpiryAttributes>
 
 /**
@@ -50,5 +50,5 @@ export type EventMessageHeaderAttributes =
  */
 export interface EventMessage<
   Body = EventBody,
-  Attributes = EventMessageHeaderAttributes,
+  Attributes = EventMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

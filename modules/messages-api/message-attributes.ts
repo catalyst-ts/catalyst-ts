@@ -7,28 +7,43 @@ export interface MessageAttributes {
 }
 
 /**
- * To indicate the format of the message there are three options (either in the header or the
- * message itself):
- *  - The message can contain a version number that indicates the version of the message format.
- *  - The message can contain a reference to the schema that describes the message format.
- *  - The message itself can contain the format document (schema).
+ * An attribute that indicates the version of the message format. Both the sender and receiver
+ * need to aggree on the format of the different message versions. The sender and receiver
+ * do not need access to a shared respository with message formats.
  */
-export interface FormatIndicatorAttributes {
-  /**
-   * The MIME type of the message body, e.g., application/json, application/xml, text/plain.
-   */
-  readonly contentType: string
-
-  /**
-   * The version of the message format.
-   */
-  readonly version?: string
-
-  /**
-   * The location of the schema that describes the message format.
-   */
-  readonly schema?: string
+export interface SchemaVersionAttributes {
+  readonly schemaVersion: string
 }
+
+/**
+ * An attribute that indicates the location of the schema that describes the message format.
+ * The foreign key is very compact and points to a common location for the schemas. The
+ * sender and receiver can retrieve the much larger schema document from a shared repository.
+ */
+export interface SchemaForeignKeyAttributes {
+  readonly schemaLocation: string
+}
+
+/**
+ * A variation of the schema foreign key attribute that uses the the HTTP content-type
+ * field spec (RFC7231, RFC6838) to define the media type (json, xml, csv, etc) and the
+ * schema location. A common parameter to use is the `profile` parameter. For example:
+ * `application/json; profile="https://schemas.org/document-123.json"`
+ * 
+ * Alternatively a custom media type can be defined and indicate the base type with `+`
+ * suffix, for example:
+ * `application/vnd.example.user+json`
+ */
+export interface MimeTypeAttributes {
+  readonly contentType: string
+}
+
+/**
+ * To distinguish between different versions of a message, a format indicator is added to
+ * help receivers to distinguish between different versions of a message when more than
+ * one format or version of a message is sent on the same channel.
+ */
+export type FormatIndicatorAttributes = SchemaVersionAttributes | SchemaForeignKeyAttributes | MimeTypeAttributes
 
 /**
  * Attributes used to set an expiration time on a message.
@@ -89,7 +104,7 @@ export interface ReturnAddressAttributes {
   /**
    * The address where the reply message should be sent.
    */
-  readonly replyTo: string
+  readonly returnAddress: string
 }
 
 /**
@@ -97,18 +112,17 @@ export interface ReturnAddressAttributes {
  * A 'Fault' is caused by a system failure or technical issue in the receiver's system,
  * while an 'Error' is caused by incorrect message format, business rule violations, or invalid data.
  */
-export const ErrorType = {
+export enum ErrorType {
   /**
    * Indicates a system failure or technical issue in the receiver's system.
    */
-  Fault: 'Fault',
+  Fault = 'Fault',
 
   /**
    * Indicates an error due to incorrect message format, business rule violation, or invalid data.
    */
-  Error: 'Error',
-} as const
-export type ErrorType = typeof ErrorType[keyof typeof ErrorType] // eslint-disable-line @typescript-eslint/no-redeclare
+  Error = 'Error',
+}
 
 /**
  * Attributes that identify the error type encountered while processing a message.
@@ -133,6 +147,16 @@ export interface BodyDigestAttributes {
   readonly bodyDigestAlgorithm?: string
 }
 
+
+
+
+
+
+
+
+
+
+
 //
 // /**
 //  * The signature of the sender of the message.
@@ -144,3 +168,5 @@ export interface BodyDigestAttributes {
 //  * A digest (hash) of the message header or part thereof, used for integrity verification.
 //  */
 // readonly digestOfHeader?: string
+
+// ROUTING SLIP

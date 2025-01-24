@@ -1,5 +1,5 @@
-import { BasicMessage } from './basic-message'
-import { MessageAttributes, MessageExpiryAttributes } from './message-attributes'
+import { BasicMessage, BasicMessageAttributes } from './basic-message'
+import { MessageExpiryAttributes } from './message-attributes'
 
 /**
  * An opinionated command message body, containing the command name and its parameters.
@@ -19,8 +19,8 @@ export interface CommandBody<Parameters = Record<string, unknown>> {
 /**
  * Attributes that may be included in a Command Message Header.
  */
-export type CommandMessageHeaderAttributes =
-  & MessageAttributes
+export type CommandMessageAttributes =
+  & BasicMessageAttributes
   & Partial<MessageExpiryAttributes>
 
 /**
@@ -38,5 +38,5 @@ export type CommandMessageHeaderAttributes =
  */
 export interface CommandMessage<
   Body = CommandBody,
-  Attributes = CommandMessageHeaderAttributes,
+  Attributes = CommandMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

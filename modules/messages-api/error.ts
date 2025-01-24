@@ -1,4 +1,4 @@
-import { DocumentMessageHeaderAttributes } from './document-intent'
+import { DocumentMessageAttributes } from './document-intent'
 import { BasicMessage } from './basic-message'
 import { CorrelationIdentifierAttributes, MessageErrorAttributes } from './message-attributes'
 
@@ -32,8 +32,8 @@ export interface ErrorMessageBody {
  * The header for an error message in a request-response pattern.
  * Extends DocumentMessageHeader and includes correlation and error attributes.
  */
-export type ErrorMessageHeaderAttributes =
-  & DocumentMessageHeaderAttributes
+export type ErrorMessageAttributes =
+  & DocumentMessageAttributes
   & CorrelationIdentifierAttributes
   & MessageErrorAttributes
 
@@ -55,5 +55,5 @@ export type ErrorMessageHeaderAttributes =
  */
 export interface ErrorMessage<
   Body = ErrorMessageBody,
-  Attributes = ErrorMessageHeaderAttributes,
+  Attributes = ErrorMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

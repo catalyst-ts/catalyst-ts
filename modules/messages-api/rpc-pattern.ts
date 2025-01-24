@@ -1,5 +1,5 @@
-import { CommandMessageHeaderAttributes } from './command-intent'
-import { DocumentBody, DocumentMessageHeaderAttributes } from './document-intent'
+import { CommandMessageAttributes } from './command-intent'
+import { DocumentBody, DocumentMessageAttributes } from './document-intent'
 import { BasicMessage } from './basic-message'
 import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
 
@@ -23,8 +23,8 @@ export interface RemoteProcedureCallBody<PARAMETERS = Record<string, any>> {
  * The header for a Remote Procedure Invocation request.
  * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
-export type RCPRequestHeaderAttributes =
-  & CommandMessageHeaderAttributes
+export type RCPRequestAttributes =
+  & CommandMessageAttributes
   & ReturnAddressAttributes
   & CorrelationIdentifierAttributes
 
@@ -47,7 +47,7 @@ export type RCPRequestHeaderAttributes =
  */
 export interface RPCRequest<
   Body = RemoteProcedureCallBody,
-  Attributes = RCPRequestHeaderAttributes,
+  Attributes = RCPRequestAttributes,
 > extends BasicMessage<Body, Attributes> {}
 
 /**
@@ -55,8 +55,8 @@ export interface RPCRequest<
  * The header for a Remote Procedure Invocation reply.
  * Extends DocumentMessageHeader and includes a correlation identifier.
  */
-export type RPCReplyHeaderAttributes =
-  & DocumentMessageHeaderAttributes
+export type RPCReplyAttributes =
+  & DocumentMessageAttributes
   & CorrelationIdentifierAttributes
 
 /**
@@ -74,5 +74,5 @@ export type RPCReplyHeaderAttributes =
  */
 export interface RPCReply<
   Body = DocumentBody,
-  Attributes = RPCReplyHeaderAttributes,
+  Attributes = RPCReplyAttributes,
 > extends BasicMessage<Body, Attributes> {}

@@ -1,5 +1,5 @@
-import { BasicMessage } from './basic-message'
-import { MessageAttributes, MessageExpiryAttributes, MessageSequenceAttributes } from './message-attributes'
+import { BasicMessage, BasicMessageAttributes } from './basic-message'
+import { MessageExpiryAttributes, MessageSequenceAttributes } from './message-attributes'
 
 /**
  * An opinionated document message body, containing the document ID and its data.
@@ -26,8 +26,8 @@ export interface DocumentBody<Data = unknown> {
  * Attributes that may be included in a Document Message Header.
  * May include message sequence attributes.
  */
-export type DocumentMessageHeaderAttributes =
-  & MessageAttributes
+export type DocumentMessageAttributes =
+  & BasicMessageAttributes
   & Partial<MessageSequenceAttributes>
   & Partial<MessageExpiryAttributes>
 
@@ -48,5 +48,5 @@ export type DocumentMessageHeaderAttributes =
  */
 export interface DocumentMessage<
   Body = DocumentBody,
-  Attributes = DocumentMessageHeaderAttributes,
+  Attributes = DocumentMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}
