@@ -34,7 +34,7 @@ export interface FormatIndicatorAttributes {
  * Attributes used to set an expiration time on a message.
  * Useful when messages become irrelevant after a certain time.
  */
-export interface MessageExpirationAttributes {
+export interface MessageExpiryAttributes {
   /**
    * The ISO 8601 date and time string when the message should expire.
    */
@@ -133,17 +133,14 @@ export interface BodyDigestAttributes {
   readonly bodyDigestAlgorithm?: string
 }
 
-
 //
-  // /**
-  //  * The signature of the sender of the message.
-  //  */
-  // readonly senderSignature?: string
-
+// /**
+//  * The signature of the sender of the message.
+//  */
+// readonly senderSignature?: string
 
 // TODO SQS header digest
-  // /**
-  //  * A digest (hash) of the message header or part thereof, used for integrity verification.
-  //  */
-  // readonly digestOfHeader?: string
-
+// /**
+//  * A digest (hash) of the message header or part thereof, used for integrity verification.
+//  */
+// readonly digestOfHeader?: string

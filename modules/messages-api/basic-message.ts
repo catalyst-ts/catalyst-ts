@@ -1,4 +1,4 @@
-import { MessageAttributes } from "./message-attributes"
+import { MessageAttributes } from './message-attributes'
 
 /**
  * A generic `Message` represents the fundamental structure of all messages exchanged within the messaging system.
@@ -14,16 +14,16 @@ import { MessageAttributes } from "./message-attributes"
  *   about the message. This includes identifiers, timestamps, and additional attributes. The header also provides
  *   information about the sender (principal) and the source channel.
  *
- * - **Body** (`body`): The payload of the message, which carries the actual data or content intended for the 
- *   receiver. The body can be of any type, specified by the `BODY` generic parameter, allowing messages to
+ * - **Body** (`body`): The payload of the message, which carries the actual data or content intended for the
+ *   receiver. The body can be of any type, specified by the `Body` generic parameter, allowing messages to
  *   transport diverse kinds of data as required by different operations.
  *
  * **Generics**:
  *
- * - `BODY` (default: `unknown`): Specifies the type of the message body. By defining this type, developers can
+ * - `Body` (default: `unknown`): Specifies the type of the message body. By defining this type, developers can
  *   ensure that the payload conforms to expected structures, enhancing type safety and reducing runtime errors.
- * 
- * - `ATTRIBUTES` (default: `MessageAttributes`): Specifies the type of additional attributes associated with the
+ *
+ * - `Attributes` (default: `MessageAttributes`): Specifies the type of additional attributes associated with the
  *   message. This can be used to extend the header or provide additional context for the message.
  *
  * **Usage**:
@@ -60,16 +60,16 @@ import { MessageAttributes } from "./message-attributes"
  * };
  * ```
  */
-export interface Message<BODY = unknown, HEADER = MessageHeader<MessageAttributes>> {
+export interface Message<Body = unknown, Header = MessageHeader> {
   /**
    * The header of the message containing metadata.
    */
-  readonly header: HEADER
+  readonly header: Header
 
   /**
    * The body of the message containing the payload.
    */
-  readonly body: BODY
+  readonly body: Body
 }
 
 /**
@@ -77,7 +77,7 @@ export interface Message<BODY = unknown, HEADER = MessageHeader<MessageAttribute
  * @template PRINCIPAL The type representing the principal (sender) of the message.
  * @template CHANNEL The type representing the channel from which the message was retrieved.
  */
-export interface MessageHeader<ATTRIBUTES = MessageAttributes> {
+export interface MessageHeader<Attributes = MessageAttributes> {
   /**
    * A unique identifier for the message.
    */
@@ -101,7 +101,7 @@ export interface MessageHeader<ATTRIBUTES = MessageAttributes> {
   /**
    * Additional attributes that can be used for application-specific purposes.
    */
-  readonly attributes?: ATTRIBUTES
+  readonly attributes?: Attributes
 
   /**
    * The trace context of the message.
