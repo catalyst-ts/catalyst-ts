@@ -2,19 +2,41 @@ import { BasicMessage, BasicMessageAttributes } from './basic-message'
 import { MessageExpiryAttributes, MessageSequenceAttributes } from './message-attributes'
 
 /**
- * An opinionated document message body, containing the document ID and its data.
+ * An opinionated document message body, this message body does not indicate the format
+ * of the document, it is best practice to add a format indicator attribute to the header
+ * of the message, @see FormatIndicatorAttributes.
  */
 export interface DocumentBody<Data = unknown> {
   /**
-   * The type of the document. This can be a type reference, an uri, or a schema.
+   * The unique identifier of the document will likely be a composite key that includes the
+   * document type and a unique identifier for the document.
    */
-  readonly type: string
+  readonly documentId: string
+
+  /**
+   * The data of the document.
+   */
+  readonly data: Data
+}
+
+/**
+ * An opinionated document message body. In addition to the id and data, it contains
+ * an embedded schema. Embedding the schema with each message sent increases the size
+ * of messages significantly. More concise ways of communicating the base format and
+ * schema of a document is to add a schema foreign key attribute or a schema version
+ * attribute, @see FormatIndicatorAttributes.
+ */
+export interface DocumentBodyWithSchema<Data = unknown> {
+  /**
+   * The full schema of the data attribute of the message.
+   */
+  readonly schema: string
 
   /**
    * The unique identifier of the document will likely be a composite key that includes the
    * document type and a unique identifier for the document.
    */
-  readonly id: string
+  readonly documentId: string
 
   /**
    * The data of the document.

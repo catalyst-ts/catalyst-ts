@@ -29,7 +29,7 @@ export interface SchemaForeignKeyAttributes {
  * field spec (RFC7231, RFC6838) to define the media type (json, xml, csv, etc) and the
  * schema location. A common parameter to use is the `profile` parameter. For example:
  * `application/json; profile="https://schemas.org/document-123.json"`
- * 
+ *
  * Alternatively a custom media type can be defined and indicate the base type with `+`
  * suffix, for example:
  * `application/vnd.example.user+json`
@@ -42,6 +42,10 @@ export interface MimeTypeAttributes {
  * To distinguish between different versions of a message, a format indicator is added to
  * help receivers to distinguish between different versions of a message when more than
  * one format or version of a message is sent on the same channel.
+ *
+ * An alternative method to share the schema is to embed it in the body of the message,
+ * @see DocumentBodyWithSchema. Since this increases the size of each of the messages,
+ * it is only desirable when it is not practical to use one of the methods included here.
  */
 export type FormatIndicatorAttributes = SchemaVersionAttributes | SchemaForeignKeyAttributes | MimeTypeAttributes
 
@@ -134,7 +138,7 @@ export interface MessageErrorAttributes {
   readonly errorType: ErrorType
 }
 
-export interface BodyDigestAttributes {
+export interface MessageIntegrityAttributes {
   /**
    * A digest (hash) of the message body or part thereof, used for integrity verification or
    * content based de-duplication.
@@ -146,16 +150,6 @@ export interface BodyDigestAttributes {
    */
   readonly bodyDigestAlgorithm?: string
 }
-
-
-
-
-
-
-
-
-
-
 
 //
 // /**
