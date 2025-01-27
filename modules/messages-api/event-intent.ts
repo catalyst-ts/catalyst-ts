@@ -8,7 +8,7 @@ import { MessageExpiryAttributes } from './message-attributes'
  */
 export interface EventBody<Details = Record<string, unknown>> {
   /**
-   * The source service that generated the event.
+   * The source system or service that generated the event.
    */
   readonly source: string
 
@@ -41,9 +41,9 @@ export type EventMessageAttributes =
  * receivers to be notified simultaneously. The sender does not need to know who the receivers are,
  * and each receiver decides independently how to handle the event.
  *
- * Event messages are time-sensitive; the timing of delivery is often more critical than guaranteed
- * delivery. The information they carry may become less relevant or obsolete if not received promptly.
- * Therefore, event messages may have expiration times after which they are no longer useful.
+ * Event messages are time-sensitive; the timing of delivery is often more critical than providing
+ * guaranteed delivery. The information they carry may become less relevant or obsolete if not received
+ * promptly. Therefore, event messages may have expiration times after which they are no longer useful.
  *
  * Unlike command or document messages, guaranteed delivery is less critical, and best-effort delivery
  * may be acceptable.

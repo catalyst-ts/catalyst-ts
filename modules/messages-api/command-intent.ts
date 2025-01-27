@@ -28,9 +28,9 @@ export type CommandMessageAttributes =
  * call or a query. If the sender expects a response, the RequestMessage (command) and ReplyMessage
  * (document) pattern is used.
  *
- * Command messages are usually sent over point-to-point channels, but can also be sent over
- * publish-subscribe channels. Command messages are about the sender instructing the receiver
- * to do something.
+ * Command messages are usually sent over point-to-point channels, less commonly they will also
+ * be sent via publish-subscribe channels. Command messages are about the sender instructing the
+ * receiver to do something.
  *
  * Guaranteed delivery is important for command messages, because the sender expects the receiver
  * to do something with the message. However, it may have expiry times, because the sender may

@@ -6,7 +6,7 @@ import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './mess
 /**
  * An opinionated body of an RPC request, containing the procedure name and its arguments.
  */
-export interface RemoteProcedureCallBody<PARAMETERS = Record<string, any>> {
+export interface RemoteProcedureCallBody<Parameters = Record<string, unknown>> {
   /**
    * The name of the procedure to invoke.
    */
@@ -15,7 +15,7 @@ export interface RemoteProcedureCallBody<PARAMETERS = Record<string, any>> {
   /**
    * The parameters to pass to the procedure.
    */
-  readonly parameters: PARAMETERS
+  readonly parameters: Parameters
 }
 
 /**
@@ -51,9 +51,8 @@ export interface RPCRequest<
 > extends BasicMessage<Body, Attributes> {}
 
 /**
- * Attributes for a Remote Procedure Invocation reply.
- * The header for a Remote Procedure Invocation reply.
- * Extends DocumentMessageHeader and includes a correlation identifier.
+ * Attributes for a Remote Procedure Invocation reply. Extends DocumentMessageAttributes and includes a
+ * correlation identifier.
  */
 export type RPCReplyAttributes =
   & DocumentMessageAttributes

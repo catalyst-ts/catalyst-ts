@@ -9,10 +9,10 @@ export type BasicMessageAttributes =
   & Partial<MessageIntegrityAttributes>
 
 /**
- * A generic `Message` represents the fundamental structure of all messages exchanged within the messaging system.
+ * A generic `BasicMessage` represents the fundamental structure of all messages exchanged within the messaging system.
  * It encapsulates both the metadata about the message and the actual payload being transmitted between services.
  *
- * The `Message` interface is designed to be flexible and extensible, allowing for different types of messages
+ * The `BasicMessage` interface is designed to be flexible and extensible, allowing for different types of messages
  * (e.g., commands, documents, events) to build upon it. By utilizing generics, it supports various payload types,
  * enhancing type safety and adaptability to different use cases.
  *
@@ -36,8 +36,8 @@ export type BasicMessageAttributes =
  *
  * **Usage**:
  *
- * The `Message` interface serves as the base for specialized message types such as `CommandMessage`, `DocumentMessage`,
- * and `EventMessage`. These specialized interfaces extend `Message` and may introduce additional attributes or
+ * The `BasicMessage` interface serves as the base for specialized message types such as `CommandMessage`, `DocumentMessage`,
+ * and `EventMessage`. These specialized interfaces extend `BasicMessage` and may introduce additional attributes or
  * constraints relevant to their specific contexts.
  *
  * **Example**:
@@ -52,8 +52,8 @@ export type BasicMessageAttributes =
  * }
  *
  * // Create a message instance using the specific body type
- * const orderCreatedMessage: Message<OrderCreatedEvent> = {
- *   header: {
+ * const orderCreatedMessage: SendMessageInput<BasicMessage<OrderCreatedEvent>> = {
+ *   attributes: {
  *     contentType: 'application/json'
  *   },
  *   body: {

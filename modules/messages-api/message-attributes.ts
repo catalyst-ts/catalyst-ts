@@ -151,16 +151,4 @@ export interface MessageIntegrityAttributes {
   readonly bodyDigestAlgorithm?: string
 }
 
-//
-// /**
-//  * The signature of the sender of the message.
-//  */
-// readonly senderSignature?: string
-
-// TODO SQS header digest
-// /**
-//  * A digest (hash) of the message header or part thereof, used for integrity verification.
-//  */
-// readonly digestOfHeader?: string
-
-// ROUTING SLIP
+// TODO: ROUTING SLIP ATTRIBUTES

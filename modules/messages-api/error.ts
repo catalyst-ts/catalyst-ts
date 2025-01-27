@@ -25,7 +25,7 @@ export interface ErrorMessageBody {
   /**
    * Additional attributes associated with the error.
    */
-  readonly attributes?: { [key: string]: any }
+  readonly attributes?: { [key: string]: unknown }
 }
 
 /**
@@ -38,9 +38,9 @@ export type ErrorMessageAttributes =
   & MessageErrorAttributes
 
 /**
- * An Error Message indicates that an error occurred during the execution of the response in a request-response
- * pattern. Instead of a successful reply, the receiver sends an error message back to the sender, providing
- * details about the error encountered.
+ * An Error Message indicates that an error occurred when the receiver was processing the contents of the
+ * request in a request-response pattern. Instead of a successful reply, the receiver sends an error message
+ * back to the sender, providing details about the error encountered.
  *
  * Error messages are sent over point-to-point channels to the return address specified in the original request.
  * The error message includes a correlation identifier matching the request, enabling the sender to associate

@@ -3,7 +3,9 @@ import { BasicMessage } from './basic-message'
 import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
 
 /**
- * An opinionated body of a Notification request, containing the notification.
+ * An opinionated body of a Notification request, containing the notification. The body of a Notification
+ * message is often a simple string, it can even be ommited. The mere presence of a notification is more
+ * important than the contents of the message that is sent.
  */
 export interface NotificationBody {
   readonly message: string
@@ -26,7 +28,7 @@ export type NotificationAttributes =
  *
  * Notifications are typically sent over publish-subscribe channels, allowing multiple receivers to
  * be notified simultaneously. The sender must include a return address for acknowledgements or responses.
- * A correlation identifier can be used to match any replies or acknowledgements with the original
+ * A correlation identifier should be used to match any replies or acknowledgements with the original
  * notification.
  *
  * Timing and delivery are important for notifications, especially if the notification is time-sensitive.
@@ -55,9 +57,9 @@ export type AcknowledgementAttributes =
   & CorrelationIdentifierAttributes
 
 /**
- * An Acknowledgement Message is sent by a receiver to confirm that a message has been received and
- * processed, typically in response to a `Notification`. It may provide a simple confirmation without
- * including any additional data or results.
+ * An Acknowledgement Message is sent by a receiver to confirm that a notification has been received and
+ * processed. It will most often provide a simple confirmation without including any additional data or
+ * results.
  *
  * Acknowledgements are typically sent over point-to-point channels directly to the sender of the original
  * message, using the return address provided. The message includes a correlation identifier matching the

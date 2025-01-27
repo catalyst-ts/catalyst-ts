@@ -8,8 +8,9 @@ import { MessageExpiryAttributes, MessageSequenceAttributes } from './message-at
  */
 export interface DocumentBody<Data = unknown> {
   /**
-   * The unique identifier of the document will likely be a composite key that includes the
-   * document type and a unique identifier for the document.
+   * The simple document id in the source system. The document id could also be a composite
+   * key that includes the document type name (from the source system) and a unique
+   * identifier for the document.
    */
   readonly documentId: string
 
@@ -28,15 +29,16 @@ export interface DocumentBody<Data = unknown> {
  */
 export interface DocumentBodyWithSchema<Data = unknown> {
   /**
+   * The simple document id in the source system. The document id could also be a composite
+   * key that includes the document type name (from the source system) and a unique
+   * identifier for the document.
+   */
+  readonly documentId: string
+
+  /**
    * The full schema of the data attribute of the message.
    */
   readonly schema: string
-
-  /**
-   * The unique identifier of the document will likely be a composite key that includes the
-   * document type and a unique identifier for the document.
-   */
-  readonly documentId: string
 
   /**
    * The data of the document.
@@ -65,7 +67,7 @@ export type DocumentMessageAttributes =
  * information without knowledge of what the receiver will do with it (if anything).
  *
  * Guaranteed delivery is important for document messages, because the sender expects the receiver
- * to receive the content. However, it may have expiry times, because the document may not be
+ * to receive the content. Less frequently, it may have expiry times, because the document may not be
  * relevant after a certain time.
  */
 export interface DocumentMessage<
