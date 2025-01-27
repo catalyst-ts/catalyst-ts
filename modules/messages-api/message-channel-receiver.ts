@@ -1,5 +1,5 @@
-import { BasicMessage } from './basic-message'
-import { ExceptionDetails } from './exception'
+import { BasicMessage } from './basic-message.ts'
+import { ExceptionDetails } from './exception.ts'
 
 /**
  * Indicates the processing status of a message.

@@ -1,5 +1,5 @@
-import { BasicMessage, BasicMessageAttributes } from './basic-message'
-import { MessageExpiryAttributes } from './message-attributes'
+import { BasicMessage, BasicMessageAttributes } from './basic-message.ts'
+import { MessageExpiryAttributes } from './message-attributes.ts'
 
 /**
  * An opinionated command message body, containing the command name and its parameters.

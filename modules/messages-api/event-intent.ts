@@ -1,5 +1,5 @@
-import { BasicMessage, BasicMessageAttributes } from './basic-message'
-import { MessageExpiryAttributes } from './message-attributes'
+import { BasicMessage, BasicMessageAttributes } from './basic-message.ts'
+import { MessageExpiryAttributes } from './message-attributes.ts'
 
 /**
  * An opinionated event message body. Events are sent via publish-subscribe channels

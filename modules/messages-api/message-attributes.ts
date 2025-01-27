@@ -1,5 +1,3 @@
-import { ExceptionDetails } from './exception'
-
 /**
  * Additional metadata about the message can be added as key-value pairs.
  * These are application-specific attributes that provide extra information about the message.

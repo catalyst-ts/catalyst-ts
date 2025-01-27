@@ -1,6 +1,6 @@
-import { DocumentMessageAttributes } from './document-intent'
-import { BasicMessage } from './basic-message'
-import { CorrelationIdentifierAttributes, MessageExceptionAttributes } from './message-attributes'
+import { DocumentMessageAttributes } from './document-intent.ts'
+import { BasicMessage } from './basic-message.ts'
+import { CorrelationIdentifierAttributes, MessageExceptionAttributes } from './message-attributes.ts'
 
 /**
  * A common structure for exceptions.
