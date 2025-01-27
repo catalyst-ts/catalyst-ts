@@ -24,7 +24,7 @@ export interface RPCBody<Parameters = Record<string, unknown>> {
  * The header for a Remote Procedure Invocation request.
  * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
-export type RCPRequestAttributes =
+export type RPCRequestAttributes =
   & CommandMessageAttributes
   & ReturnAddressAttributes
   & CorrelationIdentifierAttributes
@@ -48,7 +48,7 @@ export type RCPRequestAttributes =
  */
 export interface RPCRequest<
   Body = RPCBody,
-  Attributes = RCPRequestAttributes,
+  Attributes = RPCRequestAttributes,
 > extends BasicMessage<Body, Attributes> {}
 
 /**
