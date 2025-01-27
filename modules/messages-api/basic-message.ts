@@ -1,4 +1,9 @@
-import { FormatIndicatorAttributes, MessageAttributes, MessageIntegrityAttributes } from './message-attributes'
+import {
+  FormatIndicatorAttributes,
+  LogicalIdAttributes,
+  MessageAttributes,
+  MessageIntegrityAttributes,
+} from './message-attributes'
 
 /**
  * These are the attributes that are common to all messages.
@@ -7,6 +12,7 @@ export type BasicMessageAttributes =
   & MessageAttributes
   & Partial<FormatIndicatorAttributes>
   & Partial<MessageIntegrityAttributes>
+  & Partial<LogicalIdAttributes>
 
 /**
  * A generic `BasicMessage` represents the fundamental structure of all messages exchanged within the messaging system.

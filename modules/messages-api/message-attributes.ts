@@ -138,6 +138,9 @@ export interface MessageErrorAttributes {
   readonly errorType: ErrorType
 }
 
+/**
+ * Attributes that are used to verify the integrity of a message.
+ */
 export interface MessageIntegrityAttributes {
   /**
    * A digest (hash) of the message body or part thereof, used for integrity verification or
@@ -149,6 +152,19 @@ export interface MessageIntegrityAttributes {
    * The algorithm used to generate the digest, e.g., SHA-256, SHA-512, MD5.
    */
   readonly bodyDigestAlgorithm?: string
+}
+
+/**
+ * A physical id will be the message id assigned to the message by the underlying messaging
+ * system. But in some cases you want to assign an identifier that makes sense from an application
+ * perspective. In messaging systems where the same message may be send / delivered more than
+ * once, this ID is useful to ensure each message is processed exactly once.
+ */
+export interface LogicalIdAttributes {
+  /**
+   * The identifier assigned to the message by the application.
+   */
+  readonly logicalId: string
 }
 
 // TODO: ROUTING SLIP ATTRIBUTES
