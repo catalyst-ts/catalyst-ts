@@ -21,7 +21,7 @@ export type SendMessageOptions = Record<string, string | boolean | number>
  */
 export type SendMessageSuccessOutput<Message extends BasicMessage = BasicMessage> = Pick<
   Message,
-  'messageId' | 'attributes' | 'traceContext'
+  'messageId' | 'channel' | 'principal' | 'sentAt' | 'attributes' | 'traceContext'
 >
 
 /**
