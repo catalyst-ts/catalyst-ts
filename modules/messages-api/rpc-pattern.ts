@@ -1,12 +1,13 @@
 import { CommandMessageAttributes } from './command-intent'
-import { DocumentBody, DocumentMessageAttributes } from './document-intent'
+import { DocumentBody } from './document-intent'
 import { BasicMessage } from './basic-message'
 import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes'
+import { EventMessageAttributes } from './event-intent'
 
 /**
  * An opinionated body of an RPC request, containing the procedure name and its arguments.
  */
-export interface RemoteProcedureCallBody<Parameters = Record<string, unknown>> {
+export interface RPCBody<Parameters = Record<string, unknown>> {
   /**
    * The name of the procedure to invoke.
    */
@@ -46,16 +47,27 @@ export type RCPRequestAttributes =
  * executed.
  */
 export interface RPCRequest<
-  Body = RemoteProcedureCallBody,
+  Body = RPCBody,
   Attributes = RCPRequestAttributes,
 > extends BasicMessage<Body, Attributes> {}
 
 /**
- * Attributes for a Remote Procedure Invocation reply. Extends DocumentMessageAttributes and includes a
- * correlation identifier.
+ * An opinionated body of an RPC reply, containing the result of the procedure execution.
+ */
+export interface RPCReplyBody<Result = unknown> {
+  /**
+   * The result is like the output of a method call, a single value or void. If the procedure returns multiple
+   * values, they are contained in an array. If the procedure failed an ExceptionMessage will be returned on
+   * the same channel as this reply would be sent.
+   */
+  readonly result: Result
+}
+
+/**
+ * Attributes for a Remote Procedure Invocation reply, includes a correlation identifier.
  */
 export type RPCReplyAttributes =
-  & DocumentMessageAttributes
+  & EventMessageAttributes
   & CorrelationIdentifierAttributes
 
 /**

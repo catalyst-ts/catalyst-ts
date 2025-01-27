@@ -1,3 +1,5 @@
+import { ExceptionDetails } from './exception'
+
 /**
  * Additional metadata about the message can be added as key-value pairs.
  * These are application-specific attributes that provide extra information about the message.
@@ -112,11 +114,11 @@ export interface ReturnAddressAttributes {
 }
 
 /**
- * Error types classified as either a 'Fault' or an 'Error'.
+ * Exception types classified as either a 'Fault' or an 'Error'.
  * A 'Fault' is caused by a system failure or technical issue in the receiver's system,
  * while an 'Error' is caused by incorrect message format, business rule violations, or invalid data.
  */
-export enum ErrorType {
+export enum ExceptionType {
   /**
    * Indicates a system failure or technical issue in the receiver's system.
    */
@@ -129,13 +131,13 @@ export enum ErrorType {
 }
 
 /**
- * Attributes that identify the error type encountered while processing a message.
+ * Attributes that identify the failure type encountered while processing a message.
  */
-export interface MessageErrorAttributes {
+export interface MessageExceptionAttributes {
   /**
-   * The type of error that occurred.
+   * The type of failure that occurred.
    */
-  readonly errorType: ErrorType
+  readonly exceptionType: ExceptionType
 }
 
 /**
