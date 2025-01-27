@@ -1,6 +1,6 @@
-import { BasicMessage } from './basic-message.ts'
-import { MessageChannelReceiver } from './message-channel-receiver.ts'
-import {
+import type { BasicMessage } from './basic-message.ts'
+import type { MessageChannelReceiver } from './message-channel-receiver.ts'
+import type {
   MessageChannelSender,
   SendMessageBatchOutput,
   SendMessageFaultOutput,
@@ -99,14 +99,14 @@ export class InMemoryChannelSender<Message extends BasicMessage = BasicMessage>
 
   async sendMessage(
     message: SendMessageInput<Message>,
-    options?: SendMessageOptions | undefined,
+    _?: SendMessageOptions,
   ): Promise<SendMessageSuccessOutput<Message>> {
     return await this.channel._queueMessage(message)
   }
 
   async sendMessageBatch(
     messages: SendMessageInput<Message>[],
-    options?: SendMessageOptions | undefined,
+    _?: SendMessageOptions,
   ): Promise<SendMessageBatchOutput<Message>> {
     const results: (SendMessageSuccessOutput<Message> | SendMessageFaultOutput<Message>)[] = []
     for (const message of messages) {
