@@ -1,73 +1,111 @@
-import { BasicMessageAttributes } from './basic-message.ts'
-import { DocumentEnvelope, DocumentMessage } from './document-intent.ts'
-import { MessageAttributes, MessageSequenceAttributes } from './message-attributes.ts'
+import { BasicMessage, BasicMessageAttributes } from './basic-message.ts'
+import { DocumentEnvelope } from './document-intent.ts'
+import { AddAttributesFunction } from './document-sequence-sender.ts'
+import { MessageExpiryAttributes, MessageSequenceAttributes } from './message-attributes.ts'
 import { MessageSenderInput } from './message-channel-sender.ts'
 
-export type GetDocumentIdFunction<Document> = (document: Document) => string
-export type AddAttributesFunction<Document, Attributes extends MessageAttributes> = (document: Document) => Attributes
+/**
+ * The sequence message attributes requires the sequenceId, sequenceLength and index of every item.
+ */
+export type DocumentSequenceMessageAttributes =
+  & BasicMessageAttributes
+  & MessageSequenceAttributes
+  & Partial<MessageExpiryAttributes>
 
-export interface DocumentSequenceOptions<Document = unknown> {
+/**
+ * When a large number of documents need to sent over a channel as a collection, it is common
+ * to send them as a sequence.
+ */
+export interface DocumentSequenceMessage<
+  Body = DocumentEnvelope,
+  Attributes = DocumentSequenceMessageAttributes,
+> extends BasicMessage<Body, Attributes> {}
+
+/**
+ * Function to read the id from a document.
+ */
+export type GetDocumentIdFunction<Document> = (document: Document) => string
+
+/**
+ * Create a complete sequence.
+ */
+export interface CompleteSequenceOptions<Document = unknown> {
   readonly sequenceId: string
   readonly documents: Document[]
-  readonly startIndex?: number
-  readonly sequenceLength?: number
   getDocumentId: GetDocumentIdFunction<Document>
 }
 
-export type CompleteSequenceOptions<Document = unknown> = Omit<
-  DocumentSequenceOptions<Document>,
-  'startIndex' | 'sequenceLength'
->
+/**
+ * Create a partial sequence.
+ */
+export interface SequenceSectionOptions<Document = unknown> {
+  readonly sequenceId: string
+  readonly startIndex: number
+  readonly sequenceLength: number
+  readonly documents?: Document[]
+  getDocumentId: GetDocumentIdFunction<Document>
+}
 
-type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>
-
-export type SequenceSectionOptions<Document = unknown> = Optional<
-  DocumentSequenceOptions<Document>,
-  'documents'
->
-
-export type SequenceSenderInput<Document = unknown> = MessageSenderInput<
-  DocumentMessage<
-    DocumentEnvelope<Document>,
-    BasicMessageAttributes & MessageSequenceAttributes
-  >
->
-
+/**
+ * A sequence of documents is a collection of documents which are sent via a channel as a collection.
+ */
 export class DocumentSequence<Document = unknown> {
   private readonly sequenceId: string
-  private readonly documents: Document[] = []
-  private readonly getDocumentId: GetDocumentIdFunction<Document>
-
   private readonly startIndex?: number
   private readonly sequenceLength?: number
+  private readonly documents: Document[]
+  private readonly getDocumentId: GetDocumentIdFunction<Document>
 
-  private constructor(opts: DocumentSequenceOptions<Document>) {
+  private constructor(opts: CompleteSequenceOptions<Document> | SequenceSectionOptions<Document>) {
     this.sequenceId = opts.sequenceId
-    this.documents = opts.documents
-    this.startIndex = opts.startIndex
-    this.sequenceLength = opts.sequenceLength
+    this.documents = opts.documents ?? []
+    this.startIndex = (opts as any).startIndex
+    this.sequenceLength = (opts as any).sequenceLength
     this.getDocumentId = opts.getDocumentId
   }
 
+  /**
+   * Create a complete sequence from an array of documents.
+   *
+   * @param opts
+   * @returns
+   */
   static completeSequence<Document = unknown>(opts: CompleteSequenceOptions<Document>): DocumentSequence<Document> {
     return new DocumentSequence<Document>(opts)
   }
 
+  /**
+   * Create a section of a sequence, you need to specify the sequence length and starting index.
+   *
+   * @param opts
+   * @returns
+   */
   static sequenceSegment<Document = unknown>(opts: SequenceSectionOptions<Document>): DocumentSequence<Document> {
     return new DocumentSequence<Document>({ ...opts, documents: [] })
   }
 
+  /**
+   * You can add documents to sequence segment as you receive results from underlying system.
+   *
+   * @param documents
+   */
   addDocuments(documents: Document[]) {
     this.documents.push(...documents)
   }
 
-  toChannelSenderBatch<Attributes extends MessageAttributes>(
-    addAttributes: AddAttributesFunction<Document, Attributes>,
-  ): SequenceSenderInput<Document>[] {
+  /**
+   * Convert the document sequence to input which are sent to document channel sender.
+   *
+   * @param addAttributes
+   * @returns
+   */
+  toMessageBatch(
+    addAttributes?: AddAttributesFunction<Document>,
+  ): MessageSenderInput<DocumentSequenceMessage<DocumentEnvelope<Document>>>[] {
     return this.documents.map((document, idx) => {
       const sequenceIndex = (this.startIndex ?? 0) + idx
       const sequenceLength = this.sequenceLength ?? this.documents.length
-      const otherAttributes = addAttributes(document)
+      const otherAttributes = typeof addAttributes === 'function' ? addAttributes(document) : {}
       return {
         attributes: {
           sequenceId: this.sequenceId,

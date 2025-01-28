@@ -1,45 +1,7 @@
 import { BasicMessage } from './basic-message.ts'
-import { ExceptionDetails } from './exception.ts'
-
-/**
- * Indicates the processing status of a message.
- */
-export enum ProcessingStatus {
-  /**
-   * Indicates the message was successfully processed.
-   */
-  Success = 'Success',
-
-  /**
-   * Indicates the message was skipped (usually because it has already been received).
-   */
-  Skipped = 'Skipped',
-
-  /**
-   * Indicates a system failure or technical issue in the receiver's system.
-   */
-  Fault = 'Fault',
-
-  /**
-   * Indicates an error due to incorrect message format, business rule violation, or invalid data.
-   */
-  Error = 'Error',
-}
-
-/**
- * A result of a message being processed by the receiver.
- */
-export interface MessageResult {
-  /**
-   * The processing status of the message
-   */
-  readonly status: ProcessingStatus
-
-  /**
-   * Additional details about the message processing, such as error codes, messages, etc.
-   */
-  readonly details?: ExceptionDetails
-}
+import { MessageResult } from './message-result.ts'
+import { DocumentSequenceReceiver } from './document-sequence-receiver.ts'
+import { DocumentSequenceMessage } from './document-sequence.ts'
 
 /**
  * A technology agnostic controller to receive messages on a channel. The channel may be a
@@ -58,3 +20,51 @@ export interface MessageChannelReceiver<Message extends BasicMessage = BasicMess
    */
   onMessage: (message: Message) => Promise<MessageResult>
 }
+
+/**
+ * Wrap the receiver and map to the sequence handling methods.
+ *
+ * @param receiver
+ * @returns
+ */
+function fromDocumentSequenceReceiver<
+  Message extends DocumentSequenceMessage = DocumentSequenceMessage,
+>(receiver: DocumentSequenceReceiver): MessageChannelReceiver<Message> {
+  // Create an anonymous class instance
+  return new (class implements MessageChannelReceiver<Message> {
+    async onMessage(message: Message): Promise<MessageResult> {
+      if (message.attributes?.sequenceIndex === 0 && typeof receiver.onSequenceStart === 'function') {
+        try {
+          await receiver.onSequenceStart({
+            sequenceId: message.attributes?.sequenceId,
+            sequenceLength: message.attributes?.sequenceLength,
+          })
+        } catch (error: unknown) {
+          return MessageResult.fromError(error)
+        }
+      }
+
+      let success: MessageResult
+      try {
+        success = await receiver.onDocument(message)
+      } catch (error: unknown) {
+        return MessageResult.fromError(error)
+      }
+
+      if (message.attributes?.sequenceIndex === 0 && typeof receiver.onSequenceEnd === 'function') {
+        try {
+          await receiver.onSequenceEnd({
+            sequenceId: message.attributes?.sequenceId,
+            sequenceLength: message.attributes?.sequenceLength,
+          })
+        } catch (error: unknown) {
+          return MessageResult.fromError(error)
+        }
+      }
+
+      return success
+    }
+  })()
+}
+
+export const MessageChannelReceiver = { fromDocumentSequenceReceiver }
