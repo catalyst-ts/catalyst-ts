@@ -8,6 +8,7 @@ export type AddAttributesFunction<Document, Attributes extends MessageAttributes
 
 export interface DocumentSequenceOptions<Document = unknown> {
   readonly sequenceId: string
+  readonly documents: Document[]
   readonly startIndex?: number
   readonly sequenceLength?: number
   getDocumentId: GetDocumentIdFunction<Document>
@@ -16,6 +17,13 @@ export interface DocumentSequenceOptions<Document = unknown> {
 export type CompleteSequenceOptions<Document = unknown> = Omit<
   DocumentSequenceOptions<Document>,
   'startIndex' | 'sequenceLength'
+>
+
+type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>
+
+export type SequenceSectionOptions<Document = unknown> = Optional<
+  DocumentSequenceOptions<Document>,
+  'documents'
 >
 
 export type SequenceSenderInput<Document = unknown> = MessageSenderInput<
@@ -35,6 +43,7 @@ export class DocumentSequence<Document = unknown> {
 
   private constructor(opts: DocumentSequenceOptions<Document>) {
     this.sequenceId = opts.sequenceId
+    this.documents = opts.documents
     this.startIndex = opts.startIndex
     this.sequenceLength = opts.sequenceLength
     this.getDocumentId = opts.getDocumentId
@@ -44,8 +53,8 @@ export class DocumentSequence<Document = unknown> {
     return new DocumentSequence<Document>(opts)
   }
 
-  static sequenceSegment<Document = unknown>(opts: DocumentSequenceOptions<Document>): DocumentSequence<Document> {
-    return new DocumentSequence<Document>(opts)
+  static sequenceSegment<Document = unknown>(opts: SequenceSectionOptions<Document>): DocumentSequence<Document> {
+    return new DocumentSequence<Document>({ ...opts, documents: [] })
   }
 
   addDocuments(documents: Document[]) {
