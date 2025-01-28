@@ -1,5 +1,5 @@
-import { assertEquals } from "https://deno.land/std@0.217.0/assert/mod.ts"
-import { beforeEach, describe, it } from "https://deno.land/std@0.217.0/testing/bdd.ts"
+import { assertEquals } from '@std/assert'
+import { beforeEach, describe, it } from '@std/testing/bdd'
 
 import { DocumentSequence } from './document-sequence.ts'
 import { MessageAttributes } from './message-attributes.ts'
@@ -174,4 +174,4 @@ describe('DocumentSequence', () => {
       assertEquals(messages[2].attributes?.sequenceLength, 3)
     })
   })
-}) 
+})
