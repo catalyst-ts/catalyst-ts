@@ -1,8 +1,13 @@
 import { assertEquals } from '@std/assert'
 import { beforeEach, describe, it } from '@std/testing/bdd'
+import { Spy, spy } from '@std/testing/mock'
 
 import { DocumentSequence } from './document-sequence.ts'
+import { DocumentSequenceSender } from './document-sequence-sender.ts'
 import { MessageAttributes } from './message-attributes.ts'
+import { MessageChannelSender, MessageSenderSuccessOutput } from './message-channel-sender.ts'
+import { DocumentSequenceMessage } from './document-sequence.ts'
+import { DocumentEnvelope } from './document-intent.ts'
 
 interface TestDocument {
   id: string
@@ -30,7 +35,7 @@ describe('DocumentSequence', () => {
     it('should create a complete sequence with correct metadata', () => {
       const sequence = DocumentSequence.completeSequence<TestDocument>({
         sequenceId: 'test-sequence',
-        documents: documents,
+        documents,
         getDocumentId: (doc) => doc.id,
       })
 
@@ -175,6 +180,185 @@ describe('DocumentSequence', () => {
 
       assertEquals(messages[0].attributes?.sequenceLength, 3)
       assertEquals(messages[2].attributes?.sequenceLength, 3)
+    })
+  })
+})
+
+describe('DocumentSequenceSender', () => {
+  let documents: TestDocument[]
+  let sequence: DocumentSequence<TestDocument>
+  let channelSender: MessageChannelSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>>
+  let sequenceSender: DocumentSequenceSender<TestDocument>
+
+  beforeEach(() => {
+    documents = [
+      { id: 'doc1', name: 'First Doc', value: 100 },
+      { id: 'doc2', name: 'Second Doc', value: 200 },
+      { id: 'doc3', name: 'Third Doc', value: 300 },
+    ]
+
+    sequence = DocumentSequence.completeSequence<TestDocument>({
+      sequenceId: 'test-sequence',
+      documents,
+      getDocumentId: (doc) => doc.id,
+    })
+
+    // Create a mock channel sender with correct types
+    channelSender = {
+      sendMessage: spy(async (message) => ({
+        messageId: 'test',
+        channel: 'test-channel',
+        principal: 'test-principal',
+        sentAt: new Date().toISOString(),
+        ...message,
+      })),
+      sendMessageBatch: spy(async (messages) => ({
+        results: messages.map((m) => ({
+          messageId: 'test',
+          channel: 'test-channel',
+          principal: 'test-principal',
+          sentAt: new Date().toISOString(),
+          ...m,
+        })),
+      })),
+    }
+
+    sequenceSender = DocumentSequenceSender.fromMessageChannelSender(channelSender)
+  })
+
+  describe('fromMessageChannelSender', () => {
+    it('should create a sequence sender from channel sender', () => {
+      const sender = DocumentSequenceSender.fromMessageChannelSender(channelSender)
+      assertEquals(typeof sender.sendDocumentSequence, 'function')
+    })
+  })
+
+  describe('sendDocumentSequence', () => {
+    it('should send complete sequence with attributes', async () => {
+      const result = await sequenceSender.sendDocumentSequence({
+        sequence,
+        addAttributes: (doc) => ({
+          documentType: 'test',
+          priority: doc.value > 200 ? 1 : 2,
+        }),
+      })
+
+      // Verify batch was sent correctly
+      assertEquals(result.results.length, 3)
+
+      // Verify the message was sent with correct data
+      const sendBatchSpy = channelSender.sendMessageBatch as Spy
+      const sentMessages = sendBatchSpy.calls[0].args[0]
+      assertEquals(sentMessages[0].body.documentId, 'doc1')
+    })
+
+    it('should send sequence with sender options', async () => {
+      const senderOptions = { timeout: 1000 }
+
+      await sequenceSender.sendDocumentSequence({
+        sequence,
+        addAttributes: (doc) => ({
+          documentType: 'test',
+          priority: 1,
+        }),
+        senderOptions,
+      })
+
+      // Verify sender options were passed through
+      const sendBatchSpy = channelSender.sendMessageBatch as Spy
+      assertEquals(sendBatchSpy.calls[0].args[1], senderOptions)
+    })
+
+    it('should handle sequence without custom attributes', async () => {
+      const result = await sequenceSender.sendDocumentSequence({
+        sequence,
+      })
+
+      // Verify messages were sent with only sequence attributes
+      assertEquals(result.results.length, 3)
+      assertEquals(result.results[0].attributes?.sequenceId, 'test-sequence')
+      assertEquals(result.results[0].attributes?.sequenceIndex, 0)
+      assertEquals(result.results[0].attributes?.sequenceLength, 3)
+    })
+
+    it('should send sequence segment correctly', async () => {
+      const segmentSequence = DocumentSequence.sequenceSegment<TestDocument>({
+        sequenceId: 'test-segment',
+        startIndex: 5,
+        sequenceLength: 10,
+        getDocumentId: (doc) => doc.id,
+      })
+      segmentSequence.addDocuments([documents[0], documents[1]])
+
+      const result = await sequenceSender.sendDocumentSequence({
+        sequence: segmentSequence,
+        addAttributes: (doc) => ({
+          documentType: 'test',
+          priority: 1,
+        }),
+      })
+
+      // Verify segment metadata
+      assertEquals(result.results.length, 2)
+      assertEquals(result.results[0].attributes?.sequenceIndex, 5)
+      assertEquals(result.results[0].attributes?.sequenceLength, 10)
+      assertEquals(result.results[1].attributes?.sequenceIndex, 6)
+    })
+  })
+
+  describe('error handling', () => {
+    it('should propagate channel sender errors', async () => {
+      const errorSender: MessageChannelSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>> = {
+        sendMessage: spy(async () => {
+          throw new Error('Channel error')
+        }),
+        sendMessageBatch: spy(async () => {
+          throw new Error('Channel error')
+        }),
+      }
+      const errorSequenceSender = DocumentSequenceSender.fromMessageChannelSender(errorSender)
+
+      try {
+        await errorSequenceSender.sendDocumentSequence({
+          sequence,
+        })
+        throw new Error('Should have thrown')
+      } catch (error: unknown) {
+        if (error instanceof Error) {
+          assertEquals(error.message, 'Channel error')
+        } else {
+          throw new Error('Unexpected error type')
+        }
+      }
+    })
+  })
+
+  describe('integration', () => {
+    it('should handle complete sequence flow', async () => {
+      const testSequence = DocumentSequence.completeSequence<TestDocument>({
+        sequenceId: 'test-flow',
+        documents,
+        getDocumentId: (doc) => doc.id,
+      })
+
+      const result = await sequenceSender.sendDocumentSequence({
+        sequence: testSequence,
+        addAttributes: (doc) => ({
+          documentType: 'test',
+          priority: doc.value > 200 ? 1 : 2,
+        }),
+        senderOptions: { timeout: 1000 },
+      })
+
+      // Verify complete flow using spy to check sent messages
+      assertEquals(result.results.length, 3)
+      const sendBatchSpy = channelSender.sendMessageBatch as Spy
+      const sentMessages = sendBatchSpy.calls[0].args[0]
+
+      assertEquals(sentMessages[0].body.documentId, 'doc1')
+      assertEquals(sentMessages[0].attributes?.priority, 2)
+      assertEquals(sentMessages[2].body.documentId, 'doc3')
+      assertEquals(sentMessages[2].attributes?.priority, 1)
     })
   })
 })
