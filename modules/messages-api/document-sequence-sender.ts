@@ -1,5 +1,6 @@
+import { DocumentEnvelope } from './document-intent.ts'
 import { DocumentSequence, DocumentSequenceMessage } from './document-sequence.ts'
-import { MessageAttributes } from './message-attributes'
+import { MessageAttributes } from './message-attributes.ts'
 import { MessageChannelSender, MessageSenderBatchOutput, MessageSenderOptions } from './message-channel-sender.ts'
 
 /**
@@ -10,28 +11,24 @@ export type AddAttributesFunction<Document> = (document: Document) => MessageAtt
 /**
  * Options to send a sequence of documents.
  */
-export interface SendDocumentSequenceOptions<
-  Document = unknown,
-  Options = MessageSenderOptions,
-> {
+export interface SendDocumentSequenceOptions<Document = unknown, SenderOptions = MessageSenderOptions> {
   sequence: DocumentSequence<Document>
   addAttributes?: AddAttributesFunction<Document>
-  senderOptions?: Options
+  senderOptions?: SenderOptions
 }
 
 /**
  * A sender which wraps a message channel sender to send the document sequence to a channel.
  */
-export class DocumentSequenceSender<
-  Document = unknown,
-  Options = MessageSenderOptions,
-> {
+export class DocumentSequenceSender<Document = unknown, SenderOptions = MessageSenderOptions> {
   /**
    * Create a new sequence sender by wrapping a channel sender.
    *
    * @param sender
    */
-  private constructor(private readonly sender: MessageChannelSender<DocumentSequenceMessage<Document>, Options>) {}
+  private constructor(
+    private readonly sender: MessageChannelSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>,
+  ) {}
 
   /**
    * Wrap the sender and map to the sequence to messages.
@@ -39,12 +36,9 @@ export class DocumentSequenceSender<
    * @param receiver
    * @returns
    */
-  static fromMessageChannelSender<
-    Document = unknown,
-    Options = MessageSenderOptions,
-  >(
-    sender: MessageChannelSender<DocumentSequenceMessage<Document>, Options>,
-  ): DocumentSequenceSender<Document, Options> {
+  static fromMessageChannelSender<Document = unknown, SenderOptions = MessageSenderOptions>(
+    sender: MessageChannelSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>,
+  ): DocumentSequenceSender<Document, SenderOptions> {
     return new DocumentSequenceSender(sender)
   }
 
@@ -55,8 +49,8 @@ export class DocumentSequenceSender<
    * @returns
    */
   sendDocumentSequence(
-    options: SendDocumentSequenceOptions<Document, Options>,
-  ): Promise<MessageSenderBatchOutput<DocumentSequenceMessage<Document>>> {
+    options: SendDocumentSequenceOptions<Document, SenderOptions>,
+  ): Promise<MessageSenderBatchOutput<DocumentSequenceMessage<DocumentEnvelope<Document>>>> {
     return this.sender.sendMessageBatch(options.sequence.toMessageBatch(options.addAttributes), options.senderOptions)
   }
 }

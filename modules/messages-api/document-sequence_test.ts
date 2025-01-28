@@ -34,7 +34,7 @@ describe('DocumentSequence', () => {
         getDocumentId: (doc) => doc.id,
       })
 
-      const messages = sequence.toChannelSenderBatch<TestAttributes>((doc) => ({
+      const messages = sequence.toMessageBatch((doc) => ({
         documentType: 'test',
         priority: doc.value > 200 ? 1 : 2,
       }))
@@ -67,7 +67,7 @@ describe('DocumentSequence', () => {
       })
 
       sequence.addDocuments(documents)
-      const messages = sequence.toChannelSenderBatch<TestAttributes>((doc) => ({
+      const messages = sequence.toMessageBatch((doc) => ({
         documentType: 'test',
         priority: 1,
       }))
@@ -90,7 +90,7 @@ describe('DocumentSequence', () => {
         getDocumentId: (doc) => doc.id,
       })
 
-      const messages = sequence.toChannelSenderBatch<TestAttributes>((doc) => ({
+      const messages = sequence.toMessageBatch((doc) => ({
         documentType: 'test',
         priority: 1,
       }))
@@ -101,6 +101,8 @@ describe('DocumentSequence', () => {
     it('should handle adding documents in multiple batches', () => {
       const sequence = DocumentSequence.sequenceSegment<TestDocument>({
         sequenceId: 'test-sequence',
+        startIndex: 0,
+        sequenceLength: 100,
         getDocumentId: (doc) => doc.id,
       })
 
@@ -108,7 +110,7 @@ describe('DocumentSequence', () => {
       sequence.addDocuments([documents[0]])
       sequence.addDocuments(documents.slice(1))
 
-      const messages = sequence.toChannelSenderBatch<TestAttributes>((doc) => ({
+      const messages = sequence.toMessageBatch((doc) => ({
         documentType: 'test',
         priority: 1,
       }))
@@ -127,7 +129,7 @@ describe('DocumentSequence', () => {
         getDocumentId: (doc) => doc.id,
       })
 
-      const messages = sequence.toChannelSenderBatch<TestAttributes & { extra: string }>((doc) => ({
+      const messages = sequence.toMessageBatch((doc) => ({
         documentType: 'test',
         priority: 1,
         extra: `extra-${doc.id}`,
@@ -144,12 +146,13 @@ describe('DocumentSequence', () => {
     it('should handle custom sequence length', () => {
       const sequence = DocumentSequence.sequenceSegment<TestDocument>({
         sequenceId: 'test-sequence',
+        startIndex: 0,
         sequenceLength: 100,
         getDocumentId: (doc) => doc.id,
       })
 
       sequence.addDocuments([documents[0]])
-      const messages = sequence.toChannelSenderBatch<TestAttributes>((doc) => ({
+      const messages = sequence.toMessageBatch((doc) => ({
         documentType: 'test',
         priority: 1,
       }))
@@ -165,7 +168,7 @@ describe('DocumentSequence', () => {
         getDocumentId: (doc) => doc.id,
       })
 
-      const messages = sequence.toChannelSenderBatch<TestAttributes>((doc) => ({
+      const messages = sequence.toMessageBatch((doc) => ({
         documentType: 'test',
         priority: 1,
       }))

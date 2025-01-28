@@ -4,8 +4,9 @@ import { assertSpyCall, assertSpyCalls, restore, Spy, spy } from '@std/testing/m
 
 import { InMemoryChannel, InMemoryChannelSender } from './in-memory-channel.ts'
 import { BasicMessage } from './basic-message.ts'
-import { MessageChannelReceiver, ProcessingStatus } from './message-channel-receiver.ts'
+import { MessageChannelReceiver } from './message-channel-receiver.ts'
 import { MessageSenderSuccessOutput } from './message-channel-sender.ts'
+import { ProcessingStatus } from './message-result.ts'
 
 interface TestMessageBody {
   text: string
