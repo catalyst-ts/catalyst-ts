@@ -101,4 +101,4 @@ describe('MessageResult', () => {
       assertEquals(errorResult.details?.code, 'VALIDATION_ERROR')
     })
   })
-}) 
+})

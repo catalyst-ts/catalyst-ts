@@ -47,20 +47,33 @@ export interface MessageResult {
  * @returns
  */
 function fromError(error: unknown): MessageResult {
-  const _error = error as any
+  if (error === null || error === undefined) {
+    return {
+      status: ProcessingStatus.Fault,
+      details: { message: 'Unknown exception' },
+    }
+  }
+
+  const _error = error as Record<string, unknown>
   let code: string | undefined
 
-  if ('code' in _error) {
-    code = _error.code
-  } else if ('errorCode' in _error) {
-    code = _error.errorCode
+  if (typeof _error === 'object') {
+    if ('code' in _error) {
+      code = _error.code as string
+    } else if ('errorCode' in _error) {
+      code = _error.errorCode as string
+    }
   }
 
   let message: string
-  if ('message' in _error) {
-    message = _error.message
-  } else if ('name' in _error) {
-    message = _error.name
+  if (typeof _error === 'object') {
+    if ('message' in _error) {
+      message = _error.message as string
+    } else if ('name' in _error) {
+      message = _error.name as string
+    } else {
+      message = 'Unknown exception'
+    }
   } else {
     message = 'Unknown exception'
   }
