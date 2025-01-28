@@ -52,7 +52,7 @@ export class DocumentSequence<Document = unknown> {
     this.documents.push(...documents)
   }
 
-  toSenderBatchInput<Attributes extends MessageAttributes>(
+  toChannelSenderBatch<Attributes extends MessageAttributes>(
     addAttributes: AddAttributesFunction<Document, Attributes>,
   ): SequenceSenderInput<Document>[] {
     return this.documents.map((document, idx) => {
