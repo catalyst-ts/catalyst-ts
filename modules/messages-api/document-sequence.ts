@@ -1,7 +1,7 @@
-import { BasicMessageAttributes } from './basic-message'
-import { DocumentEnvelope, DocumentMessage } from './document-intent'
-import { MessageAttributes, MessageSequenceAttributes } from './message-attributes'
-import { MessageSenderInput } from './message-channel-sender'
+import { BasicMessageAttributes } from './basic-message.ts'
+import { DocumentEnvelope, DocumentMessage } from './document-intent.ts'
+import { MessageAttributes, MessageSequenceAttributes } from './message-attributes.ts'
+import { MessageSenderInput } from './message-channel-sender.ts'
 
 export type GetDocumentIdFunction<Document> = (document: Document) => string
 export type AddAttributesFunction<Document, Attributes extends MessageAttributes> = (document: Document) => Attributes
