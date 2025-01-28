@@ -1,4 +1,5 @@
 export * from './basic_message.ts'
+export * from './claim_check_store.ts'
 export * from './command_intent.ts'
 export * from './document_intent.ts'
 export * from './document_sequence.ts'
