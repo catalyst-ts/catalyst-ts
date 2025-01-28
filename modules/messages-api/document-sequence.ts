@@ -58,13 +58,13 @@ export class DocumentSequence<Document = unknown> {
     return this.documents.map((document, idx) => {
       const sequenceIndex = (this.startIndex ?? 0) + idx
       const sequenceLength = this.sequenceLength ?? this.documents.length
-      const moreAttributes = addAttributes(document)
+      const otherAttributes = addAttributes(document)
       return {
         attributes: {
-          ...moreAttributes,
           sequenceId: this.sequenceId,
           sequenceIndex,
           sequenceLength,
+          ...otherAttributes,
         },
         body: {
           documentId: this.getDocumentId(document),
