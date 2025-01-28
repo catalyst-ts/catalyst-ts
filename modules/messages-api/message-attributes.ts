@@ -66,7 +66,7 @@ export interface MessageExpiryAttributes {
  * sequence.
  *
  * The sequenceId is a unique identifier for the sequence of messages. The sequenceIndex is the
- * index of the message in the sequence, starting at 0. The sequenceSize is the total number of
+ * index of the message in the sequence, starting at 0. The sequenceLength is the total number of
  * messages in the sequence.
  *
  * The alternative is to use a 'claim check' pattern, where the message contains a reference to
@@ -86,7 +86,7 @@ export interface MessageSequenceAttributes {
   /**
    * The total number of messages in the sequence.
    */
-  readonly sequenceSize: number
+  readonly sequenceLength: number
 }
 
 /**

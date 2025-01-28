@@ -4,7 +4,7 @@ import { MessageExpiryAttributes } from './message-attributes.ts'
 /**
  * An opinionated command message body, containing the command name and its parameters.
  */
-export interface CommandBody<Parameters = Record<string, unknown>> {
+export interface Command<Parameters = Record<string, unknown>> {
   /**
    * The name of the command to invoke.
    */
@@ -37,6 +37,6 @@ export type CommandMessageAttributes =
  * not want the receiver to act on a message after a certain time.
  */
 export interface CommandMessage<
-  Body = CommandBody,
+  Body = Command,
   Attributes = CommandMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

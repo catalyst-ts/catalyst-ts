@@ -6,7 +6,7 @@ import { MessageExpiryAttributes, MessageSequenceAttributes } from './message-at
  * of the document, it is best practice to add a format indicator attribute to the header
  * of the message, @see FormatIndicatorAttributes.
  */
-export interface DocumentBody<Data = unknown> {
+export interface DocumentEnvelope<Data = unknown> {
   /**
    * The simple document id in the source system. The document id could also be a composite
    * key that includes the document type name (from the source system) and a unique
@@ -27,7 +27,7 @@ export interface DocumentBody<Data = unknown> {
  * schema of a document is to add a schema foreign key attribute or a schema version
  * attribute, @see FormatIndicatorAttributes.
  */
-export interface DocumentBodyWithSchema<Data = unknown> {
+export interface DocumentEnvelopeWithSchema<Data = unknown> {
   /**
    * The simple document id in the source system. The document id could also be a composite
    * key that includes the document type name (from the source system) and a unique
@@ -71,6 +71,6 @@ export type DocumentMessageAttributes =
  * relevant after a certain time.
  */
 export interface DocumentMessage<
-  Body = DocumentBody,
+  Body = DocumentEnvelope,
   Attributes = DocumentMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

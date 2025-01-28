@@ -5,7 +5,7 @@ import { assertSpyCall, assertSpyCalls, restore, Spy, spy } from '@std/testing/m
 import { InMemoryChannel, InMemoryChannelSender } from './in-memory-channel.ts'
 import { BasicMessage } from './basic-message.ts'
 import { MessageChannelReceiver, ProcessingStatus } from './message-channel-receiver.ts'
-import { SendMessageSuccessOutput } from './message-channel-sender.ts'
+import { MessageSenderSuccessOutput } from './message-channel-sender.ts'
 
 interface TestMessageBody {
   text: string
@@ -92,7 +92,7 @@ describe('InMemoryChannel', () => {
         { body: { text: 'third' } },
       ]
 
-      const results: SendMessageSuccessOutput<TestMessage>[] = []
+      const results: MessageSenderSuccessOutput<TestMessage>[] = []
       for (const msg of messages) {
         results.push(await channel._queueMessage(msg))
       }

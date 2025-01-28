@@ -1,5 +1,4 @@
 import { CommandMessageAttributes } from './command-intent.ts'
-import { DocumentBody } from './document-intent.ts'
 import { BasicMessage } from './basic-message.ts'
 import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes.ts'
 import { EventMessageAttributes } from './event-intent.ts'
@@ -7,7 +6,7 @@ import { EventMessageAttributes } from './event-intent.ts'
 /**
  * An opinionated body of an RPC request, containing the procedure name and its arguments.
  */
-export interface RPCBody<Parameters = Record<string, unknown>> {
+export interface RPC<Parameters = Record<string, unknown>> {
   /**
    * The name of the procedure to invoke.
    */
@@ -24,7 +23,7 @@ export interface RPCBody<Parameters = Record<string, unknown>> {
  * The header for a Remote Procedure Invocation request.
  * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
-export type RPCRequestAttributes =
+export type RPCMessageAttributes =
   & CommandMessageAttributes
   & ReturnAddressAttributes
   & CorrelationIdentifierAttributes
@@ -46,15 +45,15 @@ export type RPCRequestAttributes =
  * The message may have an expiration time, after which the sender may no longer require the procedure to be
  * executed.
  */
-export interface RPCRequest<
-  Body = RPCBody,
-  Attributes = RPCRequestAttributes,
+export interface RPCMessage<
+  Body = RPC,
+  Attributes = RPCMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}
 
 /**
  * An opinionated body of an RPC reply, containing the result of the procedure execution.
  */
-export interface RPCReplyBody<Result = unknown> {
+export interface RPCResult<Result = unknown> {
   /**
    * The result is like the output of a method call, a single value or void. If the procedure returns multiple
    * values, they are contained in an array. If the procedure failed an ExceptionMessage will be returned on
@@ -66,7 +65,7 @@ export interface RPCReplyBody<Result = unknown> {
 /**
  * Attributes for a Remote Procedure Invocation reply, includes a correlation identifier.
  */
-export type RPCReplyAttributes =
+export type RPCResultMessageAttributes =
   & EventMessageAttributes
   & CorrelationIdentifierAttributes
 
@@ -83,7 +82,7 @@ export type RPCReplyAttributes =
  * procedure execution to proceed with its processing. The reply may also include additional metadata or attributes
  * relevant to the procedure's outcome.
  */
-export interface RPCReply<
-  Body = DocumentBody,
-  Attributes = RPCReplyAttributes,
+export interface RPCResultMessage<
+  Body = RPCResult,
+  Attributes = RPCResultMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

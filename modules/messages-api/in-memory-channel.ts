@@ -2,11 +2,11 @@ import type { BasicMessage } from './basic-message.ts'
 import type { MessageChannelReceiver } from './message-channel-receiver.ts'
 import type {
   MessageChannelSender,
-  SendMessageBatchOutput,
-  SendMessageFaultOutput,
-  SendMessageInput,
-  SendMessageOptions,
-  SendMessageSuccessOutput,
+  MessageSenderBatchOutput,
+  MessageSenderFaultOutput,
+  MessageSenderInput,
+  MessageSenderOptions,
+  MessageSenderSuccessOutput,
 } from './message-channel-sender.ts'
 
 /**
@@ -45,7 +45,7 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
    * @internal
    * @param message
    */
-  async _queueMessage(input: SendMessageInput<Message>): Promise<SendMessageSuccessOutput<Message>> {
+  async _queueMessage(input: MessageSenderInput<Message>): Promise<MessageSenderSuccessOutput<Message>> {
     const message = {
       messageId: String(Math.trunc(Math.random() * 100_000)),
       sentAt: new Date().toISOString(),
@@ -98,17 +98,17 @@ export class InMemoryChannelSender<Message extends BasicMessage = BasicMessage>
   constructor(private readonly channel: InMemoryChannel<Message>) {}
 
   async sendMessage(
-    message: SendMessageInput<Message>,
-    _?: SendMessageOptions,
-  ): Promise<SendMessageSuccessOutput<Message>> {
+    message: MessageSenderInput<Message>,
+    _?: MessageSenderOptions,
+  ): Promise<MessageSenderSuccessOutput<Message>> {
     return await this.channel._queueMessage(message)
   }
 
   async sendMessageBatch(
-    messages: SendMessageInput<Message>[],
-    _?: SendMessageOptions,
-  ): Promise<SendMessageBatchOutput<Message>> {
-    const results: (SendMessageSuccessOutput<Message> | SendMessageFaultOutput<Message>)[] = []
+    messages: MessageSenderInput<Message>[],
+    _?: MessageSenderOptions,
+  ): Promise<MessageSenderBatchOutput<Message>> {
+    const results: (MessageSenderSuccessOutput<Message> | MessageSenderFaultOutput<Message>)[] = []
     for (const message of messages) {
       results.push(await this.channel._queueMessage(message))
     }

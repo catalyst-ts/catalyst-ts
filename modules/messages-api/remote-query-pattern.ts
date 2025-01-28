@@ -1,12 +1,12 @@
 import { CommandMessageAttributes } from './command-intent.ts'
-import { DocumentBody, DocumentMessageAttributes } from './document-intent.ts'
+import { DocumentEnvelope, DocumentMessageAttributes } from './document-intent.ts'
 import { BasicMessage } from './basic-message.ts'
 import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes.ts'
 
 /**
  * An opinionated body of a Remote Query request, containing the query and its arguments.
  */
-export interface RemoteQueryBody<Parameters = Record<string, unknown>> {
+export interface RemoteQuery<Parameters = Record<string, unknown>> {
   /**
    * The query to be executed.
    */
@@ -23,7 +23,7 @@ export interface RemoteQueryBody<Parameters = Record<string, unknown>> {
  * The header for a Remote Query request.
  * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
-export type RemoteQueryRequestAttributes =
+export type RemoteQueryMessageAttributes =
   & CommandMessageAttributes
   & ReturnAddressAttributes
   & CorrelationIdentifierAttributes
@@ -44,9 +44,9 @@ export type RemoteQueryRequestAttributes =
  * The message may have an expiration time if the query results are only relevant within a certain timeframe.
  * The sender may not want the receiver to execute the query after the expiration time has passed.
  */
-export interface RemoteQueryRequest<
-  Body = RemoteQueryBody,
-  Attributes = RemoteQueryRequestAttributes,
+export interface RemoteQueryMessage<
+  Body = RemoteQuery,
+  Attributes = RemoteQueryMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}
 
 /**
@@ -54,7 +54,7 @@ export interface RemoteQueryRequest<
  * The header for a Remote Query reply.
  * Extends DocumentMessageHeader and includes a correlation identifier.
  */
-export type RemoteQueryReplyAttributes =
+export type QueryResultMessageAttributes =
   & DocumentMessageAttributes
   & CorrelationIdentifierAttributes
 
@@ -71,7 +71,7 @@ export type RemoteQueryReplyAttributes =
  * to proceed with its processing. The reply may include data sets, status information, or other relevant details
  * obtained from the query execution.
  */
-export interface RemoteQueryReply<
-  Body = DocumentBody,
-  Attributes = RemoteQueryReplyAttributes,
+export interface QueryResultMessage<
+  Body = DocumentEnvelope,
+  Attributes = QueryResultMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

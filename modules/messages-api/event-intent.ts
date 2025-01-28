@@ -6,7 +6,7 @@ import { MessageExpiryAttributes } from './message-attributes.ts'
  * or event buses. They are about notifying the receiver(s) of something that happened
  * in the sender's context.
  */
-export interface EventBody<Details = Record<string, unknown>> {
+export interface Event<Details = Record<string, unknown>> {
   /**
    * The source system or service that generated the event.
    */
@@ -49,6 +49,6 @@ export type EventMessageAttributes =
  * may be acceptable.
  */
 export interface EventMessage<
-  Body = EventBody,
+  Body = Event,
   Attributes = EventMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

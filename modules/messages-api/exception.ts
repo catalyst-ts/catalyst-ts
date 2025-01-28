@@ -20,7 +20,7 @@ export interface ExceptionDetails {
 /**
  * An oppinionated exception message body, applicable in request-response patterns.
  */
-export interface ExceptionMessageBody extends ExceptionDetails {
+export interface ExpandedExceptionDetails extends ExceptionDetails {
   /**
    * Optional stack trace information for debugging.
    * This is typically included in development environments but not in production.
@@ -59,6 +59,6 @@ export type ExceptionMessageAttributes =
  * take necessary actions to address them.
  */
 export interface ExceptionMessage<
-  Body = ExceptionMessageBody,
+  Body = ExceptionDetails,
   Attributes = ExceptionMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}

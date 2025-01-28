@@ -7,7 +7,7 @@ import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './mess
  * message is often a simple string, it can even be ommited. The mere presence of a notification is more
  * important than the contents of the message that is sent.
  */
-export interface NotificationBody {
+export interface Notification {
   readonly message: string
 }
 
@@ -16,7 +16,7 @@ export interface NotificationBody {
  * The header for a Notification message.
  * Extends MessageHeader and includes a return address and correlation identifier.
  */
-export type NotificationAttributes =
+export type NotificationMessageAttributes =
   & EventMessageAttributes
   & ReturnAddressAttributes
   & CorrelationIdentifierAttributes
@@ -36,15 +36,15 @@ export type NotificationAttributes =
  * Guaranteed delivery may be important, depending on the criticality of the notification and the actions
  * expected from the receivers.
  */
-export interface Notification<
-  Body = NotificationBody,
-  Attributes = NotificationAttributes,
+export interface NotificationMessage<
+  Body = Notification,
+  Attributes = NotificationMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}
 
 /**
  * Represents the body of an Acknowledgement message.
  */
-export interface AcknowledgementBody {
+export interface Acknowledgement {
   readonly received: true
 }
 
@@ -52,7 +52,7 @@ export interface AcknowledgementBody {
  * The header for an Acknowledgement message.
  * Extends EventMessageHeader and includes a correlation identifier.
  */
-export type AcknowledgementAttributes =
+export type AcknowledgementMessageAttributes =
   & EventMessageAttributes
   & CorrelationIdentifierAttributes
 
@@ -70,7 +70,7 @@ export type AcknowledgementAttributes =
  * rely on acknowledgements to proceed with further processing or to ensure that critical notifications
  * have been received.
  */
-export interface Acknowledgement<
-  Body = AcknowledgementBody,
-  Attributes = AcknowledgementAttributes,
+export interface AcknowledgementMessage<
+  Body = Acknowledgement,
+  Attributes = AcknowledgementMessageAttributes,
 > extends BasicMessage<Body, Attributes> {}
