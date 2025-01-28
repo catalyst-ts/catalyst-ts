@@ -1,5 +1,5 @@
-import { BasicMessage, BasicMessageAttributes } from './basic-message.ts'
-import { MessageExpiryAttributes, MessageSequenceAttributes } from './message-attributes.ts'
+import { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
+import { MessageExpiryAttributes, MessageSequenceAttributes } from './message_attributes.ts'
 
 /**
  * An opinionated document message body, this message body does not indicate the format

@@ -1,7 +1,7 @@
-import { DocumentEnvelope } from './document-intent.ts'
-import { DocumentSequence, DocumentSequenceMessage } from './document-sequence.ts'
-import { MessageAttributes } from './message-attributes.ts'
-import { MessageChannelSender, MessageSenderBatchOutput, MessageSenderOptions } from './message-channel-sender.ts'
+import { DocumentEnvelope } from './document_intent.ts'
+import { DocumentSequence, DocumentSequenceMessage } from './document_sequence.ts'
+import { MessageAttributes } from './message_attributes.ts'
+import { MessageChannelSender, MessageSenderBatchOutput, MessageSenderOptions } from './message_channel_sender.ts'
 
 /**
  * Mapping function from document to attributes.

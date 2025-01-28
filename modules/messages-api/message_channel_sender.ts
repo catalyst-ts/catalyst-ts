@@ -1,4 +1,4 @@
-import { BasicMessage } from './basic-message.ts'
+import { BasicMessage } from './basic_message.ts'
 import { ExceptionDetails } from './exception.ts'
 
 /**

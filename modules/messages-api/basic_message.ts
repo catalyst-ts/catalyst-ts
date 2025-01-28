@@ -3,7 +3,7 @@ import {
   LogicalIdAttributes,
   MessageAttributes,
   MessageIntegrityAttributes,
-} from './message-attributes.ts'
+} from './message_attributes.ts'
 
 /**
  * These are the attributes that are common to all messages.

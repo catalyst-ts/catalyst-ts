@@ -1,6 +1,6 @@
-import { DocumentSequenceMessage } from './document-sequence.ts'
-import { MessageSequenceAttributes } from './message-attributes.ts'
-import { MessageResult } from './message-result.ts'
+import { DocumentSequenceMessage } from './document_sequence.ts'
+import { MessageSequenceAttributes } from './message_attributes.ts'
+import { MessageResult } from './message_result.ts'
 
 /**
  * A technology agnostic controller to receive a sequence of documents on a channel.

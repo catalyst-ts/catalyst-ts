@@ -1,7 +1,7 @@
-import { CommandMessageAttributes } from './command-intent.ts'
-import { DocumentEnvelope, DocumentMessageAttributes } from './document-intent.ts'
-import { BasicMessage } from './basic-message.ts'
-import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes.ts'
+import { CommandMessageAttributes } from './command_intent.ts'
+import { DocumentEnvelope, DocumentMessageAttributes } from './document_intent.ts'
+import { BasicMessage } from './basic_message.ts'
+import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
 
 /**
  * An opinionated body of a Remote Query request, containing the query and its arguments.

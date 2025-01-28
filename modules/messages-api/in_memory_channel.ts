@@ -1,5 +1,5 @@
-import type { BasicMessage } from './basic-message.ts'
-import type { MessageChannelReceiver } from './message-channel-receiver.ts'
+import type { BasicMessage } from './basic_message.ts'
+import type { MessageChannelReceiver } from './message_channel_receiver.ts'
 import type {
   MessageChannelSender,
   MessageSenderBatchOutput,
@@ -7,7 +7,7 @@ import type {
   MessageSenderInput,
   MessageSenderOptions,
   MessageSenderSuccessOutput,
-} from './message-channel-sender.ts'
+} from './message_channel_sender.ts'
 
 /**
  * An in-memory channel for testing and development purposes.

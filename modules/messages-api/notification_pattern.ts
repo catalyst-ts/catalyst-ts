@@ -1,6 +1,6 @@
-import { EventMessageAttributes } from './event-intent.ts'
-import { BasicMessage } from './basic-message.ts'
-import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message-attributes.ts'
+import { EventMessageAttributes } from './event_intent.ts'
+import { BasicMessage } from './basic_message.ts'
+import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
 
 /**
  * An opinionated body of a Notification request, containing the notification. The body of a Notification

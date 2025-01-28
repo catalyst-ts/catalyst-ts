@@ -2,11 +2,11 @@ import { assertEquals, assertExists } from '@std/assert'
 import { afterEach, beforeEach, describe, it } from '@std/testing/bdd'
 import { assertSpyCall, assertSpyCalls, restore, Spy, spy } from '@std/testing/mock'
 
-import { InMemoryChannel, InMemoryChannelSender } from './in-memory-channel.ts'
-import { BasicMessage } from './basic-message.ts'
-import { MessageChannelReceiver } from './message-channel-receiver.ts'
-import { MessageSenderSuccessOutput } from './message-channel-sender.ts'
-import { ProcessingStatus } from './message-result.ts'
+import { InMemoryChannel, InMemoryChannelSender } from './in_memory_channel.ts'
+import { BasicMessage } from './basic_message.ts'
+import { MessageChannelReceiver } from './message_channel_receiver.ts'
+import { MessageSenderSuccessOutput } from './message_channel_sender.ts'
+import { ProcessingStatus } from './message_result.ts'
 
 interface TestMessageBody {
   text: string

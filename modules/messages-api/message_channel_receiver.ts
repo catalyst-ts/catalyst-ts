@@ -1,7 +1,7 @@
-import { BasicMessage } from './basic-message.ts'
-import { MessageResult } from './message-result.ts'
-import { DocumentSequenceReceiver } from './document-sequence-receiver.ts'
-import { DocumentSequenceMessage } from './document-sequence.ts'
+import { BasicMessage } from './basic_message.ts'
+import { MessageResult } from './message_result.ts'
+import { DocumentSequenceReceiver } from './document_sequence_receiver.ts'
+import { DocumentSequenceMessage } from './document_sequence.ts'
 
 /**
  * A technology agnostic controller to receive messages on a channel. The channel may be a
