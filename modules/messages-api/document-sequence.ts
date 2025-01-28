@@ -1,5 +1,5 @@
 import { BasicMessageAttributes } from './basic-message'
-import { DocumentEnvelope, DocumentMessage, DocumentMessageAttributes } from './document-intent'
+import { DocumentEnvelope, DocumentMessage } from './document-intent'
 import { MessageAttributes, MessageSequenceAttributes } from './message-attributes'
 import { MessageSenderInput } from './message-channel-sender'
 
