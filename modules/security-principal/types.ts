@@ -1,0 +1,174 @@
+/**
+ * Represents the type of identity in the system.
+ * Used to distinguish between different categories of principals.
+ */
+export enum IdentityType {
+  User = 'User',
+  System = 'System',
+  Anonymous = 'Anonymous',
+}
+
+/**
+ * Supported authentication methods for verifying identity.
+ * Each method implies different credential types and verification processes.
+ */
+export enum AuthenticationMethod {
+  Anonymous = 'Anonymous',
+  Basic = 'Basic',
+  IAM = 'IAM',
+  JWT = 'JWT',
+  OIDC = 'OIDC',
+  OTP = 'OTP',
+  SAML = 'SAML',
+}
+
+/**
+ * Extensible type for storing non-security-critical identity attributes.
+ * Implementers can extend this type to include custom identity details.
+ */
+export type IdentityDetails = Record<string, unknown>
+
+/**
+ * Represents an identity in the system, which could be a user, service, or anonymous entity.
+ * Contains the core identifying information separate from authentication and authorization concerns.
+ *
+ * @template Details - Custom identity attributes type
+ */
+export interface Identity<Details = IdentityDetails> {
+  /**
+   * Unique identifier for this identity within its type context.
+   * Should be immutable and suitable for logging/auditing.
+   *
+   * @example "987667612" - Employee ID for users
+   * @example "payment-service" - Service name for microservices
+   */
+  id: string
+
+  /**
+   * Categorizes this identity for coarse-grained access control.
+   * Affects how the system handles authentication and authorization.
+   */
+  type: IdentityType
+
+  /**
+   * Optional descriptive attributes about this identity.
+   * Should only contain non-sensitive information used for display/UI purposes.
+   * Not intended for access control decisions (use Principal.claims instead).
+   *
+   * Common attributes:
+   * - firstName
+   * - lastName
+   * - email
+   */
+  details?: Details
+}
+
+/**
+ * Extensible type for storing protocol-specific authentication data.
+ * Implementers can extend this type to include custom authentication details.
+ */
+export type AuthenticationDetails = Record<string, unknown>
+
+/**
+ * Represents the authentication context for a security principal.
+ * Contains information about how and when the identity was verified.
+ *
+ * @template Details - Custom authentication attributes type
+ */
+export interface Authentication<Details = AuthenticationDetails> {
+  /**
+   * The protocol or mechanism used to verify the identity.
+   * Determines how the system validates credentials and sessions.
+   */
+  method: AuthenticationMethod
+
+  /**
+   * When this authentication was established.
+   * Used for session tracking and audit logging.
+   */
+  issuedAt?: Date
+
+  /**
+   * When this authentication becomes invalid.
+   * Used for enforcing session/token lifetimes.
+   */
+  expiresAt?: Date
+
+  /**
+   * Protocol-specific authentication context.
+   * Should not contain sensitive credentials.
+   *
+   * Common patterns:
+   * - OIDC: { id_token, access_token, client_id }
+   * - IAM: { roleArn, sessionId }
+   * - SAML: { assertion, sessionIndex }
+   * - Basic: { username }
+   */
+  details?: Details
+}
+
+/**
+ * Extensible type for storing authorization-related attributes.
+ * Implementers can extend this type to include custom claims.
+ */
+export type PrincipalClaims = Record<string, unknown>
+
+/**
+ * Represents a complete security context, combining identity, authentication,
+ * and authorization information. Supports delegation through separate subject
+ * and actor identities.
+ *
+ * @template Claims - Custom authorization attributes type
+ * @template SubjectDetails - Custom subject identity attributes type
+ * @template ActorDetails - Custom actor identity attributes type
+ */
+export interface Principal<
+  Claims = PrincipalClaims,
+  SubjectDetails = IdentityDetails,
+  ActorDetails = IdentityDetails,
+> {
+  /**
+   * The identity on whose behalf actions are performed.
+   * Used as the primary identity for authorization decisions.
+   *
+   * In delegation scenarios:
+   * - Direct access: subject is the authenticated identity
+   * - Impersonation: subject is the impersonated identity
+   */
+  subject: Identity<SubjectDetails>
+
+  /**
+   * The identity that performed authentication.
+   * Optional to support non-delegated scenarios where actor = subject.
+   */
+  actor?: Identity<ActorDetails>
+
+  /**
+   * Authentication context for this security principal.
+   */
+  authentication: Authentication
+
+  /**
+   * Role assignments for role-based access control (RBAC).
+   * Optional to support attribute-based access control (ABAC) only scenarios.
+   *
+   * @example ["admin", "user", "reports-viewer"]
+   */
+  roles?: string[]
+
+  /**
+   * Authorization-relevant attributes for this principal.
+   * Used for attribute-based access control (ABAC) and feature flags.
+   *
+   * Design pattern:
+   * - Identity.details: Display/UI attributes (firstName, email)
+   * - Principal.claims: Authorization attributes (department, clearanceLevel)
+   *
+   * Common examples:
+   * - department: "Engineering"
+   * - location: "US-West"
+   * - clearanceLevel: "Secret"
+   * - featureFlags: { beta: true }
+   */
+  claims?: Claims
+}
