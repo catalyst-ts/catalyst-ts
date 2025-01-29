@@ -42,13 +42,13 @@ export interface Identity<Details = IdentityDetails> {
    * @example "987667612" - Employee ID for users
    * @example "payment-service" - Service name for microservices
    */
-  id: string
+  readonly id: string
 
   /**
    * Categorizes this identity for coarse-grained access control.
    * Affects how the system handles authentication and authorization.
    */
-  type: IdentityType
+  readonly type: IdentityType
 
   /**
    * Optional descriptive attributes about this identity.
@@ -60,7 +60,7 @@ export interface Identity<Details = IdentityDetails> {
    * - lastName
    * - email
    */
-  details?: Details
+  readonly details?: Details
 }
 
 /**
@@ -80,19 +80,19 @@ export interface Authentication<Details = AuthenticationDetails> {
    * The protocol or mechanism used to verify the identity.
    * Determines how the system validates credentials and sessions.
    */
-  method: AuthenticationMethod
+  readonly method: AuthenticationMethod
 
   /**
    * When this authentication was established.
    * Used for session tracking and audit logging.
    */
-  issuedAt?: Date
+  readonly issuedAt?: Date
 
   /**
    * When this authentication becomes invalid.
    * Used for enforcing session/token lifetimes.
    */
-  expiresAt?: Date
+  readonly expiresAt?: Date
 
   /**
    * Protocol-specific authentication context.
@@ -104,7 +104,7 @@ export interface Authentication<Details = AuthenticationDetails> {
    * - SAML: { assertion, sessionIndex }
    * - Basic: { username }
    */
-  details?: Details
+  readonly details?: Details
 }
 
 /**
@@ -135,18 +135,18 @@ export interface SecurityPrincipal<
    * - Direct access: subject is the authenticated identity
    * - Impersonation: subject is the impersonated identity
    */
-  subject: Identity<SubjectDetails>
+  readonly subject: Identity<SubjectDetails>
 
   /**
    * The identity that performed authentication.
    * Optional to support non-delegated scenarios where actor = subject.
    */
-  actor?: Identity<ActorDetails>
+  readonly actor?: Identity<ActorDetails>
 
   /**
    * Authentication context for this security principal.
    */
-  authentication: Authentication
+  readonly authentication: Authentication
 
   /**
    * Role assignments for role-based access control (RBAC).
@@ -154,7 +154,7 @@ export interface SecurityPrincipal<
    *
    * @example ["admin", "user", "reports-viewer"]
    */
-  roles?: string[]
+  readonly roles?: string[]
 
   /**
    * Authorization-relevant attributes for this principal.
@@ -170,5 +170,5 @@ export interface SecurityPrincipal<
    * - clearanceLevel: "Secret"
    * - featureFlags: { beta: true }
    */
-  claims?: Claims
+  readonly claims?: Claims
 }
