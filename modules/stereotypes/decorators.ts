@@ -1,14 +1,14 @@
 import {
-  ComponentDetails,
-  ComponentName,
+  type ComponentDetails,
+  type ComponentName,
   isValidComponentName,
   isValidComponentNamespace,
   isValidMappingPattern,
   isValidStereotypeKind,
-  MappingDetails,
-  MappingPattern,
+  type MappingDetails,
+  type MappingPattern,
   Stereotype,
-  StereotypeKind,
+  type StereotypeKind,
 } from './types.ts'
 
 const COMPONENT_DETAILS = Symbol(

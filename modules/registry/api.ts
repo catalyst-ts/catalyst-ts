@@ -1,4 +1,4 @@
-import { EventContext, Registry, RegistryProvider } from './types.ts'
+import type { EventContext, Registry, RegistryProvider } from './types.ts'
 import { DefaultRegistry } from './registry.ts'
 
 /**

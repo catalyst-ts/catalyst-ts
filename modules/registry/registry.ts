@@ -1,18 +1,18 @@
 import {
-  BuilderConstructor,
-  ComponentBuilder,
-  ComponentKey,
-  EventContext,
-  FactoryFn,
+  type BuilderConstructor,
+  type ComponentBuilder,
+  type ComponentKey,
+  type EventContext,
+  type FactoryFn,
   isValidComponentKey,
-  KeyParameters,
-  LateBindingFn,
-  LifecycleManager,
-  LocateOptions,
+  type KeyParameters,
+  type LateBindingFn,
+  type LifecycleManager,
+  type LocateOptions,
   OPTIONAL_TOKEN,
-  Provider,
-  RegistrationOptions,
-  Registry,
+  type Provider,
+  type RegistrationOptions,
+  type Registry,
   Scope,
 } from './types.ts'
 import {
@@ -21,7 +21,7 @@ import {
   _getLocateFieldMetadata,
   _getParametersFieldName,
   _getRegistryFieldName,
-  _LocateFieldMetadata,
+  type _LocateFieldMetadata,
 } from './decorators.ts'
 
 interface Registration<

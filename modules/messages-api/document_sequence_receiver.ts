@@ -1,6 +1,6 @@
-import { DocumentSequenceMessage } from './document_sequence.ts'
-import { MessageSequenceAttributes } from './message_attributes.ts'
-import { MessageChannelReceiver } from './message_channel_receiver.ts'
+import type { DocumentSequenceMessage } from './document_sequence.ts'
+import type { MessageSequenceAttributes } from './message_attributes.ts'
+import type { MessageChannelReceiver } from './message_channel_receiver.ts'
 import { MessageResult } from './message_result.ts'
 
 /**

@@ -1,7 +1,7 @@
-import { SecurityPrincipal } from '@catalyst/security-principal'
+import type { SecurityPrincipal } from '@catalyst/security-principal'
 
-import { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
-import { MessageExpiryAttributes, MessageSequenceAttributes } from './message_attributes.ts'
+import type { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
+import type { MessageExpiryAttributes, MessageSequenceAttributes } from './message_attributes.ts'
 
 /**
  * An opinionated document message body, this message body does not indicate the format

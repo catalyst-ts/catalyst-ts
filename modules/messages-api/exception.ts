@@ -1,8 +1,8 @@
-import { SecurityPrincipal } from '@catalyst/security-principal'
+import type { SecurityPrincipal } from '@catalyst/security-principal'
 
-import { DocumentMessageAttributes } from './document_intent.ts'
-import { BasicMessage } from './basic_message.ts'
-import { CorrelationIdentifierAttributes, MessageExceptionAttributes } from './message_attributes.ts'
+import type { DocumentMessageAttributes } from './document_intent.ts'
+import type { BasicMessage } from './basic_message.ts'
+import type { CorrelationIdentifierAttributes, MessageExceptionAttributes } from './message_attributes.ts'
 
 /**
  * A common structure for exceptions.

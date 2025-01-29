@@ -18,12 +18,12 @@ import {
 import {
   $optional,
   $required,
-  ComponentBuilder,
-  EventContext,
-  LateBindingFn,
-  LifecycleManager,
-  LifecycleManagerCtor,
-  Registry,
+  type ComponentBuilder,
+  type EventContext,
+  type LateBindingFn,
+  type LifecycleManager,
+  type LifecycleManagerCtor,
+  type Registry,
   Scope,
 } from './types.ts'
 import { DefaultRegistry } from './registry.ts'

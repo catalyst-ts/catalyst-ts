@@ -1,13 +1,13 @@
 import { assertEquals } from '@std/assert'
 import { beforeEach, describe, it } from '@std/testing/bdd'
-import { Spy, spy } from '@std/testing/mock'
+import { type Spy, spy } from '@std/testing/mock'
 
 import { DocumentSequence } from './document_sequence.ts'
 import { DocumentSequenceSender } from './document_sequence_sender.ts'
-import { MessageAttributes } from './message_attributes.ts'
-import { MessageChannelSender, MessageSenderSuccessOutput } from './message_channel_sender.ts'
-import { DocumentSequenceMessage } from './document_sequence.ts'
-import { DocumentEnvelope } from './document_intent.ts'
+import type { MessageAttributes } from './message_attributes.ts'
+import type { MessageChannelSender, MessageSenderSuccessOutput } from './message_channel_sender.ts'
+import type { DocumentSequenceMessage } from './document_sequence.ts'
+import type { DocumentEnvelope } from './document_intent.ts'
 
 interface TestDocument {
   id: string

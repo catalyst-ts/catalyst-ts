@@ -1,13 +1,13 @@
 import {
-  ComponentKey,
-  EventContext,
-  KeyParameters,
-  LateBindingFn,
-  LifecycleManagerCtor,
+  type ComponentKey,
+  type EventContext,
+  type KeyParameters,
+  type LateBindingFn,
+  type LifecycleManagerCtor,
   OPTIONAL_TOKEN,
-  Registry,
+  type Registry,
   REQUIRED_TOKEN,
-  Scope,
+  type Scope,
 } from './types.ts'
 import { RegistryAPI } from './api.ts'
 

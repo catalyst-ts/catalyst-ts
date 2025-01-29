@@ -1,7 +1,7 @@
 import { assertEquals, assertExists, assertStrictEquals } from '@std/assert'
 import { beforeEach, describe, it } from '@std/testing/bdd'
 
-import { EventInformation, Logger, LoggerFactory, LoggerFactoryProvider, LoggingAPI, Severity } from './api.ts'
+import { type EventInformation, type Logger, type LoggerFactory, type LoggerFactoryProvider, LoggingAPI, Severity } from './api.ts'
 
 // Mock Logger implementation
 class MockLogger implements Logger {

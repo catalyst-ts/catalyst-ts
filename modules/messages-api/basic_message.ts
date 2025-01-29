@@ -1,6 +1,6 @@
-import { SecurityPrincipal } from '@catalyst/security-principal'
+import type { SecurityPrincipal } from '@catalyst/security-principal'
 
-import {
+import type {
   FormatIndicatorAttributes,
   LogicalIdAttributes,
   MessageAttributes,

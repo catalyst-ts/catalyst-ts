@@ -1,8 +1,8 @@
-import { SecurityPrincipal } from '@catalyst/security-principal'
+import type { SecurityPrincipal } from '@catalyst/security-principal'
 
-import { EventMessageAttributes } from './event_intent.ts'
-import { BasicMessage } from './basic_message.ts'
-import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
+import type { EventMessageAttributes } from './event_intent.ts'
+import type { BasicMessage } from './basic_message.ts'
+import type { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
 
 /**
  * An opinionated body of a Notification request, containing the notification. The body of a Notification

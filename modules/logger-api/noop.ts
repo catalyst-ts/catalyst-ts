@@ -1,4 +1,4 @@
-import {
+import type {
   EventInformation,
   Logger,
   LoggerFactory,

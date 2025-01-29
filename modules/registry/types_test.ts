@@ -4,7 +4,7 @@ import { describe, it } from '@std/testing/bdd'
 import {
   $optional,
   $required,
-  EventContext,
+  type EventContext,
   isValidComponentKey,
   OPTIONAL_TOKEN,
   REQUIRED_TOKEN,

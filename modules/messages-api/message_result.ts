@@ -1,4 +1,4 @@
-import { ExceptionDetails } from './exception.ts'
+import type { ExceptionDetails } from './exception.ts'
 
 /**
  * Indicates the processing status of a message.

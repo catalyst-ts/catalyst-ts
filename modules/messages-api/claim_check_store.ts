@@ -1,5 +1,5 @@
-import { BasicMessage } from './basic_message.ts'
-import { MessageSenderInput } from './message_channel_sender.ts'
+import type { BasicMessage } from './basic_message.ts'
+import type { MessageSenderInput } from './message_channel_sender.ts'
 
 /**
  * Represents a reference to a stored message body.

@@ -1,7 +1,7 @@
-import { SecurityPrincipal } from '@catalyst/security-principal'
+import type { SecurityPrincipal } from '@catalyst/security-principal'
 
-import { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
-import { MessageExpiryAttributes } from './message_attributes.ts'
+import type { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
+import type { MessageExpiryAttributes } from './message_attributes.ts'
 
 /**
  * An opinionated event message body. Events are sent via publish-subscribe channels

@@ -3,7 +3,7 @@ import { beforeEach, describe, it } from '@std/testing/bdd'
 
 import { DefaultRegistryProvider, RegistryAPI } from './api.ts'
 import { DefaultRegistry } from './registry.ts'
-import { EventContext, Registry, RegistryProvider, Scope } from './types.ts'
+import { type EventContext, type Registry, type RegistryProvider, Scope } from './types.ts'
 
 describe('API', () => {
   describe('RegistryAPI', () => {
