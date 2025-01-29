@@ -1,3 +1,5 @@
+import { SecurityPrincipal } from '@catalyst/security-principal'
+
 import { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
 import { DocumentEnvelope } from './document_intent.ts'
 import { AddAttributesFunction } from './document_sequence_sender.ts'
@@ -19,7 +21,8 @@ export type DocumentSequenceMessageAttributes =
 export interface DocumentSequenceMessage<
   Body = DocumentEnvelope,
   Attributes = DocumentSequenceMessageAttributes,
-> extends BasicMessage<Body, Attributes> {}
+  Principal = SecurityPrincipal,
+> extends BasicMessage<Body, Attributes, Principal> {}
 
 /**
  * Function to read the id from a document.

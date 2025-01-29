@@ -1,3 +1,5 @@
+import { SecurityPrincipal } from '@catalyst/security-principal'
+
 import { CommandMessageAttributes } from './command_intent.ts'
 import { DocumentEnvelope, DocumentMessageAttributes } from './document_intent.ts'
 import { BasicMessage } from './basic_message.ts'
@@ -47,7 +49,8 @@ export type RemoteQueryMessageAttributes =
 export interface RemoteQueryMessage<
   Body = RemoteQuery,
   Attributes = RemoteQueryMessageAttributes,
-> extends BasicMessage<Body, Attributes> {}
+  Principal = SecurityPrincipal,
+> extends BasicMessage<Body, Attributes, Principal> {}
 
 /**
  * Attributes that may be included in a Remote Query Reply Header.
@@ -74,4 +77,5 @@ export type QueryResultMessageAttributes =
 export interface QueryResultMessage<
   Body = DocumentEnvelope,
   Attributes = QueryResultMessageAttributes,
-> extends BasicMessage<Body, Attributes> {}
+  Principal = SecurityPrincipal,
+> extends BasicMessage<Body, Attributes, Principal> {}

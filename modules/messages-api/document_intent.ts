@@ -1,3 +1,5 @@
+import { SecurityPrincipal } from '@catalyst/security-principal'
+
 import { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
 import { MessageExpiryAttributes, MessageSequenceAttributes } from './message_attributes.ts'
 
@@ -73,4 +75,5 @@ export type DocumentMessageAttributes =
 export interface DocumentMessage<
   Body = DocumentEnvelope,
   Attributes = DocumentMessageAttributes,
-> extends BasicMessage<Body, Attributes> {}
+  Principal = SecurityPrincipal,
+> extends BasicMessage<Body, Attributes, Principal> {}

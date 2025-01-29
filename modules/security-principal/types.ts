@@ -122,7 +122,7 @@ export type PrincipalClaims = Record<string, unknown>
  * @template SubjectDetails - Custom subject identity attributes type
  * @template ActorDetails - Custom actor identity attributes type
  */
-export interface Principal<
+export interface SecurityPrincipal<
   Claims = PrincipalClaims,
   SubjectDetails = IdentityDetails,
   ActorDetails = IdentityDetails,

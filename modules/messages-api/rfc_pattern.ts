@@ -1,3 +1,5 @@
+import { SecurityPrincipal } from '@catalyst/security-principal'
+
 import { CommandMessageAttributes } from './command_intent.ts'
 import { BasicMessage } from './basic_message.ts'
 import { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
@@ -48,7 +50,8 @@ export type RPCMessageAttributes =
 export interface RPCMessage<
   Body = RPC,
   Attributes = RPCMessageAttributes,
-> extends BasicMessage<Body, Attributes> {}
+  Principal = SecurityPrincipal,
+> extends BasicMessage<Body, Attributes, Principal> {}
 
 /**
  * An opinionated body of an RPC reply, containing the result of the procedure execution.
@@ -85,4 +88,5 @@ export type RPCResultMessageAttributes =
 export interface RPCResultMessage<
   Body = RPCResult,
   Attributes = RPCResultMessageAttributes,
-> extends BasicMessage<Body, Attributes> {}
+  Principal = SecurityPrincipal,
+> extends BasicMessage<Body, Attributes, Principal> {}

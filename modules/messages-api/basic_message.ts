@@ -1,3 +1,5 @@
+import { SecurityPrincipal } from '@catalyst/security-principal'
+
 import {
   FormatIndicatorAttributes,
   LogicalIdAttributes,
@@ -74,7 +76,7 @@ export type BasicMessageAttributes =
  * };
  * ```
  */
-export interface BasicMessage<Body = unknown, Attributes = BasicMessageAttributes> {
+export interface BasicMessage<Body = unknown, Attributes = BasicMessageAttributes, Principal = SecurityPrincipal> {
   /**
    * A unique identifier for the message.
    */
@@ -88,7 +90,7 @@ export interface BasicMessage<Body = unknown, Attributes = BasicMessageAttribute
   /**
    * The identifier of the sender of the message.
    */
-  readonly principal: string
+  readonly principal: Principal
 
   /**
    * The ISO 8601 date and time string when the message was sent.
