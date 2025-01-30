@@ -77,6 +77,21 @@ export type AuthenticationDetails = Record<string, unknown>
  */
 export interface Authentication<Details = AuthenticationDetails> {
   /**
+   * Unique credential identifier, representing the identity's authentication context.
+   *
+   * This is different from the Identity.id which represents the unique identifier for
+   * a person regardless of authentication method. In some cases the same person could
+   * have multiple login accounts (authorization), but they both refer to the same
+   * person (subject).
+   *
+   * Common values:
+   * - IAM: "arn:aws:iam::123456789012:role/Admin"
+   * - OIDC: "client-id-123456"
+   * - Basic: "johndoe"
+   */
+  readonly id?: string
+
+  /**
    * The protocol or mechanism used to verify the identity.
    * Determines how the system validates credentials and sessions.
    */
