@@ -36,8 +36,9 @@ export type IdentityDetails = Record<string, unknown>
  */
 export interface Identity<Details = IdentityDetails> {
   /**
-   * Unique identifier for this identity within its type context.
-   * Should be immutable and suitable for logging/auditing.
+   * Unique identifier for this identity within its type context. Should be immutable and suitable
+   * for logging/auditing. See Authentication.id for a description of the distinction between
+   * these two fields.
    *
    * @example "987667612" - Employee ID for users
    * @example "payment-service" - Service name for microservices
@@ -78,18 +79,22 @@ export type AuthenticationDetails = Record<string, unknown>
 export interface Authentication<Details = AuthenticationDetails> {
   /**
    * Unique credential identifier, representing the identity's authentication context.
+   * In some cases the same person could have multiple login accounts (authorization),
+   * but they both refer to the same person (subject). An example would be where a
+   * person has:
+   *  - Subject.id: employee id
+   *  - Authentication.id: login username
    *
-   * This is different from the Identity.id which represents the unique identifier for
-   * a person regardless of authentication method. In some cases the same person could
-   * have multiple login accounts (authorization), but they both refer to the same
-   * person (subject).
+   * So the distinction is that the Subject.id represents the unique identifier for
+   * a person within the organization and the Authentication.id represents the id
+   * associated with the specific authentication method.
    *
    * Common values:
    * - IAM: "arn:aws:iam::123456789012:role/Admin"
    * - OIDC: "client-id-123456"
    * - Basic: "johndoe"
    */
-  readonly id?: string
+  readonly id: string
 
   /**
    * The protocol or mechanism used to verify the identity.
