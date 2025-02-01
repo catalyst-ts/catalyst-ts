@@ -1,18 +1,31 @@
 /**
  * Defines the different stereotypes that a class can have.
- *
- * @enum {string}
- * @description
- * - Component: The most basic building block of the application.
- * - Service: Encapsulates business logic and operations.
- * - Repository: Used for data access and persistence operations.
- * - Controller: Handles incoming requests and returns responses.
  */
-export enum Stereotype {
-  Component = 'Component',
-  Service = 'Service',
-  Repository = 'Repository',
-  Controller = 'Controller',
+export type Stereotype = 'Component' | 'Service' | 'Repository' | 'Controller'
+
+/**
+ * Defines the different stereotypes that a class can have.
+ */
+export const Stereotype: Record<string, Stereotype> = {
+  /**
+   * The most basic building block of the application.
+   */
+  Component: 'Component',
+
+  /**
+   * Encapsulates business logic and operations.
+   */
+  Service: 'Service',
+
+  /**
+   * Used for data access and persistence operations.
+   */
+  Repository: 'Repository',
+
+  /**
+   * Handles incoming requests and returns responses.
+   */
+  Controller: 'Controller',
 }
 
 /**
