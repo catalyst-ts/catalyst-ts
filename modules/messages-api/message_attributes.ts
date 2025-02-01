@@ -113,19 +113,22 @@ export interface ReturnAddressAttributes {
 
 /**
  * Exception types classified as either a 'Fault' or an 'Error'.
- * A 'Fault' is caused by a system failure or technical issue in the receiver's system,
- * while an 'Error' is caused by incorrect message format, business rule violations, or invalid data.
  */
-export enum ExceptionType {
+export type ExceptionType = 'Fault' | 'Error'
+
+/**
+ * Exception types classified as either a 'Fault' or an 'Error'.
+ */
+export const ExceptionType: Record<string, ExceptionType> = {
   /**
    * Indicates a system failure or technical issue in the receiver's system.
    */
-  Fault = 'Fault',
+  Fault: 'Fault',
 
   /**
    * Indicates an error due to incorrect message format, business rule violation, or invalid data.
    */
-  Error = 'Error',
+  Error: 'Error',
 }
 
 /**

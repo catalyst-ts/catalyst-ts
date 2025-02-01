@@ -3,26 +3,31 @@ import type { ExceptionDetails } from './exception.ts'
 /**
  * Indicates the processing status of a message.
  */
-export enum ProcessingStatus {
+export type ProcessingStatus = 'Success' | 'Skipped' | 'Fault' | 'Error'
+
+/**
+ * Indicates the processing status of a message.
+ */
+export const ProcessingStatus: Record<string, ProcessingStatus> = {
   /**
    * Indicates the message was successfully processed.
    */
-  Success = 'Success',
+  Success: 'Success',
 
   /**
    * Indicates the message was skipped (usually because it has already been received).
    */
-  Skipped = 'Skipped',
+  Skipped: 'Skipped',
 
   /**
    * Indicates a system failure or technical issue in the receiver's system.
    */
-  Fault = 'Fault',
+  Fault: 'Fault',
 
   /**
    * Indicates an error due to incorrect message format, business rule violation, or invalid data.
    */
-  Error = 'Error',
+  Error: 'Error',
 }
 
 /**

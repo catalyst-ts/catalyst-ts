@@ -20,17 +20,27 @@ export function isValidComponentKey(key: string | symbol): boolean {
 
 /**
  * Defines the lifecycle scope of registered components.
- *
- * @enum {string}
- * @description
- * - Application: Single instance shared across all requests
- * - Event: Instance scoped to a specific event context
- * - Prototype: New instance created for each request
  */
-export enum Scope {
-  Application = 'Application',
-  Event = 'Event',
-  Prototype = 'Prototype',
+export type Scope = 'Application' | 'Event' | 'Prototype'
+
+/**
+ * Defines the lifecycle scope of registered components.
+ */
+export const Scope: Record<string, Scope> = {
+  /**
+   * Single instance shared across all requests
+   */
+  Application: 'Application',
+
+  /**
+   * Instance scoped to a specific event context
+   */
+  Event: 'Event',
+
+  /**
+   * New instance created for each request
+   */
+  Prototype: 'Prototype',
 }
 
 /**

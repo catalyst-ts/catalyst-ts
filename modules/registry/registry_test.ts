@@ -2,7 +2,14 @@ import { expect } from '@std/expect'
 import { beforeEach, describe, it } from '@std/testing/bdd'
 
 import { DefaultRegistry } from './registry.ts'
-import { $required, type ComponentBuilder, type EventContext, type LifecycleManager, type Registry, Scope } from './types.ts'
+import {
+  $required,
+  type ComponentBuilder,
+  type EventContext,
+  type LifecycleManager,
+  type Registry,
+  Scope,
+} from './types.ts'
 import { locate, parameters } from './decorators.ts'
 
 describe('DefaultRegistry', () => {

@@ -2,7 +2,13 @@
  * Represents the type of identity in the system.
  * Used to distinguish between different categories of principals.
  */
-export enum IdentityType {
+export type IdentityType = 'User' | 'System' | 'Anonymous'
+
+/**
+ * Represents the type of identity in the system.
+ * Used to distinguish between different categories of principals.
+ */
+export const IdentityType: Record<string, IdentityType> {
   User = 'User',
   System = 'System',
   Anonymous = 'Anonymous',
@@ -12,14 +18,20 @@ export enum IdentityType {
  * Supported authentication methods for verifying identity.
  * Each method implies different credential types and verification processes.
  */
-export enum AuthenticationMethod {
-  Anonymous = 'Anonymous',
-  Basic = 'Basic',
-  IAM = 'IAM',
-  JWT = 'JWT',
-  OIDC = 'OIDC',
-  OTP = 'OTP',
-  SAML = 'SAML',
+export type AuthenticationMethod = 'Anonymous' | 'Basic' | 'IAM' | 'JWT' | 'OIDC' | 'OTP' | 'SAML'
+
+/**
+ * Supported authentication methods for verifying identity.
+ * Each method implies different credential types and verification processes.
+ */
+export const AuthenticationMethod: Record<string, AuthenticationMethod> = {
+  Anonymous: 'Anonymous',
+  Basic: 'Basic',
+  IAM: 'IAM',
+  JWT: 'JWT',
+  OIDC: 'OIDC',
+  OTP: 'OTP',
+  SAML: 'SAML',
 }
 
 /**
