@@ -72,7 +72,7 @@ function parseContentType(value: string): ContentTypeComponents {
   let vendorVersion
   if (subtype.indexOf('+') > 0) {
     const parts = subtype.split('+')
-    schemaId = parts [0]
+    schemaId = parts[0]
     subtype = parts[1]
     if (schemaId.indexOf('vnd.') !== -1) {
       schemaId = schemaId.substring(4)
