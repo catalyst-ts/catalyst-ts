@@ -1,12 +1,54 @@
 /**
  * Represents the components of a content type.
  */
-interface ContentTypeComponents {
-  contentType: string
-  schemaLocation?: string
-  schemaId?: string
-  schemaVersion?: string
-  parameters: Record<string, string>
+export interface ContentTypeComponents {
+  /**
+   * The base content type.
+   *
+   * All of the parameters and specialized types are dropped, the following will all
+   * be normalized to `application/json`:
+   * - application/json; profile=https://example.com/user-schema; encoding=utf-8;
+   * - application/vnd.example.user+json
+   * - application/hal+json
+   */
+
+  readonly contentType: string
+
+  /**
+   * If a profile attribute is provided on the content type header it is
+   * used as the schema location.
+   */
+  readonly schemaLocation?: string
+
+  /**
+   * Returns the specialized schema vendor prefix id from the content type.
+   * Examples:
+   * - "application/vnd.example.user+json" -> "example.user"
+   * - "application/vnd.company.entity.v2+json" -> "company.entity"
+   * - "application/json" -> undefined
+   *
+   * @param value The content type string
+   * @returns The schema id or undefined if not a vendor-specific type
+   */
+  readonly schemaId?: string
+
+  /**
+   * Extracts the version from the content type, either from:
+   * 1. The version parameter: "application/json; version=2"
+   * 2. The vendor type: "application/vnd.example.user.v2+json"
+   *
+   * @param value The content type string
+   * @returns The version string or undefined if no version found
+   */
+  readonly schemaVersion?: string
+
+  /**
+   * Returns a map of all parameters in the content type.
+   *
+   * @param value The content type string
+   * @returns A map of all parameters in the content type
+   */
+  readonly parameters: Record<string, string>
 }
 
 /**
@@ -42,7 +84,7 @@ function unquote(value: string): string {
 /**
  * Parses a content type string into its components.
  */
-function parseContentType(value: string): ContentTypeComponents {
+export function parseContentType(value: string): ContentTypeComponents {
   value = validateContentType(value)
 
   // Split parameters from base type
@@ -112,71 +154,4 @@ export const ContentType = {
   Pdf: 'application/pdf',
   Png: 'image/png',
   Jpeg: 'image/jpeg',
-}
-
-/**
- * The base content type.
- *
- * All of the parameters and specialized types are dropped, the following will all
- * be normalized to `application/json`:
- * - application/json; profile=https://example.com/user-schema; encoding=utf-8;
- * - application/vnd.example.user+json
- * - application/hal+json
- */
-export function parseBaseContentType(value: string): string {
-  try {
-    const components = parseContentType(value)
-    return components.contentType
-  } catch {
-    return value
-  }
-}
-
-/**
- * If a profile attribute is provided on the content type header it is
- * used as the schema location.
- */
-export function parseSchemaLocation(value: string): string | undefined {
-  try {
-    const components = parseContentType(value)
-    return components.schemaLocation
-  } catch {
-    return undefined
-  }
-}
-
-/**
- * Returns the specialized schema vendor prefix id from the content type.
- * Examples:
- * - "application/vnd.example.user+json" -> "example.user"
- * - "application/vnd.company.entity.v2+json" -> "company.entity"
- * - "application/json" -> undefined
- *
- * @param value The content type string
- * @returns The schema id or undefined if not a vendor-specific type
- */
-export function parseSchemaId(value: string): string | undefined {
-  try {
-    const components = parseContentType(value)
-    return components.schemaId
-  } catch {
-    return undefined
-  }
-}
-
-/**
- * Extracts the version from the content type, either from:
- * 1. The version parameter: "application/json; version=2"
- * 2. The vendor type: "application/vnd.example.user.v2+json"
- *
- * @param value The content type string
- * @returns The version string or undefined if no version found
- */
-export function parseSchemaVersion(value: string): string | undefined {
-  try {
-    const components = parseContentType(value)
-    return components.schemaVersion
-  } catch {
-    return undefined
-  }
 }

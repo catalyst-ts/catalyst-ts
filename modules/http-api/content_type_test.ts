@@ -1,13 +1,7 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import {
-  ContentType,
-  parseBaseContentType,
-  parseSchemaId,
-  parseSchemaLocation,
-  parseSchemaVersion,
-} from './content_type.ts'
+import { ContentType, parseContentType } from './content_type.ts'
 
 describe('Content Type', () => {
   describe('ContentType constants', () => {
@@ -35,7 +29,7 @@ describe('Content Type', () => {
       ]
 
       simpleTypes.forEach((type) => {
-        expect(parseBaseContentType(type)).toBe(type)
+        expect(parseContentType(type).contentType).toBe(type)
       })
     })
 
@@ -60,7 +54,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseBaseContentType(input)).toBe(expected)
+        expect(parseContentType(input).contentType).toBe(expected)
       })
     })
 
@@ -77,7 +71,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseBaseContentType(input)).toBe(expected)
+        expect(parseContentType(input).contentType).toBe(expected)
       })
     })
   })
@@ -92,7 +86,7 @@ describe('Content Type', () => {
       ]
 
       types.forEach((type) => {
-        expect(parseSchemaLocation(type)).toBeUndefined()
+        expect(parseContentType(type).schemaLocation).toBeUndefined()
       })
     })
 
@@ -113,7 +107,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseSchemaLocation(input)).toBe(expected)
+        expect(parseContentType(input).schemaLocation).toBe(expected)
       })
     })
 
@@ -134,7 +128,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseSchemaLocation(input)).toBe(expected)
+        expect(parseContentType(input).schemaLocation).toBe(expected)
       })
     })
   })
@@ -149,7 +143,7 @@ describe('Content Type', () => {
       ]
 
       types.forEach((type) => {
-        expect(parseSchemaId(type)).toBeUndefined()
+        expect(parseContentType(type).schemaId).toBeUndefined()
       })
     })
 
@@ -170,7 +164,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseSchemaId(input)).toBe(expected)
+        expect(parseContentType(input).schemaId).toBe(expected)
       })
     })
 
@@ -191,7 +185,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseSchemaId(input)).toBe(expected)
+        expect(parseContentType(input).schemaId).toBe(expected)
       })
     })
   })
@@ -206,7 +200,7 @@ describe('Content Type', () => {
       ]
 
       types.forEach((type) => {
-        expect(parseSchemaVersion(type)).toBeUndefined()
+        expect(parseContentType(type).schemaVersion).toBeUndefined()
       })
     })
 
@@ -227,7 +221,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseSchemaVersion(input)).toBe(expected)
+        expect(parseContentType(input).schemaVersion).toBe(expected)
       })
     })
 
@@ -248,7 +242,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseSchemaVersion(input)).toBe(expected)
+        expect(parseContentType(input).schemaVersion).toBe(expected)
       })
     })
 
@@ -265,7 +259,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseSchemaVersion(input)).toBe(expected)
+        expect(parseContentType(input).schemaVersion).toBe(expected)
       })
     })
   })
@@ -277,10 +271,11 @@ describe('Content Type', () => {
       ]
 
       invalidInputs.forEach((input) => {
-        expect(parseBaseContentType(input)).toBe(input)
-        expect(parseSchemaId(input)).toBeUndefined()
-        expect(parseSchemaVersion(input)).toBeUndefined()
-        expect(parseSchemaLocation(input)).toBeUndefined()
+        const parsed = parseContentType(input)
+        expect(parsed.contentType).toBe(input)
+        expect(parsed.schemaId).toBeUndefined()
+        expect(parsed.schemaVersion).toBeUndefined()
+        expect(parsed.schemaLocation).toBeUndefined()
       })
     })
   })
@@ -300,10 +295,10 @@ describe('Content Type', () => {
 
       cases.forEach(({ input, version, profile }) => {
         if (version) {
-          expect(parseSchemaVersion(input)).toBe(version)
+          expect(parseContentType(input).schemaVersion).toBe(version)
         }
         if (profile) {
-          expect(parseSchemaLocation(input)).toBe(profile)
+          expect(parseContentType(input).schemaLocation).toBe(profile)
         }
       })
     })
@@ -311,9 +306,10 @@ describe('Content Type', () => {
     it('should handle multiple parameters', () => {
       const input = 'application/json; charset=utf-8; version="2.0"; profile="https://example.com/schema"'
 
-      expect(parseBaseContentType(input)).toBe('application/json')
-      expect(parseSchemaVersion(input)).toBe('2.0')
-      expect(parseSchemaLocation(input)).toBe('https://example.com/schema')
+      const parsed = parseContentType(input)
+      expect(parsed.contentType).toBe('application/json')
+      expect(parsed.schemaVersion).toBe('2.0')
+      expect(parsed.schemaLocation).toBe('https://example.com/schema')
     })
   })
 })

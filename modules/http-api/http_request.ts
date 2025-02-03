@@ -70,14 +70,7 @@ export class HttpApiRequest {
   readonly headers: Record<string, string | string[]>
 
   /**
-   * The trace context of the message.
-   */
-  get traceContext(): TraceContext | undefined {
-    return parseTraceContext(this.headers)
-  }
-
-  /**
-   * The base content type.
+   * The base content type derived from the raw Content-Type header.
    *
    * All of the parameters and specialized types are dropped, the following will all
    * be normalized to `application/json`:
@@ -85,52 +78,33 @@ export class HttpApiRequest {
    * - application/vnd.example.user+json
    * - application/hal+json
    */
-  get contentType(): string | undefined {
-    let value = this.getHeaderValue(HttpRequestHeaders.Content_Type)
-    if (value === undefined) {
-      return undefined
-    }
-    const idx = value.indexOf(';')
-    if (idx > -1) {
-      value = value.substring(0, idx)
-    }
-    return value
-  }
+  readonly contentType?: string
 
   /**
-   * If a profile attribute is provided on the content type header it is
-   * used as the schema location.
+   * The `profile` attribute of the raw Content-Type header if is provided.
    */
-  get schemaLocation(): string | undefined {
-    const value = this.getHeaderValue(HttpRequestHeaders.Content_Type)
-    if (value === undefined) {
-      return undefined
-    }
-    const parts = value.split(/\; */)
-    for (const part of parts) {
-      const [key, value] = part.split('=')
-      if (key === 'profile') {
-        return value
-      }
-    }
-    return undefined
-  }
+  readonly schemaLocation?: string
 
   /**
-   * Returns the specialized schema id:
-   * application/vnd.example.user+json; version=2
+   * Vendor schema id (without the `vnd` prefix) as it appears in the raw Content-Type
+   * header.
    *
-   * will return `vnd.example.user`
+   * Example:
+   * `application/vnd.example.user+json; version=2`
+   * The header value below will return `vnd.example.user`.
    */
-  get schemaId(): string {
-    return ''
-  }
+  readonly schemaId?: string
 
   /**
    * Will return the version if specified as a parameter to the content type header.
    */
-  get schemaVersion(): string {
-    return ''
+  readonly schemaVersion?: string
+
+  /**
+   * The trace context of the message.
+   */
+  get traceContext(): TraceContext | undefined {
+    return parseTraceContext(this.headers)
   }
 
   /**
