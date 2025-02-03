@@ -29,7 +29,7 @@ describe('Content Type', () => {
       ]
 
       simpleTypes.forEach((type) => {
-        expect(parseContentType(type).contentType).toBe(type)
+        expect(parseContentType(type).mediaType).toBe(type)
       })
     })
 
@@ -54,7 +54,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).contentType).toBe(expected)
+        expect(parseContentType(input).mediaType).toBe(expected)
       })
     })
 
@@ -71,7 +71,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).contentType).toBe(expected)
+        expect(parseContentType(input).mediaType).toBe(expected)
       })
     })
   })
@@ -133,7 +133,7 @@ describe('Content Type', () => {
     })
   })
 
-  describe('parseSchemaId', () => {
+  describe('parsevendorType', () => {
     it('should return undefined for non-vendor content types', () => {
       const types = [
         'application/json',
@@ -143,7 +143,7 @@ describe('Content Type', () => {
       ]
 
       types.forEach((type) => {
-        expect(parseContentType(type).schemaId).toBeUndefined()
+        expect(parseContentType(type).vendorType).toBeUndefined()
       })
     })
 
@@ -155,7 +155,7 @@ describe('Content Type', () => {
         },
         {
           input: 'application/vnd.company.entity.v2+json',
-          expected: 'company.entity',
+          expected: 'company.entity.v2',
         },
         {
           input: 'application/vnd.acme.resource+xml',
@@ -164,7 +164,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).schemaId).toBe(expected)
+        expect(parseContentType(input).vendorType).toBe(expected)
       })
     })
 
@@ -180,86 +180,12 @@ describe('Content Type', () => {
         },
         {
           input: 'application/vnd.company.entity.v2+json; version=2',
-          expected: 'company.entity',
+          expected: 'company.entity.v2',
         },
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).schemaId).toBe(expected)
-      })
-    })
-  })
-
-  describe('parseSchemaVersion', () => {
-    it('should return undefined when no version exists', () => {
-      const types = [
-        'application/json',
-        'application/vnd.example.user+json',
-        'application/json; charset=utf-8',
-        'text/plain',
-      ]
-
-      types.forEach((type) => {
-        expect(parseContentType(type).schemaVersion).toBeUndefined()
-      })
-    })
-
-    it('should extract version from parameter', () => {
-      const cases = [
-        {
-          input: 'application/json; version=2',
-          expected: '2',
-        },
-        {
-          input: 'application/vnd.example.user+json; version=1.0',
-          expected: '1.0',
-        },
-        {
-          input: 'application/json; charset=utf-8; version=2.1',
-          expected: '2.1',
-        },
-      ]
-
-      cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).schemaVersion).toBe(expected)
-      })
-    })
-
-    it('should extract version from vendor type', () => {
-      const cases = [
-        {
-          input: 'application/vnd.example.user.v2+json',
-          expected: '2',
-        },
-        {
-          input: 'application/vnd.company.entity.v1.0+json',
-          expected: '1.0',
-        },
-        {
-          input: 'application/vnd.acme.resource.v2.1+xml',
-          expected: '2.1',
-        },
-      ]
-
-      cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).schemaVersion).toBe(expected)
-      })
-    })
-
-    it('should prefer parameter version over vendor type version', () => {
-      const cases = [
-        {
-          input: 'application/vnd.example.user.v1+json; version=2',
-          expected: '2',
-        },
-        {
-          input: 'application/vnd.company.entity.v2.0+json; version=3.0',
-          expected: '3.0',
-        },
-      ]
-
-      cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).schemaVersion).toBe(expected)
+        expect(parseContentType(input).vendorType).toBe(expected)
       })
     })
   })
@@ -340,7 +266,7 @@ describe('Content Type', () => {
     it('should normalize type and parameter names to lowercase', () => {
       const input = 'APPLICATION/JSON; Profile=value; Charset=UTF-8'
       const result = parseContentType(input)
-      expect(result.contentType).toBe('application/json')
+      expect(result.mediaType).toBe('application/json')
       expect(result.parameters['profile']).toBe('value')
       expect(result.parameters['charset']).toBe('utf-8')
     })
@@ -359,10 +285,7 @@ describe('Content Type', () => {
         },
       ]
 
-      cases.forEach(({ input, version, profile }) => {
-        if (version) {
-          expect(parseContentType(input).schemaVersion).toBe(version)
-        }
+      cases.forEach(({ input, profile }) => {
         if (profile) {
           expect(parseContentType(input).schemaLocation).toBe(profile)
         }
@@ -373,8 +296,7 @@ describe('Content Type', () => {
       const input = 'application/json; charset=utf-8; version="2.0"; profile="https://example.com/schema"'
 
       const parsed = parseContentType(input)
-      expect(parsed.contentType).toBe('application/json')
-      expect(parsed.schemaVersion).toBe('2.0')
+      expect(parsed.mediaType).toBe('application/json')
       expect(parsed.schemaLocation).toBe('https://example.com/schema')
     })
   })

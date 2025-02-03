@@ -1,9 +1,11 @@
 /**
- * Represents the components of a content type.
+ * Represents the components of a content type header value.
+ * See RFC 7231 for details on the standard components.
+ * See RFC 6838 for vendor tree (vnd.) conventions.
  */
 export interface ContentTypeComponents {
   /**
-   * The base content type.
+   * The base media type without parameters.
    *
    * All of the parameters and specialized types are dropped, the following will all
    * be normalized to `application/json`:
@@ -11,42 +13,27 @@ export interface ContentTypeComponents {
    * - application/vnd.example.user+json
    * - application/hal+json
    */
-
-  readonly contentType: string
+  readonly mediaType: string
 
   /**
-   * If a profile attribute is provided on the content type header it is
-   * used as the schema location.
+   * The profile URI identifying the semantics of the resource.
+   * Sourced from the 'profile' parameter as defined in RFC 6906.
    */
   readonly schemaLocation?: string
 
   /**
-   * Returns the specialized schema vendor prefix id from the content type.
+   * The vendor-specific type identifier from the media type.
+   * Only present for types in the vendor tree (vnd.).
    * Examples:
    * - "application/vnd.example.user+json" -> "example.user"
    * - "application/vnd.company.entity.v2+json" -> "company.entity"
    * - "application/json" -> undefined
-   *
-   * @param value The content type string
-   * @returns The schema id or undefined if not a vendor-specific type
    */
-  readonly schemaId?: string
+  readonly vendorType?: string
 
   /**
-   * Extracts the version from the content type, either from:
-   * 1. The version parameter: "application/json; version=2"
-   * 2. The vendor type: "application/vnd.example.user.v2+json"
-   *
-   * @param value The content type string
-   * @returns The version string or undefined if no version found
-   */
-  readonly schemaVersion?: string
-
-  /**
-   * Returns a map of all parameters in the content type.
-   *
-   * @param value The content type string
-   * @returns A map of all parameters in the content type
+   * The media type parameters as defined in RFC 7231.
+   * Parameter names are case-insensitive.
    */
   readonly parameters: Record<string, string>
 }
@@ -152,42 +139,32 @@ export function parseContentType(value: string): ContentTypeComponents {
     }
   }
 
-  // Read schema location from the profile parameter
+  // Read profile URI from the profile parameter
   const schemaLocation = parameters['profile']
-
-  // Read the version parameter
-  const versionParam = parameters['version']
 
   // Split the type and subtype
   let [type, subtype] = contentType.split('/')
 
-  // Extract the vendor schema id
-  let schemaId
-  let vendorVersion
+  // Extract the vendor type identifier
+  let vendorType
   if (subtype.indexOf('+') > 0) {
     const parts = subtype.split('+')
-    schemaId = parts[0]
+    vendorType = parts[0]
     subtype = parts[1]
-    if (schemaId.indexOf('vnd.') !== -1) {
-      schemaId = schemaId.substring(4)
-      const match = schemaId.match(/v\d+(\.\d+)*/)
-      if (match !== null && match[0] !== undefined) {
-        vendorVersion = match[0].substring(1)
-        schemaId = schemaId.replace(`.${match[0]}`, '')
-      }
+    if (vendorType.indexOf('vnd.') !== -1) {
+      vendorType = vendorType.substring(4)
     } else {
-      schemaId = undefined
+      vendorType = undefined
     }
   }
 
-  // Join the subtype and type again
-  contentType = `${type}/${subtype}`
+  // Join the type and subtype
+  const mediaType = `${type}/${subtype}`
 
   return {
-    contentType,
+    mediaType,
     schemaLocation,
-    schemaId,
-    schemaVersion: versionParam ?? vendorVersion,
+    vendorType,
     parameters,
   }
 }
