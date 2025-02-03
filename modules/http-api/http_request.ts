@@ -1,22 +1,11 @@
 import type { SecurityPrincipal } from '@catalyst/security-principal'
 
 import { parseTraceContext, type TraceContext } from './trace_context.ts'
-import { normalizeRequestHeader } from './http_headers.ts'
+import { normalizeRequestHeader, normalizeRequestHeaders } from './http_headers.ts'
 import { HttpRequestHeaders } from './http_headers.ts'
-
-export type HttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE' | 'CONNECT' | 'OPTIONS' | 'TRACE' | 'PATCH'
-
-export const HttpMethod = {
-  Get: 'GET',
-  Head: 'HEAD',
-  Post: 'POST',
-  Put: 'PUT',
-  Delete: 'DELETE',
-  Connect: 'CONNECT',
-  Options: 'OPTIONS',
-  Trace: 'TRACE',
-  Patch: 'PATCH',
-}
+import { type HttpMethod, validateHttpMethod } from './http_method.ts'
+import { ContentType, parseContentType } from './content_type.ts'
+import { Accept, parseAccept } from './accept.ts'
 
 /**
  * Limiting the types to text and smaller binary data structures.
@@ -30,7 +19,7 @@ export interface RawHttpRequest<Body = HttpRequestBody> {
   /**
    * The HTTP method used for the request.
    */
-  readonly method: HttpMethod
+  readonly method: string
 
   /**
    * The full URL for the request.
@@ -70,55 +59,32 @@ export class HttpApiRequest {
   readonly headers: Record<string, string | string[]>
 
   /**
-   * The base content type derived from the raw Content-Type header.
-   *
-   * All of the parameters and specialized types are dropped, the following will all
-   * be normalized to `application/json`:
-   * - application/json; profile=https://example.com/user-schema; encoding=utf-8;
-   * - application/vnd.example.user+json
-   * - application/hal+json
-   */
-  readonly contentType?: string
-
-  /**
-   * The `profile` attribute of the raw Content-Type header if is provided.
-   */
-  readonly schemaLocation?: string
-
-  /**
-   * Vendor schema id (without the `vnd` prefix) as it appears in the raw Content-Type
-   * header.
-   *
-   * Example:
-   * `application/vnd.example.user+json; version=2`
-   * The header value below will return `vnd.example.user`.
-   */
-  readonly schemaId?: string
-
-  /**
-   * Will return the version if specified as a parameter to the content type header.
-   */
-  readonly schemaVersion?: string
-
-  /**
    * The trace context of the message.
    */
-  get traceContext(): TraceContext | undefined {
-    return parseTraceContext(this.headers)
-  }
+  readonly traceContext?: TraceContext
 
   /**
-   * The content type the client will accept.
+   * The content type of the message.
    */
-  get accept(): string | undefined {
-    return this.getHeaderValue(HttpRequestHeaders.Accept)
-  }
+  readonly contentType?: ContentType
 
   /**
-   * Parsed security principal
+   * Media types the client is requesting.
    */
-  get principal(): SecurityPrincipal {
-    return null as any
+  readonly accept?: Accept
+
+  constructor(readonly raw: RawHttpRequest) {
+    this.method = validateHttpMethod(raw.method)
+    this.url = new URL(raw.url)
+    this.headers = normalizeRequestHeaders(raw.headers)
+
+    this.traceContext = parseTraceContext(this.headers)
+
+    const contentType = this.getHeaderValue(HttpRequestHeaders.Content_Type)
+    this.contentType = contentType !== undefined ? parseContentType(contentType) : undefined
+
+    const accept = this.getHeaderValue(HttpRequestHeaders.Accept)
+    this.accept = accept !== undefined ? parseAccept(accept) : undefined
   }
 
   /**
@@ -152,27 +118,18 @@ export class HttpApiRequest {
     return values
   }
 
+  /**
+   * Parsed security principal
+   */
+  get principal(): SecurityPrincipal {
+    return null as any
+  }
+
   abstract get resource(): string
 
   abstract get pathParameters(): { [name: string]: string }
 
   abstract get queryParameters(): { [name: string]: string[] }
-
-  constructor(readonly raw: RawHttpRequest) {
-    // Ensure the incoming values are formatted as expected.
-    this.method = raw.method.toUpperCase() as HttpMethod
-
-    // Requires the full, and a valid URL otherwise this will fail.
-    this.url = new URL(raw.url)
-
-    // Ensure the header names are formatted as expected
-    this.headers = Object.assign(
-      {},
-      ...Object.entries(raw.headers).map(([header, value]) => ({
-        [normalizeRequestHeader(header)]: value,
-      })),
-    )
-  }
 
   // abstract get body(): TBody | string | Buffer | undefined
 

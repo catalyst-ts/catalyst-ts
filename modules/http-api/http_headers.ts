@@ -694,20 +694,6 @@ const _lookupRequestHeaders = Object.assign(
   }).map((header) => ({ [header.toUpperCase()]: header })),
 )
 
-/**
- * Ensures the header name is formatted according to it's canonical form.
- *
- * @param headerName
- * @returns
- */
-export function normalizeRequestHeader(headerName: string): string {
-  const canonical = _lookupRequestHeaders[headerName.toUpperCase()]
-  if (canonical !== undefined) {
-    return canonical
-  }
-  return headerName
-}
-
 const _lookupResponseHeaders = Object.assign(
   {},
   ...Object.values({
@@ -722,10 +708,56 @@ const _lookupResponseHeaders = Object.assign(
  * @param headerName
  * @returns
  */
+export function normalizeRequestHeader(headerName: string): string {
+  const canonical = _lookupRequestHeaders[headerName.toUpperCase()]
+  if (canonical !== undefined) {
+    return canonical
+  }
+  return headerName
+}
+
+/**
+ * Ensures the header names are formatted according to it's canonical form.
+ *
+ * @param headers
+ * @returns
+ */
+export function normalizeRequestHeaders(headers: Record<string, string | string[]>): Record<string, string | string[]> {
+  return Object.assign(
+    {},
+    ...Object.entries(headers).map(([header, value]) => ({
+      [normalizeRequestHeader(header)]: value,
+    })),
+  )
+}
+
+/**
+ * Ensures the header name is formatted according to it's canonical form.
+ *
+ * @param headerName
+ * @returns
+ */
 export function normalizeResponseHeader(headerName: string): string {
   const canonical = _lookupResponseHeaders[headerName.toUpperCase()]
   if (canonical !== undefined) {
     return canonical
   }
   return headerName
+}
+
+/**
+ * Ensures the header names are formatted according to it's canonical form.
+ *
+ * @param headers
+ * @returns
+ */
+export function normalizeResponseHeaders(
+  headers: Record<string, string | string[]>,
+): Record<string, string | string[]> {
+  return Object.assign(
+    {},
+    ...Object.entries(headers).map(([header, value]) => ({
+      [normalizeResponseHeader(header)]: value,
+    })),
+  )
 }

@@ -147,7 +147,7 @@ describe('Content Type', () => {
       })
     })
 
-    it('should extract schema id from vendor content types', () => {
+    it('should extract vendor type from vendor content types', () => {
       const cases = [
         {
           input: 'application/vnd.example.user+json',

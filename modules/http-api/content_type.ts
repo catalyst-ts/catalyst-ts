@@ -3,7 +3,7 @@
  * See RFC 7231 for details on the standard components.
  * See RFC 6838 for vendor tree (vnd.) conventions.
  */
-export interface ContentTypeComponents {
+export interface ContentType {
   /**
    * The base media type without parameters.
    *
@@ -123,7 +123,7 @@ function unquote(value: string): string {
 /**
  * Parses a content type string into its components.
  */
-export function parseContentType(value: string): ContentTypeComponents {
+export function parseContentType(value: string): ContentType {
   value = validateContentType(value)
 
   // Split parameters from base type
