@@ -265,18 +265,84 @@ describe('Content Type', () => {
   })
 
   describe('Input Validation', () => {
-    it('should handle invalid inputs', () => {
-      const invalidInputs = [
-        'application/+json',
+    it('should throw error for empty content types', () => {
+      const emptyInputs = ['', ' ', '\t', '\n']
+
+      emptyInputs.forEach((input) => {
+        expect(() => parseContentType(input)).toThrow('Content type cannot be empty')
+      })
+    })
+
+    it('should throw error for malformed media types', () => {
+      const malformedInputs = [
+        'application', // Missing subtype
+        '/json', // Missing type
+        'application/', // Empty subtype
+        '/', // Empty type and subtype
+        'application//json', // Multiple slashes in media type
       ]
 
-      invalidInputs.forEach((input) => {
-        const parsed = parseContentType(input)
-        expect(parsed.contentType).toBe(input)
-        expect(parsed.schemaId).toBeUndefined()
-        expect(parsed.schemaVersion).toBeUndefined()
-        expect(parsed.schemaLocation).toBeUndefined()
+      malformedInputs.forEach((input) => {
+        expect(() => parseContentType(input)).toThrow()
       })
+    })
+
+    it('should throw error for invalid characters in type/subtype', () => {
+      const invalidChars = [
+        'application/json?', // Question mark
+        'application/json#', // Hash
+        'application/<xml>', // Angle brackets
+        'text/plain:1.0', // Colon
+        'image/png[1]', // Square brackets
+        'application/json\\ext', // Backslash
+        'text/plain space', // Space in subtype
+        'text space/plain', // Space in type
+      ]
+
+      invalidChars.forEach((input) => {
+        expect(() => parseContentType(input)).toThrow()
+      })
+    })
+
+    it('should throw error for invalid parameter names', () => {
+      const invalidParams = [
+        'application/json; @param=value', // @ symbol
+        'application/json; param:name=value', // Colon
+        'application/json; param[1]=value', // Square brackets
+        'application/json; =value', // Empty parameter name
+        'application/json; param name=value', // Space in parameter name
+      ]
+
+      invalidParams.forEach((input) => {
+        expect(() => parseContentType(input)).toThrow(/Invalid parameter name|Parameter name cannot be empty/)
+      })
+    })
+
+    it('should handle valid but complex content types', () => {
+      const validComplex = [
+        'application/json; profile=https://example.com/schema?version=1&format=full',
+        'application/vnd.company.entity.v2+json; charset=utf-8; profile="http://api.example.com/schemas/user?v=2"',
+        'application/json; param=value; param2="value with = sign"',
+        'application/vnd.custom.v1.2+json; profile=http://example.com/path/to/schema?query=1&format=json',
+      ]
+
+      validComplex.forEach((input) => {
+        expect(() => parseContentType(input)).not.toThrow()
+      })
+    })
+
+    it('should lowercase parameter values', () => {
+      const input = 'application/json; Profile="Value With UPPER Case"'
+      const result = parseContentType(input)
+      expect(result.parameters['profile']).toBe('value with upper case')
+    })
+
+    it('should normalize type and parameter names to lowercase', () => {
+      const input = 'APPLICATION/JSON; Profile=value; Charset=UTF-8'
+      const result = parseContentType(input)
+      expect(result.contentType).toBe('application/json')
+      expect(result.parameters['profile']).toBe('value')
+      expect(result.parameters['charset']).toBe('utf-8')
     })
   })
 

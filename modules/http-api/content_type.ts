@@ -77,9 +77,24 @@ function validateContentType(value: string): string {
   }
 
   // Validate type and subtype are valid tokens
-  const tokenPattern = /^[!#$%&'*+.^_`|~0-9a-z-]+$/
-  if (!tokenPattern.test(type) || !tokenPattern.test(subtype)) {
-    throw new Error('Content type contains invalid characters')
+  const invalidPattern = /^.*[?#<>:\[\]\\ ].*$/
+
+  // Validate type
+  if (invalidPattern.test(type)) {
+    throw new Error('Content type contains invalid characters in type')
+  }
+
+  // For subtype, we need to handle the +suffix case
+  const subtypeParts = subtype.split('+')
+  if (subtypeParts.length > 2) {
+    throw new Error('Content type can only have one suffix')
+  }
+
+  // Validate each part of the subtype
+  for (const part of subtypeParts) {
+    if (invalidPattern.test(part)) {
+      throw new Error('Content type contains invalid characters in subtype')
+    }
   }
 
   return trimmed
