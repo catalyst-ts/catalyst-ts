@@ -59,16 +59,53 @@ function validateContentType(value: string): string {
   if (value.trim().length === 0) {
     throw new Error('Content type cannot be empty')
   }
-  return value.trim()
+
+  const trimmed = value.trim().toLowerCase()
+
+  // Split parameters first to isolate the media type
+  const [mediaType, ...params] = trimmed.split(';')
+
+  // Now check the media type portion only
+  const [type, subtype, ...extra] = mediaType.trim().split('/')
+
+  if (!type || !subtype) {
+    throw new Error('Content type must include both type and subtype')
+  }
+
+  if (extra.length > 0) {
+    throw new Error('Media type cannot contain multiple forward slashes')
+  }
+
+  // Validate type and subtype are valid tokens
+  const tokenPattern = /^[!#$%&'*+.^_`|~0-9a-z-]+$/
+  if (!tokenPattern.test(type) || !tokenPattern.test(subtype)) {
+    throw new Error('Content type contains invalid characters')
+  }
+
+  return trimmed
 }
 
 /**
  * Parses a content type parameter into key-value pair.
  * Handles quoted values and trims whitespace.
+ * @throws Error if parameter name is invalid
  */
 function parseParameter(param: string): [string, string] {
-  const [key, value] = param.split('=')
-  return [key.trim(), unquote(value)]
+  const [key, ...valueParts] = param.split('=')
+  const value = valueParts.join('=') // Handle = in values
+
+  if (!key) {
+    throw new Error('Parameter name cannot be empty')
+  }
+
+  const trimmedKey = key.trim().toLowerCase()
+  // Validate parameter name is a valid token
+  const tokenPattern = /^[!#$%&'*+.^_`|~0-9a-z-]+$/
+  if (!tokenPattern.test(trimmedKey)) {
+    throw new Error(`Invalid parameter name: ${trimmedKey}`)
+  }
+
+  return [trimmedKey, unquote(value)]
 }
 
 /**
