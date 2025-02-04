@@ -1,12 +1,10 @@
 import type { SecurityPrincipal } from '@catalyst/security-principal'
 
-import { parseTraceContext, type TraceContext } from './trace_context.ts'
-import { normalizeRequestHeader, parseRequestHeaders } from './http_headers.ts'
-import { HttpRequestHeaders } from './http_headers.ts'
 import { type HttpMethod, parseHttpMethod } from './http_method.ts'
-import { parseContentType } from './content_type.ts'
+import { normalizeRequestHeader, parseRequestHeaders, HttpRequestHeaders } from './http_headers.ts'
+import { parseTraceContext, type TraceContext } from './trace_context.ts'
+import { type ContentType, parseContentType } from './content_type.ts'
 import { type Accept, parseAccept } from './accept.ts'
-import type { ContentType } from './content_type.ts'
 
 /**
  * Limiting the types to text and smaller binary data structures.
