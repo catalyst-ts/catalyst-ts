@@ -5,9 +5,9 @@ import {
   HttpRequestHeaders,
   HttpResponseHeaders,
   normalizeRequestHeader,
-  normalizeRequestHeaders,
   normalizeResponseHeader,
   normalizeResponseHeaders,
+  parseRequestHeaders,
   XHttpRequestHeaders,
   XHttpResponseHeaders,
 } from './http_headers.ts'
@@ -145,7 +145,7 @@ describe('HTTP Headers', () => {
         'X-Custom-Header': 'value',
       }
 
-      expect(normalizeRequestHeaders(input)).toEqual(expected)
+      expect(parseRequestHeaders(input)).toEqual(expected)
     })
 
     it('should handle array values', () => {
@@ -159,7 +159,7 @@ describe('HTTP Headers', () => {
         'X-Forwarded-For': ['10.0.0.1', '10.0.0.2'],
       }
 
-      expect(normalizeRequestHeaders(input)).toEqual(expected)
+      expect(parseRequestHeaders(input)).toEqual(expected)
     })
   })
 

@@ -1,21 +1,22 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { ContentType, parseContentType } from './content_type.ts'
+import { parseContentType } from './content_type.ts'
+import { MediaType } from './media_type.ts'
 
 describe('Content Type', () => {
   describe('ContentType constants', () => {
     it('should define common MIME types', () => {
-      expect(ContentType.Json).toBe('application/json')
-      expect(ContentType.Xml).toBe('application/xml')
-      expect(ContentType.Text).toBe('text/plain')
-      expect(ContentType.Csv).toBe('text/csv')
-      expect(ContentType.FormUrlEncoded).toBe('application/x-www-form-urlencoded')
-      expect(ContentType.MultipartFormData).toBe('multipart/form-data')
-      expect(ContentType.Binary).toBe('application/octet-stream')
-      expect(ContentType.Pdf).toBe('application/pdf')
-      expect(ContentType.Png).toBe('image/png')
-      expect(ContentType.Jpeg).toBe('image/jpeg')
+      expect(MediaType.Json).toBe('application/json')
+      expect(MediaType.Xml).toBe('application/xml')
+      expect(MediaType.Text).toBe('text/plain')
+      expect(MediaType.Csv).toBe('text/csv')
+      expect(MediaType.FormUrlEncoded).toBe('application/x-www-form-urlencoded')
+      expect(MediaType.MultipartFormData).toBe('multipart/form-data')
+      expect(MediaType.Binary).toBe('application/octet-stream')
+      expect(MediaType.Pdf).toBe('application/pdf')
+      expect(MediaType.Png).toBe('image/png')
+      expect(MediaType.Jpeg).toBe('image/jpeg')
     })
   })
 
@@ -86,7 +87,7 @@ describe('Content Type', () => {
       ]
 
       types.forEach((type) => {
-        expect(parseContentType(type).schemaLocation).toBeUndefined()
+        expect(parseContentType(type).profile).toBeUndefined()
       })
     })
 
@@ -107,7 +108,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).schemaLocation).toBe(expected)
+        expect(parseContentType(input).profile).toBe(expected)
       })
     })
 
@@ -128,7 +129,7 @@ describe('Content Type', () => {
       ]
 
       cases.forEach(({ input, expected }) => {
-        expect(parseContentType(input).schemaLocation).toBe(expected)
+        expect(parseContentType(input).profile).toBe(expected)
       })
     })
   })
@@ -287,7 +288,7 @@ describe('Content Type', () => {
 
       cases.forEach(({ input, profile }) => {
         if (profile) {
-          expect(parseContentType(input).schemaLocation).toBe(profile)
+          expect(parseContentType(input).profile).toBe(profile)
         }
       })
     })
@@ -297,7 +298,7 @@ describe('Content Type', () => {
 
       const parsed = parseContentType(input)
       expect(parsed.mediaType).toBe('application/json')
-      expect(parsed.schemaLocation).toBe('https://example.com/schema')
+      expect(parsed.profile).toBe('https://example.com/schema')
     })
   })
 })

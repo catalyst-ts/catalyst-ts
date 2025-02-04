@@ -19,7 +19,7 @@ export interface ContentType {
    * The profile URI identifying the semantics of the resource.
    * Sourced from the 'profile' parameter as defined in RFC 6906.
    */
-  readonly schemaLocation?: string
+  readonly profile?: string
 
   /**
    * The vendor-specific type identifier from the media type.
@@ -140,7 +140,7 @@ export function parseContentType(value: string): ContentType {
   }
 
   // Read profile URI from the profile parameter
-  const schemaLocation = parameters['profile']
+  const profile = parameters['profile']
 
   // Split the type and subtype
   let [type, subtype] = contentType.split('/')
@@ -163,24 +163,8 @@ export function parseContentType(value: string): ContentType {
 
   return {
     mediaType,
-    schemaLocation,
+    profile,
     vendorType,
     parameters,
   }
-}
-
-/**
- * Common base content types used in APIs.
- */
-export const ContentType = {
-  Json: 'application/json',
-  Xml: 'application/xml',
-  Text: 'text/plain',
-  Csv: 'text/csv',
-  FormUrlEncoded: 'application/x-www-form-urlencoded',
-  MultipartFormData: 'multipart/form-data',
-  Binary: 'application/octet-stream',
-  Pdf: 'application/pdf',
-  Png: 'image/png',
-  Jpeg: 'image/jpeg',
 }

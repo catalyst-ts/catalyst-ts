@@ -1,11 +1,12 @@
 import type { SecurityPrincipal } from '@catalyst/security-principal'
 
 import { parseTraceContext, type TraceContext } from './trace_context.ts'
-import { normalizeRequestHeader, normalizeRequestHeaders } from './http_headers.ts'
+import { normalizeRequestHeader, parseRequestHeaders } from './http_headers.ts'
 import { HttpRequestHeaders } from './http_headers.ts'
-import { type HttpMethod, validateHttpMethod } from './http_method.ts'
-import { ContentType, parseContentType } from './content_type.ts'
+import { type HttpMethod, parseHttpMethod } from './http_method.ts'
+import { parseContentType } from './content_type.ts'
 import { Accept, parseAccept } from './accept.ts'
+import type { ContentType } from './content_type.ts'
 
 /**
  * Limiting the types to text and smaller binary data structures.
@@ -41,7 +42,7 @@ export interface RawHttpRequest<Body = HttpRequestBody> {
 /**
  * Parses the raw http request and provides helpful accessors to the request.
  */
-export class HttpApiRequest {
+export class HttpApiRequest<Body = HttpRequestBody> {
   /**
    * The HTTP method used for the request, normalized to all uppercase.
    */
@@ -74,9 +75,9 @@ export class HttpApiRequest {
   readonly accept?: Accept
 
   constructor(readonly raw: RawHttpRequest) {
-    this.method = validateHttpMethod(raw.method)
+    this.method = parseHttpMethod(raw.method)
     this.url = new URL(raw.url)
-    this.headers = normalizeRequestHeaders(raw.headers)
+    this.headers = parseRequestHeaders(raw.headers)
 
     this.traceContext = parseTraceContext(this.headers)
 

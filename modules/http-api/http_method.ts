@@ -14,7 +14,7 @@ export const HttpMethod = {
 
 const _validMethods = new Set<string>(Object.values(HttpMethod))
 
-export function validateHttpMethod(method: string): HttpMethod {
+export function parseHttpMethod(method: string): HttpMethod {
   if (typeof method !== 'string') {
     throw new Error('Not a valid http method.')
   }

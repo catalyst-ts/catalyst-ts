@@ -1,7 +1,7 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { HttpMethod, validateHttpMethod } from './http_method.ts'
+import { HttpMethod, parseHttpMethod } from './http_method.ts'
 
 describe('HTTP Method', () => {
   describe('HttpMethod constants', () => {
@@ -48,14 +48,14 @@ describe('HTTP Method', () => {
       ]
 
       validMethods.forEach((method) => {
-        expect(validateHttpMethod(method)).toBe(method.toUpperCase())
+        expect(parseHttpMethod(method)).toBe(method.toUpperCase())
       })
     })
 
     it('should normalize method case to uppercase', () => {
-      expect(validateHttpMethod('get')).toBe('GET')
-      expect(validateHttpMethod('Post')).toBe('POST')
-      expect(validateHttpMethod('delete')).toBe('DELETE')
+      expect(parseHttpMethod('get')).toBe('GET')
+      expect(parseHttpMethod('Post')).toBe('POST')
+      expect(parseHttpMethod('delete')).toBe('DELETE')
     })
 
     it('should throw for invalid HTTP methods', () => {
@@ -73,7 +73,7 @@ describe('HTTP Method', () => {
       ]
 
       invalidMethods.forEach((method) => {
-        expect(() => validateHttpMethod(method)).toThrow('Not a valid http method.')
+        expect(() => parseHttpMethod(method)).toThrow('Not a valid http method.')
       })
     })
 
@@ -91,18 +91,18 @@ describe('HTTP Method', () => {
 
       invalidInputs.forEach((input) => {
         // @ts-ignore: Testing invalid types
-        expect(() => validateHttpMethod(input)).toThrow('Not a valid http method.')
+        expect(() => parseHttpMethod(input)).toThrow('Not a valid http method.')
       })
     })
 
     it('should handle method names with different lengths', () => {
       // All these should be valid
-      expect(validateHttpMethod('GET')).toBe('GET') // 3 chars
-      expect(validateHttpMethod('POST')).toBe('POST') // 4 chars
-      expect(validateHttpMethod('PATCH')).toBe('PATCH') // 5 chars
-      expect(validateHttpMethod('DELETE')).toBe('DELETE') // 6 chars
-      expect(validateHttpMethod('CONNECT')).toBe('CONNECT') // 7 chars
-      expect(validateHttpMethod('OPTIONS')).toBe('OPTIONS') // 7 chars
+      expect(parseHttpMethod('GET')).toBe('GET') // 3 chars
+      expect(parseHttpMethod('POST')).toBe('POST') // 4 chars
+      expect(parseHttpMethod('PATCH')).toBe('PATCH') // 5 chars
+      expect(parseHttpMethod('DELETE')).toBe('DELETE') // 6 chars
+      expect(parseHttpMethod('CONNECT')).toBe('CONNECT') // 7 chars
+      expect(parseHttpMethod('OPTIONS')).toBe('OPTIONS') // 7 chars
     })
   })
 })

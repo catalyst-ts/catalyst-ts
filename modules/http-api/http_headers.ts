@@ -722,7 +722,7 @@ export function normalizeRequestHeader(headerName: string): string {
  * @param headers
  * @returns
  */
-export function normalizeRequestHeaders(headers: Record<string, string | string[]>): Record<string, string | string[]> {
+export function parseRequestHeaders(headers: Record<string, string | string[]>): Record<string, string | string[]> {
   return Object.assign(
     {},
     ...Object.entries(headers).map(([header, value]) => ({

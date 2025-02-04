@@ -184,16 +184,3 @@ export function parseAccept(value: string): Accept {
 
   return { mediaRanges }
 }
-
-/**
- * Common Accept header values used in APIs.
- */
-export const Accept = {
-  Json: 'application/json',
-  Xml: 'application/xml',
-  Text: 'text/plain',
-  Any: '*/*',
-  Html: 'text/html',
-  FormUrlEncoded: 'application/x-www-form-urlencoded',
-  MultipartFormData: 'multipart/form-data',
-}

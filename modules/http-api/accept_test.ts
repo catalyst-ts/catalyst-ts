@@ -1,16 +1,17 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { Accept, parseAccept } from './accept.ts'
+import { parseAccept } from './accept.ts'
+import { MediaType } from './media_type.ts'
 
 describe('Accept Header', () => {
   describe('Accept constants', () => {
     it('should define common Accept values', () => {
-      expect(Accept.Json).toBe('application/json')
-      expect(Accept.Xml).toBe('application/xml')
-      expect(Accept.Text).toBe('text/plain')
-      expect(Accept.Any).toBe('*/*')
-      expect(Accept.Html).toBe('text/html')
+      expect(MediaType.Json).toBe('application/json')
+      expect(MediaType.Xml).toBe('application/xml')
+      expect(MediaType.Text).toBe('text/plain')
+      expect(MediaType.Any).toBe('*/*')
+      expect(MediaType.Html).toBe('text/html')
     })
   })
 
