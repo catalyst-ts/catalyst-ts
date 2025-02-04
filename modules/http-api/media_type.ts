@@ -15,8 +15,8 @@ export const MediaType = {
   Jpeg: 'image/jpeg',
 }
 
-export const MediaTypeWildcard = {
-  AnyType: '*/*',
-  AnyText: 'text/*',
-  AnyImage: 'image/*',
+export const WildcardMediaType = {
+  Any: '*/*',
+  Text: 'text/*',
+  Image: 'image/*',
 }
