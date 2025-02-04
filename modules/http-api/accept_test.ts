@@ -17,7 +17,7 @@ describe('Accept Header', () => {
 
   describe('parseAccept', () => {
     it('should parse simple media types', () => {
-      const result = parseAccept('text/html, application/json')
+      const result = parseAccept(['text/html, application/json'])
       expect(result.mediaRanges).toHaveLength(2)
       expect(result.mediaRanges[0].mediaType).toBe('text/html')
       expect(result.mediaRanges[0].quality).toBe(1.0)
@@ -26,7 +26,7 @@ describe('Accept Header', () => {
     })
 
     it('should parse quality values', () => {
-      const result = parseAccept('text/html;q=0.7, application/json;q=0.8')
+      const result = parseAccept(['text/html;q=0.7, application/json;q=0.8'])
       expect(result.mediaRanges).toHaveLength(2)
       // Should be sorted by quality
       expect(result.mediaRanges[0].mediaType).toBe('application/json')
@@ -36,7 +36,7 @@ describe('Accept Header', () => {
     })
 
     it('should handle parameters', () => {
-      const result = parseAccept('text/html;level=1;q=0.7, application/json;version=2')
+      const result = parseAccept(['text/html;level=1;q=0.7, application/json;version=2'])
       expect(result.mediaRanges).toHaveLength(2)
 
       const html = result.mediaRanges[1] // Lower quality, so second
@@ -51,7 +51,7 @@ describe('Accept Header', () => {
     })
 
     it('should handle wildcards', () => {
-      const result = parseAccept('text/*, */*, application/json')
+      const result = parseAccept(['text/*, */*, application/json'])
       expect(result.mediaRanges).toHaveLength(3)
       expect(result.mediaRanges[0].mediaType).toBe('text/*')
       expect(result.mediaRanges[1].mediaType).toBe('*/*')
@@ -59,12 +59,12 @@ describe('Accept Header', () => {
     })
 
     it('should handle empty input', () => {
-      const result = parseAccept('')
+      const result = parseAccept([''])
       expect(result.mediaRanges).toHaveLength(0)
     })
 
     it('should handle quoted strings in parameters', () => {
-      const result = parseAccept('text/html;foo="bar, baz";q=0.9')
+      const result = parseAccept(['text/html;foo="bar, baz";q=0.9'])
       expect(result.mediaRanges).toHaveLength(1)
       expect(result.mediaRanges[0].parameters['foo']).toBe('bar, baz')
       expect(result.mediaRanges[0].quality).toBe(0.9)
@@ -78,12 +78,12 @@ describe('Accept Header', () => {
       ]
 
       invalidQualities.forEach((value) => {
-        expect(() => parseAccept(value)).toThrow('Quality value must be between 0 and 1')
+        expect(() => parseAccept([value])).toThrow('Quality value must be between 0 and 1')
       })
     })
 
     it('should round quality values to 3 decimal places', () => {
-      const result = parseAccept('text/html;q=0.12345')
+      const result = parseAccept(['text/html;q=0.12345'])
       expect(result.mediaRanges[0].quality).toBe(0.123)
     })
 
@@ -100,13 +100,13 @@ describe('Accept Header', () => {
       ]
 
       invalidRanges.forEach((value) => {
-        expect(() => parseAccept(value)).toThrow()
+        expect(() => parseAccept([value])).toThrow()
       })
     })
 
     it('should handle complex Accept headers', () => {
       const value = 'text/html, application/xhtml+xml, application/xml;q=0.9, */*;q=0.8'
-      const result = parseAccept(value)
+      const result = parseAccept([value])
 
       expect(result.mediaRanges).toHaveLength(4)
 

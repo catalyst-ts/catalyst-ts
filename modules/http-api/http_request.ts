@@ -82,7 +82,7 @@ export class HttpApiRequest<Body = HttpRequestBody> {
     const contentType = this.getHeaderValue(HttpRequestHeaders.Content_Type)
     this.contentType = contentType !== undefined ? parseContentType(contentType) : undefined
 
-    const accept = this.getHeaderValue(HttpRequestHeaders.Accept)
+    const accept = this.getHeaderValues(HttpRequestHeaders.Accept)
     this.accept = accept !== undefined ? parseAccept(accept) : undefined
   }
 

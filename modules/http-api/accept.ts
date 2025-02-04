@@ -170,11 +170,22 @@ function parseMediaRange(value: string): MediaRange {
  * - "application/json, text/plain;q=0.5"
  * - "image/*"
  */
-export function parseAccept(value: string): Accept {
-  if (!value) {
+export function parseAccept(values: string[]): Accept {
+  if (!values || values.length === 0) {
     return { mediaRanges: [] }
   }
+  if (values.length === 1) {
+    return parseSingle(values[0])
+  }
+  return parseMultiple(values)
+}
 
+function parseMultiple(value: string[]): Accept {
+  // TODO multiple accept headers
+  throw new Error('not implemented')
+}
+
+function parseSingle(value: string): Accept {
   // Split on commas, but not within quoted strings
   const parts = value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
 
