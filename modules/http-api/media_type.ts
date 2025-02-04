@@ -2,7 +2,6 @@
  * Common base media types used in APIs.
  */
 export const MediaType = {
-  Any: '*/*',
   Json: 'application/json',
   Xml: 'application/xml',
   Text: 'text/plain',
@@ -14,4 +13,10 @@ export const MediaType = {
   Pdf: 'application/pdf',
   Png: 'image/png',
   Jpeg: 'image/jpeg',
+}
+
+export const MediaTypeWildcard = {
+  AnyType: '*/*',
+  AnyText: 'text/*',
+  AnyImage: 'image/*',
 }

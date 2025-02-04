@@ -2,7 +2,7 @@ import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
 import { parseAccept } from './accept.ts'
-import { MediaType } from './media_type.ts'
+import { MediaType, MediaTypeWildcard } from './media_type.ts'
 
 describe('Accept Header', () => {
   describe('Accept constants', () => {
@@ -10,8 +10,8 @@ describe('Accept Header', () => {
       expect(MediaType.Json).toBe('application/json')
       expect(MediaType.Xml).toBe('application/xml')
       expect(MediaType.Text).toBe('text/plain')
-      expect(MediaType.Any).toBe('*/*')
       expect(MediaType.Html).toBe('text/html')
+      expect(MediaTypeWildcard.AnyType).toBe('*/*')
     })
   })
 
