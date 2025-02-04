@@ -112,7 +112,7 @@ describe('Stereotype Decorators', () => {
       invalidStereotypes.forEach((kind) => {
         try {
           @Component({ stereotype: kind })
-          class TestComponent {}
+          class _TestComponent {}
           throw new Error('wrong error')
         } catch (error) {
           expect(error).toBeInstanceOf(Error)
@@ -269,7 +269,7 @@ describe('Stereotype Decorators', () => {
           name: '1invalid-name', // starts with number
           namespace: 'com.example.app',
         })
-        class InvalidNameComponent {}
+        class _InvalidNameComponent {}
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
@@ -285,7 +285,7 @@ describe('Stereotype Decorators', () => {
           name: 'valid-name',
           namespace: 'invalid..namespace', // consecutive dots
         })
-        class InvalidNamespaceComponent {}
+        class _InvalidNamespaceComponent {}
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
@@ -298,7 +298,7 @@ describe('Stereotype Decorators', () => {
     it('should throw error for invalid name when using string parameter', () => {
       try {
         @Component('1invalid-name')
-        class InvalidStringNameComponent {}
+        class _InvalidStringNameComponent {}
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
@@ -314,7 +314,7 @@ describe('Stereotype Decorators', () => {
           name: Symbol('TestComponent'),
           namespace: 'com.example.app',
         })
-        class InvalidSymbolComponent {}
+        class _InvalidSymbolComponent {}
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
@@ -384,7 +384,7 @@ describe('Stereotype Decorators', () => {
 
     it('should throw error when used on non-class', () => {
       try {
-        class Demo {
+        class _Demo {
           @Component()
           notAClass() {}
         }
@@ -553,7 +553,7 @@ describe('Stereotype Decorators', () => {
     it('should throw error for invalid patterns', () => {
       try {
         @Controller()
-        class TestController {
+        class _TestController {
           @mapping('/users') // Invalid: starts with slash
           listUsers() {}
         }
@@ -568,7 +568,7 @@ describe('Stereotype Decorators', () => {
 
     it('should throw error when used on non-methods', () => {
       try {
-        class InvalidTest {
+        class _InvalidTest {
           // @ts-ignore Testing runtime behavior
           @mapping('test')
           testProperty = 'test'
@@ -672,7 +672,7 @@ describe('Stereotype Decorators', () => {
 
     it('should register components', () => {
       @Component('test')
-      class TestComponent {}
+      class _TestComponent {}
 
       const components = queryComponents()
       expect(components.length).toBe(1)
@@ -682,13 +682,13 @@ describe('Stereotype Decorators', () => {
 
     it('should query components by stereotype', () => {
       @Controller('users')
-      class UsersController {}
+      class _UsersController {}
 
       @Service('user-service')
-      class UserService {}
+      class _UserService {}
 
       @Repository('user-repo')
-      class UserRepository {}
+      class _UserRepository {}
 
       const controllers = queryComponents({
         stereotype: Stereotype.Controller,
@@ -710,13 +710,13 @@ describe('Stereotype Decorators', () => {
         name: 'users',
         namespace: 'com.example.app',
       })
-      class UsersComponent {}
+      class _UsersComponent {}
 
       @Component({
         name: 'products',
         namespace: 'com.example.shop',
       })
-      class ProductsComponent {}
+      class _ProductsComponent {}
 
       const appComponents = queryComponents({ namespace: 'com.example.app' })
       expect(appComponents.length).toBe(1)
@@ -730,13 +730,13 @@ describe('Stereotype Decorators', () => {
 
     it('should query components by name', () => {
       @Component('user-service')
-      class UserService {}
+      class _UserService {}
 
       @Component('user-repository')
-      class UserRepository {}
+      class _UserRepository {}
 
       @Component('product-service')
-      class ProductService {}
+      class _ProductService {}
 
       const userComponents = queryComponents({ name: 'user-repository' })
       expect(userComponents.length).toBe(1)
@@ -747,19 +747,19 @@ describe('Stereotype Decorators', () => {
 
     it('should combine multiple query criteria', () => {
       @Controller('user-controller')
-      class DefaultUserController {}
+      class _DefaultUserController {}
 
       @Controller({
         name: 'user-controller',
         namespace: 'factory',
       })
-      class FactoryUserController {}
+      class _FactoryUserController {}
 
       @Controller({
         name: 'product-controller',
         namespace: 'factory',
       })
-      class ProductController {}
+      class _ProductController {}
 
       const factoryControllers = queryComponents({
         stereotype: Stereotype.Controller,

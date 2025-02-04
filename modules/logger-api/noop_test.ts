@@ -2,7 +2,7 @@ import { assertEquals, assertExists } from '@std/assert'
 import { afterEach, beforeEach, describe, it } from '@std/testing/bdd'
 import { assertSpyCall, assertSpyCalls, restore, spy } from '@std/testing/mock'
 
-import { type EventInformation, type Logger, type LoggerFactoryOptions, type LoggerOptions, Severity } from './api.ts'
+import { type EventInformation, type LoggerFactoryOptions, type LoggerOptions, Severity } from './api.ts'
 import { NoopLogger, NoopLoggerFactory, NoopLoggerFactoryProvider } from './noop.ts'
 import { _diag } from './internal.ts'
 
@@ -136,7 +136,7 @@ describe('NoopLogger', () => {
       { method: 'fatal', severity: Severity.FATAL },
     ] as const
 
-    testCases.forEach(({ method, severity }) => {
+    testCases.forEach(({ method }) => {
       it(`should handle ${method} method with correct diagnostics`, () => {
         const diagTraceSpy = spy(_diag, 'trace') as ReturnType<
           typeof spy<DiagType>

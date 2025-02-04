@@ -49,7 +49,7 @@ function validateMediaRange(value: string): string {
   const trimmed = value.trim().toLowerCase()
 
   // Split parameters first to isolate the media type
-  const [mediaType, ...params] = trimmed.split(';')
+  const [mediaType, ..._] = trimmed.split(';')
 
   // Now check the media type portion only
   const [type, subtype, ...extra] = mediaType.trim().split('/')
