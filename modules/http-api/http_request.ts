@@ -5,7 +5,7 @@ import { normalizeRequestHeader, parseRequestHeaders } from './http_headers.ts'
 import { HttpRequestHeaders } from './http_headers.ts'
 import { type HttpMethod, parseHttpMethod } from './http_method.ts'
 import { parseContentType } from './content_type.ts'
-import { Accept, parseAccept } from './accept.ts'
+import { type Accept, parseAccept } from './accept.ts'
 import type { ContentType } from './content_type.ts'
 
 /**
