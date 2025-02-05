@@ -37,13 +37,7 @@ export interface RawHttpRequest<Body = HttpRequestBody> {
   readonly body?: Body
 }
 
-/**
- * Parses the raw http request and provides helpful accessors to the request.
- */
-export abstract class ApiHttpRequest<
-  Body = HttpRequestBody,
-  Principal extends SecurityPrincipal = SecurityPrincipal,
-> {
+export interface ParsedHttpRequest<Principal extends SecurityPrincipal = SecurityPrincipal> {
   /**
    * The HTTP method used for the request, normalized to all uppercase.
    */
@@ -61,9 +55,14 @@ export abstract class ApiHttpRequest<
   readonly headers: Record<string, string[]>
 
   /**
+   * A map of query parameter names to values.
+   */
+  readonly queryParameters: Record<string, string[]>
+
+  /**
    * Parsed security principal
    */
-  abstract get principal(): Principal
+  readonly principal?: Principal
 
   /**
    * The trace context of the message.
@@ -79,6 +78,23 @@ export abstract class ApiHttpRequest<
    * Media types the client is requesting.
    */
   readonly accept?: Accept
+}
+
+/**
+ * Parses the raw http request and provides helpful accessors to the request.
+ */
+export abstract class ApiHttpRequest<
+  Body = HttpRequestBody,
+  Principal extends SecurityPrincipal = SecurityPrincipal,
+> implements ParsedHttpRequest<Principal> {
+  readonly method: HttpMethod
+  readonly url: URL
+  readonly headers: Record<string, string[]>
+  readonly queryParameters: Record<string, string[]>
+  abstract get principal(): Principal
+  readonly traceContext?: TraceContext
+  readonly contentType?: ContentType
+  readonly accept?: Accept
 
   constructor(readonly raw: RawHttpRequest) {
     this.method = parseHttpMethod(raw.method)
@@ -92,6 +108,12 @@ export abstract class ApiHttpRequest<
 
     const accept = this.getHeaders(HttpRequestHeaders.Accept)
     this.accept = accept.length > 0 ? parseAccept(accept) : undefined
+
+    this.queryParameters = {}
+    this.url.searchParams.forEach((value, name) => {
+      this.queryParameters[name] ??= []
+      this.queryParameters[name].push(decodeURIComponent(value))
+    })
   }
 
   /**
@@ -113,15 +135,7 @@ export abstract class ApiHttpRequest<
    * @param name - The header name.
    */
   getHeaders(name: string): string[] {
-    // Normalize header name so that the lookup is case-insensitive.
-    const header = this.headers[normalizeRequestHeader(name)]
-    if (typeof header === 'string') {
-      return [header]
-    }
-    if (Array.isArray(header)) {
-      return header
-    }
-    return []
+    return this.headers[normalizeRequestHeader(name)] ?? []
   }
 
   /**
@@ -144,14 +158,12 @@ export abstract class ApiHttpRequest<
    * @param name - The query parameter name.
    */
   getQueryParameters(name: string): string[] {
-    return this.url.searchParams.getAll(name).map((value) => decodeURIComponent(value))
+    return this.queryParameters[name] ?? []
   }
 
   // abstract get resource(): string
 
   // abstract get pathParameters(): { [name: string]: string }
-
-  // abstract get queryParameters(): { [name: string]: string[] }
 
   // abstract get body(): TBody | string | Buffer | undefined
 
