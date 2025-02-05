@@ -128,13 +128,14 @@ export abstract class ApiHttpRequest<
     // URL and derived properties
     this.url = new URL(params.raw.url)
 
-    this.path = normalizePath(this.url.pathname)
-    const match = params.matchRoute?.(this.path)
+    const match = params.matchRoute?.(this.url.pathname)
     if (match !== undefined) {
       this.route = match.route
+      this.path = match.path
       this.pathParameters = match.parameters
     } else {
       this.route = undefined
+      this.path = this.url.pathname
       this.pathParameters = {}
     }
 

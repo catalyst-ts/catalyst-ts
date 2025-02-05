@@ -24,10 +24,18 @@ export interface RouteMatchResult {
  * Normalizes a URL path by:
  * 1. Removing trailing slashes
  * 2. Ensuring a leading slash
+ * 3. Rejecting paths with consecutive slashes
  */
 export function normalizePath(path: string): string {
   // Ensure leading slash and remove trailing slash
-  return '/' + path.replace(/^\/+|\/+$/g, '')
+  path = '/' + path.replace(/^\/+|\/+$/g, '')
+
+  // Check for consecutive slashes
+  if (path.includes('//')) {
+    throw new Error('Invalid path: consecutive slashes')
+  }
+
+  return path
 }
 
 /**
@@ -111,18 +119,21 @@ export class RegexRouteMatcher implements RouteMatcher {
    * ```
    */
   public match(path: string): RouteMatchResult | undefined {
-    // Normalize the input path
-    path = normalizePath(path)
+    let normalizedPath
+    try {
+      normalizedPath = normalizePath(path)
+    } catch (_) {
+      return undefined
+    }
 
     for (const { route, regex } of this.routes) {
-      const result = regex.exec(path)
+      const result = regex.exec(normalizedPath)
       if (result) {
         // The named capturing groups are available via the 'groups' property
         const params = result.groups || {}
-        return { route, path, parameters: params }
+        return { route, path: normalizedPath, parameters: params }
       }
     }
-    // Return undefined if no pattern matches the given path
     return undefined
   }
 }
@@ -236,35 +247,33 @@ export class TrieRouteMatcher implements RouteMatcher {
    * ```
    */
   public match(path: string): RouteMatchResult | undefined {
-    // Normalize the input path
-    path = normalizePath(path)
+    let normalizedPath
+    try {
+      normalizedPath = normalizePath(path)
+    } catch (_) {
+      return undefined
+    }
 
     // Split the incoming path into segments
-    const segments = path.split('/').filter((segment) => segment.length > 0)
+    const segments = normalizedPath.split('/').filter((segment) => segment.length > 0)
     let node = this.root
     const params: { [key: string]: string } = {}
 
     for (const segment of segments) {
-      // Skip empty segments (from consecutive slashes)
-      if (segment.length === 0) continue
-
       if (node.children.has(segment)) {
-        // Prefer literal match if available
         node = node.children.get(segment)!
       } else if (node.wildcard) {
-        // Otherwise, use the wildcard child and record the parameter value
         node = node.wildcard
         if (node.paramName) {
           params[node.paramName] = segment
         }
       } else {
-        // No matching branch in the trie
         return undefined
       }
     }
-    // If the node reached is terminal (has a resource), return it along with parameters
+
     if (node.route) {
-      return { route: node.route, path, parameters: params }
+      return { route: node.route, path: normalizedPath, parameters: params }
     }
     return undefined
   }
