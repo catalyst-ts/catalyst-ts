@@ -1,7 +1,7 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { HttpMethod, parseHttpMethod } from './http_method.ts'
+import { HttpMethod, parseHttpMethod } from './http_methods.ts'
 
 describe('HTTP Method', () => {
   describe('HttpMethod constants', () => {

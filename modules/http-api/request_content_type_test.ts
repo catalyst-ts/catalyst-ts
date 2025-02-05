@@ -1,8 +1,8 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { parseContentType } from './content_type.ts'
-import { MediaType } from './media_type.ts'
+import { parseContentType } from './request_content_type.ts'
+import { MediaType } from './http_media_types.ts'
 
 describe('Content Type', () => {
   describe('ContentType constants', () => {

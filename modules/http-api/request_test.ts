@@ -1,7 +1,7 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { ApiHttpRequest, type RawHttpRequest } from './api_http_request.ts'
+import { ApiHttpRequest, type RawHttpRequest } from './request.ts'
 import type { IdentityDetails, PrincipalClaims } from '@catalyst/security-principal'
 
 // Mock implementation of SecurityPrincipal for testing
