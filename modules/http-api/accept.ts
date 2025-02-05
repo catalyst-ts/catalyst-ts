@@ -8,7 +8,6 @@ export interface MediaRange {
    * Examples:
    * - "text/html"
    * - "application/json"
-   * - "*\/*"
    */
   readonly mediaType: string
 
@@ -46,12 +45,13 @@ function validateMediaRange(value: string): string {
     throw new Error('Media range cannot be empty')
   }
 
+  // Normalize by trimming and lowercasing.
   const trimmed = value.trim().toLowerCase()
 
-  // Split parameters first to isolate the media type
+  // Split on ';' to separate the media type from parameters.
   const [mediaType, ..._] = trimmed.split(';')
 
-  // Now check the media type portion only
+  // Split the media type on '/'
   const [type, subtype, ...extra] = mediaType.trim().split('/')
 
   if (!type || !subtype) {
@@ -62,21 +62,19 @@ function validateMediaRange(value: string): string {
     throw new Error('Media range cannot contain multiple forward slashes')
   }
 
-  // Validate type and subtype are valid tokens or "*"
+  // Disallow certain characters in type and subtype (except "*" is allowed)
   const invalidPattern = /^.*[?#<>:\[\]\\ ].*$/
 
-  // Validate type
   if (type !== '*' && invalidPattern.test(type)) {
     throw new Error('Media range contains invalid characters in type')
   }
 
-  // For subtype, we need to handle the +suffix case
+  // For subtype, handle the optional +suffix case.
   const subtypeParts = subtype.split('+')
   if (subtypeParts.length > 2) {
     throw new Error('Media range can only have one suffix')
   }
 
-  // Validate each part of the subtype
   for (const part of subtypeParts) {
     if (part !== '*' && invalidPattern.test(part)) {
       throw new Error('Media range contains invalid characters in subtype')
@@ -87,20 +85,24 @@ function validateMediaRange(value: string): string {
 }
 
 /**
- * Parses a parameter into key-value pair.
+ * Parses a parameter into a key-value pair.
  * Handles quoted values and trims whitespace.
- * @throws Error if parameter name is invalid
+ * @throws Error if the parameter is invalid or missing "=".
  */
 function parseParameter(param: string): [string, string] {
+  // Ensure the parameter string contains an "=" sign.
+  if (param.indexOf('=') === -1) {
+    throw new Error('Parameter must be a key=value pair')
+  }
   const [key, ...valueParts] = param.split('=')
-  const value = valueParts.join('=') // Handle = in values
+  const value = valueParts.join('=') // In case "=" appears in the value
 
   if (!key) {
     throw new Error('Parameter name cannot be empty')
   }
 
   const trimmedKey = key.trim().toLowerCase()
-  // Validate parameter name is a valid token
+  // Validate parameter name against token rules.
   const tokenPattern = /^[!#$%&'*+.^_`|~0-9a-z-]+$/
   if (!tokenPattern.test(trimmedKey)) {
     throw new Error(`Invalid parameter name: ${trimmedKey}`)
@@ -110,7 +112,7 @@ function parseParameter(param: string): [string, string] {
 }
 
 /**
- * Removes quotes from a string value if present.
+ * Removes surrounding quotes from a string value, if present.
  */
 function unquote(value: string): string {
   if (value.startsWith('"') && value.endsWith('"')) {
@@ -128,7 +130,7 @@ function parseQuality(value: string): number {
   if (isNaN(q) || q < 0 || q > 1) {
     throw new Error('Quality value must be between 0 and 1')
   }
-  // RFC specifies max 3 decimal digits
+  // RFC specifies a maximum of 3 decimal digits.
   return Math.round(q * 1000) / 1000
 }
 
@@ -136,21 +138,30 @@ function parseQuality(value: string): number {
  * Parses a single media range string into its components.
  */
 function parseMediaRange(value: string): MediaRange {
+  // Validate and normalize the media range.
   value = validateMediaRange(value)
 
-  // Split parameters from media type
+  // Split out the media type and any parameters.
   const [mediaType, ...paramParts] = value.split(';')
 
-  // Parse parameters
   const parameters: Record<string, string> = {}
-  let quality = 1.0 // Default q-value is 1
+  let quality = 1.0 // Default q-value
 
   for (const part of paramParts) {
-    const [key, value] = parseParameter(part)
+    // Skip empty parts (in case of trailing semicolons or extra spaces).
+    if (part.trim() === '') continue
+
+    const [key, paramValue] = parseParameter(part)
     if (key === 'q') {
-      quality = parseQuality(value)
+      if (quality !== 1.0) {
+        throw new Error('Duplicate q parameter in media range')
+      }
+      quality = parseQuality(paramValue)
     } else {
-      parameters[key] = value
+      if (parameters[key] !== undefined) {
+        throw new Error(`Duplicate parameter '${key}' in media range`)
+      }
+      parameters[key] = paramValue
     }
   }
 
@@ -166,7 +177,7 @@ function parseMediaRange(value: string): MediaRange {
  * See RFC 7231 Section 5.3.2
  *
  * Examples:
- * - "text/html, application/xhtml+xml, application/xml;q=0.9, *\/*;q=0.8"
+ * - "text/html, application/xhtml+xml, application/xml;q=0.9, application/json;q=0.8"
  * - "application/json, text/plain;q=0.5"
  * - "image/*"
  */
@@ -180,18 +191,26 @@ export function parseAccept(values: string[]): Accept {
   return parseMultiple(values)
 }
 
-function parseMultiple(value: string[]): Accept {
-  // TODO multiple accept headers
-  throw new Error('not implemented')
+/**
+ * Parses multiple Accept header lines by joining them into a single string.
+ * This is compliant with RFC 7230 Section 3.2.2.
+ */
+function parseMultiple(values: string[]): Accept {
+  // Combine multiple header lines into one comma‐separated string.
+  const combined = values.join(',')
+  return parseSingle(combined)
 }
 
+/**
+ * Parses a single Accept header string.
+ */
 function parseSingle(value: string): Accept {
-  // Split on commas, but not within quoted strings
+  // Split on commas but ignore commas that appear within quoted strings.
   const parts = value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
 
   const mediaRanges = parts
     .map((part) => parseMediaRange(part))
-    .sort((a, b) => b.quality - a.quality) // Sort by quality value descending
+    .sort((a, b) => b.quality - a.quality) // Sort by descending quality
 
   return { mediaRanges }
 }
