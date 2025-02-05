@@ -14,9 +14,6 @@ interface TestDetails extends IdentityDetails {
 }
 
 class TestRequest extends ApiHttpRequest {
-  get principal() {
-    return undefined as any // Not needed for query parameter tests
-  }
 }
 
 // Helper function to create a test request

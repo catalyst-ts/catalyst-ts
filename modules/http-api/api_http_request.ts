@@ -91,7 +91,7 @@ export abstract class ApiHttpRequest<
   readonly url: URL
   readonly headers: Record<string, string[]>
   readonly queryParameters: Record<string, string[]>
-  abstract get principal(): Principal
+  readonly principal?: Principal
   readonly traceContext?: TraceContext
   readonly contentType?: ContentType
   readonly accept?: Accept
@@ -101,6 +101,14 @@ export abstract class ApiHttpRequest<
     this.url = new URL(raw.url)
     this.headers = parseRequestHeaders(raw.headers)
 
+    this.queryParameters = {}
+    this.url.searchParams.forEach((value, name) => {
+      this.queryParameters[name] ??= []
+      this.queryParameters[name].push(decodeURIComponent(value))
+    })
+
+    // TODO: parse principal
+
     this.traceContext = parseTraceContext(this.headers)
 
     const contentType = this.getHeader(HttpRequestHeaders.Content_Type)
@@ -108,12 +116,6 @@ export abstract class ApiHttpRequest<
 
     const accept = this.getHeaders(HttpRequestHeaders.Accept)
     this.accept = accept.length > 0 ? parseAccept(accept) : undefined
-
-    this.queryParameters = {}
-    this.url.searchParams.forEach((value, name) => {
-      this.queryParameters[name] ??= []
-      this.queryParameters[name].push(decodeURIComponent(value))
-    })
   }
 
   /**
