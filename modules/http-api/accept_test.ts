@@ -59,8 +59,7 @@ describe('Accept Header', () => {
     })
 
     it('should handle empty input', () => {
-      const result = parseAccept([''])
-      expect(result.mediaRanges).toHaveLength(0)
+      expect(() => (parseAccept(['']))).toThrow()
     })
 
     it('should handle quoted strings in parameters', () => {

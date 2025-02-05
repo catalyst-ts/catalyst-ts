@@ -40,7 +40,10 @@ export interface RawHttpRequest<Body = HttpRequestBody> {
 /**
  * Parses the raw http request and provides helpful accessors to the request.
  */
-export class HttpApiRequest<Body = HttpRequestBody> {
+export abstract class ApiHttpRequest<
+  Body = HttpRequestBody,
+  Principal extends SecurityPrincipal = SecurityPrincipal,
+> {
   /**
    * The HTTP method used for the request, normalized to all uppercase.
    */
@@ -56,6 +59,11 @@ export class HttpApiRequest<Body = HttpRequestBody> {
    * canonical form.
    */
   readonly headers: Record<string, string | string[]>
+
+  /**
+   * Parsed security principal
+   */
+  abstract get principal(): Principal
 
   /**
    * The trace context of the message.
@@ -117,18 +125,11 @@ export class HttpApiRequest<Body = HttpRequestBody> {
     return values
   }
 
-  /**
-   * Parsed security principal
-   */
-  get principal(): SecurityPrincipal {
-    return null as any
-  }
+  // abstract get resource(): string
 
-  abstract get resource(): string
+  // abstract get pathParameters(): { [name: string]: string }
 
-  abstract get pathParameters(): { [name: string]: string }
-
-  abstract get queryParameters(): { [name: string]: string[] }
+  // abstract get queryParameters(): { [name: string]: string[] }
 
   // abstract get body(): TBody | string | Buffer | undefined
 
