@@ -25,41 +25,39 @@ describe('Accept Header', () => {
       expect(result.mediaRanges[1].quality).toBe(1.0)
     })
 
-    it('should parse quality values', () => {
+    it('should parse quality values and sort by descending quality', () => {
       const result = parseAccept(['text/html;q=0.7, application/json;q=0.8'])
       expect(result.mediaRanges).toHaveLength(2)
-      // Should be sorted by quality
+      // Should be sorted by quality (highest first)
       expect(result.mediaRanges[0].mediaType).toBe('application/json')
       expect(result.mediaRanges[0].quality).toBe(0.8)
       expect(result.mediaRanges[1].mediaType).toBe('text/html')
       expect(result.mediaRanges[1].quality).toBe(0.7)
     })
 
-    it('should handle parameters', () => {
+    it('should handle parameters along with quality values', () => {
       const result = parseAccept(['text/html;level=1;q=0.7, application/json;version=2'])
       expect(result.mediaRanges).toHaveLength(2)
 
-      const html = result.mediaRanges[1] // Lower quality, so second
-      expect(html.mediaType).toBe('text/html')
-      expect(html.quality).toBe(0.7)
-      expect(html.parameters['level']).toBe('1')
-
-      const json = result.mediaRanges[0] // Higher quality (default 1.0), so first
+      // "application/json" has the default q=1.0, so should come first.
+      const json = result.mediaRanges[0]
       expect(json.mediaType).toBe('application/json')
       expect(json.quality).toBe(1.0)
       expect(json.parameters['version']).toBe('2')
+
+      const html = result.mediaRanges[1]
+      expect(html.mediaType).toBe('text/html')
+      expect(html.quality).toBe(0.7)
+      expect(html.parameters['level']).toBe('1')
     })
 
     it('should handle wildcards', () => {
       const result = parseAccept(['text/*, */*, application/json'])
       expect(result.mediaRanges).toHaveLength(3)
+      // With all q=1.0, the order should be preserved.
       expect(result.mediaRanges[0].mediaType).toBe('text/*')
       expect(result.mediaRanges[1].mediaType).toBe('*/*')
       expect(result.mediaRanges[2].mediaType).toBe('application/json')
-    })
-
-    it('should handle empty input', () => {
-      expect(() => (parseAccept(['']))).toThrow()
     })
 
     it('should handle quoted strings in parameters', () => {
@@ -75,7 +73,6 @@ describe('Accept Header', () => {
         'text/html;q=-0.1',
         'text/html;q=invalid',
       ]
-
       invalidQualities.forEach((value) => {
         expect(() => parseAccept([value])).toThrow('Quality value must be between 0 and 1')
       })
@@ -97,7 +94,6 @@ describe('Accept Header', () => {
         'text/html#invalid', // Invalid characters
         'text/html invalid', // Spaces
       ]
-
       invalidRanges.forEach((value) => {
         expect(() => parseAccept([value])).toThrow()
       })
@@ -106,10 +102,9 @@ describe('Accept Header', () => {
     it('should handle complex Accept headers', () => {
       const value = 'text/html, application/xhtml+xml, application/xml;q=0.9, */*;q=0.8'
       const result = parseAccept([value])
-
       expect(result.mediaRanges).toHaveLength(4)
 
-      // Should be sorted by quality
+      // Sorted by quality (1.0, 1.0, 0.9, 0.8)
       expect(result.mediaRanges[0].mediaType).toBe('text/html')
       expect(result.mediaRanges[0].quality).toBe(1.0)
 
@@ -121,6 +116,56 @@ describe('Accept Header', () => {
 
       expect(result.mediaRanges[3].mediaType).toBe('*/*')
       expect(result.mediaRanges[3].quality).toBe(0.8)
+    })
+
+    it('should throw for duplicate quality parameters', () => {
+      expect(() => parseAccept(['text/html;q=0.8;q=0.9'])).toThrow('Duplicate q parameter in media range')
+    })
+
+    it('should throw for duplicate non-quality parameters', () => {
+      expect(() => parseAccept(['text/html;foo=bar;foo=baz'])).toThrow("Duplicate parameter 'foo' in media range")
+    })
+
+    it('should throw if a parameter does not contain an "=" sign', () => {
+      expect(() => parseAccept(['text/html;foo'])).toThrow('Parameter must be a key=value pair')
+    })
+
+    it('should throw for invalid parameter names', () => {
+      expect(() => parseAccept(['text/html;foo(=bar'])).toThrow('Invalid parameter name: foo(')
+    })
+
+    it('should trim whitespace around media types and parameters', () => {
+      const result = parseAccept(['  text/html  ;  foo = bar  ; q = 0.9  '])
+      expect(result.mediaRanges).toHaveLength(1)
+      expect(result.mediaRanges[0].mediaType).toBe('text/html')
+      expect(result.mediaRanges[0].parameters['foo']).toBe('bar')
+      expect(result.mediaRanges[0].quality).toBe(0.9)
+    })
+
+    it('should support parameter values containing "=" characters', () => {
+      const result = parseAccept(['text/html;foo=bar=baz'])
+      expect(result.mediaRanges).toHaveLength(1)
+      expect(result.mediaRanges[0].parameters['foo']).toBe('bar=baz')
+    })
+
+    it('should combine multiple header lines correctly', () => {
+      // Two separate header lines should be joined into a single comma-separated string.
+      const result = parseAccept(['text/html;q=0.8', 'application/json'])
+      expect(result.mediaRanges).toHaveLength(2)
+      // "application/json" has default quality 1.0 and should come first.
+      expect(result.mediaRanges[0].mediaType).toBe('application/json')
+      expect(result.mediaRanges[0].quality).toBe(1.0)
+      expect(result.mediaRanges[1].mediaType).toBe('text/html')
+      expect(result.mediaRanges[1].quality).toBe(0.8)
+    })
+
+    it('should return an empty Accept object for an empty header array', () => {
+      const result = parseAccept([])
+      expect(result.mediaRanges).toHaveLength(0)
+    })
+
+    it('should throw for empty header values', () => {
+      expect(() => parseAccept([''])).toThrow('Media range cannot be empty')
     })
   })
 })
