@@ -1,7 +1,7 @@
 /**
  * Represents the result of a successful route match.
  */
-export interface MatchResult {
+export interface RouteMatchResult {
   /**
    * The original route pattern that matched (e.g., "/users/{user_id}").
    */
@@ -21,6 +21,16 @@ export interface MatchResult {
 }
 
 /**
+ * Normalizes a URL path by:
+ * 1. Removing trailing slashes
+ * 2. Ensuring a leading slash
+ */
+export function normalizePath(path: string): string {
+  // Ensure leading slash and remove trailing slash
+  return '/' + path.replace(/^\/+|\/+$/g, '')
+}
+
+/**
  * Interface for route matching implementations.
  * Different implementations can use different algorithms (regex, trie, etc.)
  * while maintaining the same interface.
@@ -32,7 +42,7 @@ export interface RouteMatcher {
    * @param path The URL path to match (e.g., "/users/123")
    * @returns A MatchResult if a route matches, undefined otherwise
    */
-  match: (path: string) => MatchResult | undefined
+  match: (path: string) => RouteMatchResult | undefined
 }
 
 /**
@@ -72,8 +82,10 @@ export class RegexRouteMatcher implements RouteMatcher {
    */
   constructor(routes: string[]) {
     routes.forEach((route) => {
-      // Replace placeholders like {user_id} with a named capture group regex.
-      // The pattern [^/]+ matches one or more characters that are not a forward slash.
+      // Normalize the route pattern
+      route = normalizePath(route)
+      // Replace placeholders like {user_id} with a named capture group regex
+      // The pattern [^/]+ matches one or more characters that are not a forward slash
       const pattern = route.replace(/{(\w+)}/g, '(?<$1>[^/]+)')
       // Create a regex that matches the entire path from start (^) to finish ($)
       const regex = new RegExp(`^${pattern}$`)
@@ -98,12 +110,14 @@ export class RegexRouteMatcher implements RouteMatcher {
    * }
    * ```
    */
-  public match(path: string): MatchResult | undefined {
+  public match(path: string): RouteMatchResult | undefined {
+    // Normalize the input path
+    path = normalizePath(path)
+
     for (const { route, regex } of this.routes) {
       const result = regex.exec(path)
       if (result) {
-        // The named capturing groups are available via the 'groups' property.
-        // If there are no groups, default to an empty object.
+        // The named capturing groups are available via the 'groups' property
         const params = result.groups || {}
         return { route, path, parameters: params }
       }
@@ -163,7 +177,10 @@ export class TrieRouteMatcher implements RouteMatcher {
    * ```
    */
   constructor(routes: string[]) {
-    routes.forEach((route) => this.insertRoute(route))
+    routes.forEach((route) => {
+      // Normalize the route before insertion
+      this.insertRoute(normalizePath(route))
+    })
   }
 
   /**
@@ -218,13 +235,19 @@ export class TrieRouteMatcher implements RouteMatcher {
    * }
    * ```
    */
-  public match(path: string): MatchResult | undefined {
+  public match(path: string): RouteMatchResult | undefined {
+    // Normalize the input path
+    path = normalizePath(path)
+
     // Split the incoming path into segments
     const segments = path.split('/').filter((segment) => segment.length > 0)
     let node = this.root
     const params: { [key: string]: string } = {}
 
     for (const segment of segments) {
+      // Skip empty segments (from consecutive slashes)
+      if (segment.length === 0) continue
+
       if (node.children.has(segment)) {
         // Prefer literal match if available
         node = node.children.get(segment)!

@@ -5,6 +5,7 @@ import { HttpRequestHeaders, normalizeRequestHeader, parseRequestHeaders } from 
 import { parseTraceContext, type TraceContext } from './otel_trace_context.ts'
 import { type ContentType, parseContentType } from './request_content_type.ts'
 import { type Accept, parseAccept } from './request_accept.ts'
+import { normalizePath, type RouteMatchResult } from './request_routes.ts'
 
 /**
  * Limiting the types to text and smaller binary data structures.
@@ -49,15 +50,30 @@ export interface ParsedHttpRequest<Principal extends SecurityPrincipal = Securit
   readonly url: URL
 
   /**
-   * A map of HTTP header names to values, header names normalized to their
-   * canonical form.
+   * The route that matched the request.
    */
-  readonly headers: Record<string, string[]>
+  readonly route?: string
+
+  /**
+   * The path of the request, without query parameters.
+   */
+  readonly path: string
+
+  /**
+   * A map of path parameter names to values.
+   */
+  readonly pathParameters: Record<string, string>
 
   /**
    * A map of query parameter names to values.
    */
   readonly queryParameters: Record<string, string[]>
+
+  /**
+   * A map of HTTP header names to values, header names normalized to their
+   * canonical form.
+   */
+  readonly headers: Record<string, string[]>
 
   /**
    * Parsed security principal
@@ -80,6 +96,12 @@ export interface ParsedHttpRequest<Principal extends SecurityPrincipal = Securit
   readonly accept?: Accept
 }
 
+export interface ApiHttpRequestParams {
+  readonly raw: RawHttpRequest
+  readonly matchRoute?: (path: string) => RouteMatchResult | undefined
+  readonly parsePrincipal?: (headers: Record<string, string[]>) => SecurityPrincipal | undefined
+}
+
 /**
  * Parses the raw http request and provides helpful accessors to the request.
  */
@@ -89,17 +111,32 @@ export abstract class ApiHttpRequest<
 > implements ParsedHttpRequest<Principal> {
   readonly method: HttpMethod
   readonly url: URL
-  readonly headers: Record<string, string[]>
+  readonly route?: string
+  readonly path: string
+  readonly pathParameters: Record<string, string>
   readonly queryParameters: Record<string, string[]>
+  readonly headers: Record<string, string[]>
   readonly principal?: Principal
   readonly traceContext?: TraceContext
   readonly contentType?: ContentType
   readonly accept?: Accept
 
-  constructor(readonly raw: RawHttpRequest) {
-    this.method = parseHttpMethod(raw.method)
-    this.url = new URL(raw.url)
-    this.headers = parseRequestHeaders(raw.headers)
+  constructor(readonly params: ApiHttpRequestParams) {
+    // HTTP Method
+    this.method = parseHttpMethod(params.raw.method)
+
+    // URL and derived properties
+    this.url = new URL(params.raw.url)
+
+    this.path = normalizePath(this.url.pathname)
+    const match = params.matchRoute?.(this.path)
+    if (match !== undefined) {
+      this.route = match.route
+      this.pathParameters = match.parameters
+    } else {
+      this.route = undefined
+      this.pathParameters = {}
+    }
 
     this.queryParameters = {}
     this.url.searchParams.forEach((value, name) => {
@@ -107,6 +144,9 @@ export abstract class ApiHttpRequest<
       this.queryParameters[name].push(decodeURIComponent(value))
     })
 
+    // Headers and derived properties
+
+    this.headers = parseRequestHeaders(params.raw.headers)
     // TODO: parse principal
 
     this.traceContext = parseTraceContext(this.headers)
@@ -162,10 +202,6 @@ export abstract class ApiHttpRequest<
   getQueryParameters(name: string): string[] {
     return this.queryParameters[name] ?? []
   }
-
-  // abstract get resource(): string
-
-  // abstract get pathParameters(): { [name: string]: string }
 
   // abstract get body(): TBody | string | Buffer | undefined
 

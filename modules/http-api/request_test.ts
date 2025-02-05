@@ -23,7 +23,7 @@ function createTestRequest(url: string): TestRequest {
     url: `https://example.com/api${url}`,
     headers: {},
   }
-  return new TestRequest(raw)
+  return new TestRequest({ raw })
 }
 
 describe('ApiHttpRequest', () => {
