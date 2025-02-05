@@ -29,7 +29,7 @@ export interface RawHttpRequest<Body = HttpRequestBody> {
    * A map of HTTP header names to values, header values are normalized to
    * their canonical form (i.e. content-type -> Content-Type).
    */
-  readonly headers: Record<string, string | string[]>
+  readonly headers: Record<string, string[]>
 
   /**
    * The raw body/payload of the request (if any).
@@ -58,7 +58,7 @@ export abstract class ApiHttpRequest<
    * A map of HTTP header names to values, header names normalized to their
    * canonical form.
    */
-  readonly headers: Record<string, string | string[]>
+  readonly headers: Record<string, string[]>
 
   /**
    * Parsed security principal
@@ -87,42 +87,64 @@ export abstract class ApiHttpRequest<
 
     this.traceContext = parseTraceContext(this.headers)
 
-    const contentType = this.getHeaderValue(HttpRequestHeaders.Content_Type)
+    const contentType = this.getHeader(HttpRequestHeaders.Content_Type)
     this.contentType = contentType !== undefined ? parseContentType(contentType) : undefined
 
-    const accept = this.getHeaderValues(HttpRequestHeaders.Accept)
-    this.accept = accept !== undefined ? parseAccept(accept) : undefined
+    const accept = this.getHeaders(HttpRequestHeaders.Accept)
+    this.accept = accept.length > 0 ? parseAccept(accept) : undefined
   }
 
   /**
-   * Reads the header as a single value, multiple values will be separated
-   * with new lines. If the header is not present it will return undefined.
+   * Returns the header value for the given header name.
+   * If multiple values are present, returns the first one.
+   * Returns undefined if the header is not found.
    *
-   * @param name
-   * @returns
+   * @param name - The header name.
    */
-  getHeaderValue(name: string): string | undefined {
-    const value = this.headers[normalizeRequestHeader(name)]
-    if (Array.isArray(value)) {
-      return value.join('\n')
-    }
-    return value
+  getHeader(name: string): string | undefined {
+    const values = this.getHeaders(name)
+    return values.length > 0 ? values[0] : undefined
   }
 
   /**
-   * Reads the header as multiple values, single values will be returned
-   * as an array with single item. If the header is not present it will
-   * return undefined.
+   * Returns all header values for the given header name.
+   * Always returns an array (which may be empty).
    *
-   * @param name
-   * @returns
+   * @param name - The header name.
    */
-  getHeaderValues(name: string): string[] | undefined {
-    const values = this.headers[normalizeRequestHeader(name)]
-    if (typeof values === 'string') {
-      return [values]
+  getHeaders(name: string): string[] {
+    // Normalize header name so that the lookup is case-insensitive.
+    const header = this.headers[normalizeRequestHeader(name)]
+    if (typeof header === 'string') {
+      return [header]
     }
-    return values
+    if (Array.isArray(header)) {
+      return header
+    }
+    return []
+  }
+
+  /**
+   * Returns the query parameter value for the given parameter name.
+   * If multiple values are present, returns the first one.
+   * Returns undefined if the parameter is not present.
+   *
+   * @param name - The query parameter name.
+   */
+  getQueryParameter(name: string): string | undefined {
+    const values = this.getQueryParameters(name)
+    return values.length > 0 ? values[0] : undefined
+  }
+
+  /**
+   * Returns all query parameter values for the given parameter name.
+   * Always returns an array (which may be empty).
+   * Values are URL-decoded.
+   *
+   * @param name - The query parameter name.
+   */
+  getQueryParameters(name: string): string[] {
+    return this.url.searchParams.getAll(name).map((value) => decodeURIComponent(value))
   }
 
   // abstract get resource(): string
@@ -145,21 +167,5 @@ export abstract class ApiHttpRequest<
   //     return value
   //   }
   //   throw new Error(`expecting a path parameter value for ${name}`)
-  // }
-
-  // getQueryParameter(name: string): string {
-  //   const values = this.queryParameters[name]
-  //   if (values !== undefined && values.length === 1) {
-  //     return values[0]
-  //   }
-  //   throw new Error(`expecting exactly one query parameter value for ${name}`)
-  // }
-
-  // getAllQueryParameters(name: string): string[] {
-  //   const values = this.queryParameters[name]
-  //   if (values !== undefined && values.length > 0) {
-  //     return values
-  //   }
-  //   throw new Error(`expecting at least one query parameter value for ${name}`)
   // }
 }

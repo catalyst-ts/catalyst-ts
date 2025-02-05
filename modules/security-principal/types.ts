@@ -8,10 +8,10 @@ export type IdentityType = 'User' | 'System' | 'Anonymous'
  * Represents the type of identity in the system.
  * Used to distinguish between different categories of principals.
  */
-export const IdentityType: Record<string, IdentityType> {
-  User = 'User',
-  System = 'System',
-  Anonymous = 'Anonymous',
+export const IdentityType: Record<string, IdentityType> = {
+  User: 'User',
+  System: 'System',
+  Anonymous: 'Anonymous',
 }
 
 /**

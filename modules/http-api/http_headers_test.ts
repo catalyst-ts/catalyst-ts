@@ -130,19 +130,19 @@ describe('HTTP Headers', () => {
   describe('normalizeRequestHeaders', () => {
     it('should normalize multiple request headers', () => {
       const input = {
-        'ACCEPT': 'application/json',
-        'content-type': 'application/json',
-        'USER-AGENT': 'test-client',
-        'x-requested-with': 'XMLHttpRequest',
-        'X-Custom-Header': 'value',
+        'ACCEPT': ['application/json'],
+        'content-type': ['application/json'],
+        'USER-AGENT': ['test-client'],
+        'x-requested-with': ['XMLHttpRequest'],
+        'X-Custom-Header': ['value'],
       }
 
       const expected = {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'test-client',
-        'X-Requested-With': 'XMLHttpRequest',
-        'X-Custom-Header': 'value',
+        'Accept': ['application/json'],
+        'Content-Type': ['application/json'],
+        'User-Agent': ['test-client'],
+        'X-Requested-With': ['XMLHttpRequest'],
+        'X-Custom-Header': ['value'],
       }
 
       expect(parseRequestHeaders(input)).toEqual(expected)
