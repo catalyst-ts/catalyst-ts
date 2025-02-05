@@ -2,13 +2,18 @@
  * Represents the components of a content type header value.
  * See RFC 7231 for details on the standard components.
  * See RFC 6838 for vendor tree (vnd.) conventions.
+ *
+ * **Note:** This parser normalizes the entire input to lowercase.
+ * Since media types and parameter names are case-insensitive,
+ * this is acceptable. However, if you require case preservation for
+ * parameter values (e.g. profile URIs), you may want to adjust the logic.
  */
 export interface ContentType {
   /**
    * The base media type without parameters.
    *
-   * All of the parameters and specialized types are dropped, the following will all
-   * be normalized to `application/json`:
+   * All of the parameters and specialized types are dropped; for example,
+   * all of the following will be normalized to `application/json`:
    * - application/json; profile=https://example.com/user-schema; encoding=utf-8;
    * - application/vnd.example.user+json
    * - application/hal+json
@@ -47,12 +52,13 @@ function validateContentType(value: string): string {
     throw new Error('Content type cannot be empty')
   }
 
+  // Normalize the entire input (media types and parameter names are case-insensitive)
   const trimmed = value.trim().toLowerCase()
 
   // Split parameters first to isolate the media type
   const [mediaType, ..._] = trimmed.split(';')
 
-  // Now check the media type portion only
+  // Check the media type portion only by splitting on '/'
   const [type, subtype, ...extra] = mediaType.trim().split('/')
 
   if (!type || !subtype) {
@@ -63,21 +69,20 @@ function validateContentType(value: string): string {
     throw new Error('Media type cannot contain multiple forward slashes')
   }
 
-  // Validate type and subtype are valid tokens
+  // Validate that type and subtype do not contain invalid characters.
+  // (This regex disallows characters like ?, #, <, >, :, [ , ] , \ and spaces.)
   const invalidPattern = /^.*[?#<>:\[\]\\ ].*$/
 
-  // Validate type
   if (invalidPattern.test(type)) {
     throw new Error('Content type contains invalid characters in type')
   }
 
-  // For subtype, we need to handle the +suffix case
+  // Handle the optional +suffix in the subtype.
   const subtypeParts = subtype.split('+')
   if (subtypeParts.length > 2) {
     throw new Error('Content type can only have one suffix')
   }
 
-  // Validate each part of the subtype
   for (const part of subtypeParts) {
     if (invalidPattern.test(part)) {
       throw new Error('Content type contains invalid characters in subtype')
@@ -88,30 +93,37 @@ function validateContentType(value: string): string {
 }
 
 /**
- * Parses a content type parameter into key-value pair.
+ * Parses a content type parameter into a key-value pair.
  * Handles quoted values and trims whitespace.
- * @throws Error if parameter name is invalid
+ * @throws Error if the parameter name is invalid or if the parameter string is malformed.
  */
 function parseParameter(param: string): [string, string] {
-  const [key, ...valueParts] = param.split('=')
-  const value = valueParts.join('=') // Handle = in values
+  // Trim the parameter string to remove extra spaces.
+  const trimmedParam = param.trim()
+  if (trimmedParam === '') {
+    throw new Error('Parameter string cannot be empty')
+  }
 
+  const [key, ...valueParts] = trimmedParam.split('=')
   if (!key) {
     throw new Error('Parameter name cannot be empty')
   }
-
   const trimmedKey = key.trim().toLowerCase()
-  // Validate parameter name is a valid token
+
+  // Validate parameter name is a valid token.
   const tokenPattern = /^[!#$%&'*+.^_`|~0-9a-z-]+$/
   if (!tokenPattern.test(trimmedKey)) {
     throw new Error(`Invalid parameter name: ${trimmedKey}`)
   }
 
+  // Join the remainder in case the value contains '=' characters,
+  // then trim the value before unquoting.
+  const value = valueParts.join('=').trim()
   return [trimmedKey, unquote(value)]
 }
 
 /**
- * Removes quotes from a string value if present.
+ * Removes surrounding quotes from a string value, if present.
  */
 function unquote(value: string): string {
   if (value.startsWith('"') && value.endsWith('"')) {
@@ -124,41 +136,46 @@ function unquote(value: string): string {
  * Parses a content type string into its components.
  */
 export function parseContentType(value: string): ContentType {
+  // Validate and normalize the input.
   value = validateContentType(value)
 
-  // Split parameters from base type
+  // Split off parameters from the base type.
   let [contentType, ...paramParts] = value.split(';')
   contentType = contentType.trim()
 
-  // Parse parameters
+  // Parse parameters into a dictionary.
   const parameters: Record<string, string> = {}
   for (const part of paramParts) {
-    const [key, value] = parseParameter(part)
-    if (key !== undefined) {
-      parameters[key] = value
+    // Trim each parameter part and skip empty ones (e.g. trailing semicolons)
+    const trimmedPart = part.trim()
+    if (!trimmedPart) continue
+
+    const [key, val] = parseParameter(trimmedPart)
+    if (parameters[key] !== undefined) {
+      throw new Error(`Duplicate parameter: ${key}`)
     }
+    parameters[key] = val
   }
 
-  // Read profile URI from the profile parameter
+  // Extract the 'profile' parameter (if any).
   const profile = parameters['profile']
 
-  // Split the type and subtype
+  // Split the base content type into type and subtype.
   let [type, subtype] = contentType.split('/')
 
-  // Extract the vendor type identifier
-  let vendorType
+  // Extract the vendor type if a '+' suffix is present.
+  let vendorType: string | undefined = undefined
   if (subtype.indexOf('+') > 0) {
     const parts = subtype.split('+')
-    vendorType = parts[0]
+    const potentialVendorType = parts[0]
     subtype = parts[1]
-    if (vendorType.indexOf('vnd.') !== -1) {
-      vendorType = vendorType.substring(4)
-    } else {
-      vendorType = undefined
+    // Only consider the vendor type if it begins with "vnd."
+    if (potentialVendorType.startsWith('vnd.')) {
+      vendorType = potentialVendorType.substring(4)
     }
   }
 
-  // Join the type and subtype
+  // Normalize the media type to its base type.
   const mediaType = `${type}/${subtype}`
 
   return {
