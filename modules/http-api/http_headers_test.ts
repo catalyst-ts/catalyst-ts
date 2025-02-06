@@ -72,7 +72,7 @@ describe('HTTP Headers', () => {
       })
     })
 
-    it('should preserve unknown headers as-is', () => {
+    it('should lowerecase unknown headers to achieve case-insensitivity', () => {
       const cases = [
         'X-Custom-Header',
         'X-Application-Version',
@@ -80,7 +80,7 @@ describe('HTTP Headers', () => {
       ]
 
       cases.forEach((header) => {
-        expect(normalizeRequestHeader(header)).toBe(header)
+        expect(normalizeRequestHeader(header)).toBe(header.toLowerCase())
       })
     })
   })
@@ -114,7 +114,7 @@ describe('HTTP Headers', () => {
       })
     })
 
-    it('should preserve unknown headers as-is', () => {
+    it('should lowerecase unknown headers to achieve case-insensitivity', () => {
       const cases = [
         'X-Custom-Response',
         'X-Server-Timing',
@@ -122,7 +122,7 @@ describe('HTTP Headers', () => {
       ]
 
       cases.forEach((header) => {
-        expect(normalizeResponseHeader(header)).toBe(header)
+        expect(normalizeResponseHeader(header)).toBe(header.toLowerCase())
       })
     })
   })
@@ -142,7 +142,7 @@ describe('HTTP Headers', () => {
         'Content-Type': ['application/json'],
         'User-Agent': ['test-client'],
         'X-Requested-With': ['XMLHttpRequest'],
-        'X-Custom-Header': ['value'],
+        'x-custom-header': ['value'],
       }
 
       expect(parseRequestHeaders(input)).toEqual(expected)
@@ -176,7 +176,7 @@ describe('HTTP Headers', () => {
         'Content-Type': 'application/json',
         'Cache-Control': 'no-cache',
         'X-Content-Type-Options': 'nosniff',
-        'X-Custom-Response': 'value',
+        'x-custom-response': 'value',
       }
 
       expect(normalizeResponseHeaders(input)).toEqual(expected)
