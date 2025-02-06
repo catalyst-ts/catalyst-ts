@@ -321,10 +321,10 @@ export class HttpApiRequest<
    */
   getBody<T = unknown>(): T {
     if (this.rawBody === undefined) {
-      throw new Error('Unable to parse request body if it is empty.')
+      throw new Error('Unable to parse an empty request body.')
     }
     if (this.contentType === undefined) {
-      throw new Error('Unable to parse request body if no Content-Type is set.')
+      throw new Error('Unable to parse request body without a Content-Type header.')
     }
 
     const parser = BodyParser.getParser<T, Body>(this.contentType.mediaType)
