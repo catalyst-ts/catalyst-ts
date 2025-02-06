@@ -1,19 +1,9 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { ApiHttpRequest, type RawHttpRequest } from './request.ts'
-import type { IdentityDetails, PrincipalClaims } from '@catalyst/security-principal'
+import { HttpApiRequest, type RawHttpRequest } from './request.ts'
 
-// Mock implementation of SecurityPrincipal for testing
-interface TestClaims extends PrincipalClaims {
-  readonly test: string
-}
-
-interface TestDetails extends IdentityDetails {
-  readonly test: string
-}
-
-class TestRequest extends ApiHttpRequest {
+class TestRequest extends HttpApiRequest {
 }
 
 // Helper function to create a test request

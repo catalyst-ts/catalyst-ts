@@ -1,11 +1,9 @@
-import type { SecurityPrincipal } from '@catalyst/security-principal'
-
 import { type HttpMethod, parseHttpMethod } from './http_methods.ts'
 import { HttpRequestHeaders, normalizeRequestHeader, parseRequestHeaders } from './http_headers.ts'
 import { parseTraceContext, type TraceContext } from './otel_trace_context.ts'
 import { type ContentType, parseContentType } from './request_content_type.ts'
 import { type Accept, parseAccept } from './request_accept.ts'
-import { normalizePath, type RouteMatchResult } from './request_routes.ts'
+import type { RouteMatchResult } from './request_routes.ts'
 
 /**
  * Limiting the types to text and smaller binary data structures.
@@ -38,7 +36,10 @@ export interface RawHttpRequest<Body = HttpRequestBody> {
   readonly body?: Body
 }
 
-export interface ParsedHttpRequest<Principal extends SecurityPrincipal = SecurityPrincipal> {
+/**
+ * A parsed HTTP request.
+ */
+export interface HttpApiRequestType<Body = HttpRequestBody, Principal = unknown> {
   /**
    * The HTTP method used for the request, normalized to all uppercase.
    */
@@ -94,21 +95,107 @@ export interface ParsedHttpRequest<Principal extends SecurityPrincipal = Securit
    * Media types the client is requesting.
    */
   readonly accept?: Accept
-}
 
-export interface ApiHttpRequestParams {
-  readonly raw: RawHttpRequest
-  readonly matchRoute?: (path: string) => RouteMatchResult | undefined
-  readonly parsePrincipal?: (headers: Record<string, string[]>) => SecurityPrincipal | undefined
+  /**
+   * The raw body/payload of the request (if any).
+   */
+  readonly body?: Body
 }
 
 /**
- * Parses the raw http request and provides helpful accessors to the request.
+ * Parameters for creating a new HTTP API request.
  */
-export abstract class ApiHttpRequest<
+export interface ParseRawHttpRequestParams<
   Body = HttpRequestBody,
-  Principal extends SecurityPrincipal = SecurityPrincipal,
-> implements ParsedHttpRequest<Principal> {
+  Principal = unknown,
+> {
+  /**
+   * The raw HTTP request.
+   */
+  readonly raw: RawHttpRequest<Body>
+
+  /**
+   * A function that matches a path to a route.
+   */
+  readonly matchRoute?: (path: string) => RouteMatchResult | undefined
+
+  /**
+   * A function that parses the principal from the request headers.
+   */
+  readonly parsePrincipal?: (headers: Record<string, string[]>) => Principal | undefined
+}
+
+/**
+ * Parses a raw HTTP request into a parsed HTTP request.
+ */
+export function parseRawHttpRequest<Body, Principal>(
+  params: ParseRawHttpRequestParams<Body, Principal>,
+): HttpApiRequestType<Body, Principal> {
+  // HTTP Method
+  const method = parseHttpMethod(params.raw.method)
+
+  // URL and derived properties
+  const url = new URL(params.raw.url)
+
+  let route: string | undefined
+  let path: string
+  let pathParameters: Record<string, string>
+  const match = params.matchRoute?.(url.pathname)
+  if (match !== undefined) {
+    route = match.route
+    path = match.path
+    pathParameters = match.parameters
+  } else {
+    route = undefined
+    path = url.pathname
+    pathParameters = {}
+  }
+
+  const queryParameters: Record<string, string[]> = {}
+  url.searchParams.forEach((value, name) => {
+    queryParameters[name] ??= []
+    queryParameters[name].push(decodeURIComponent(value))
+  })
+
+  // Headers and derived properties
+  const headers = parseRequestHeaders(params.raw.headers)
+
+  const principal = params.parsePrincipal?.(headers)
+
+  const traceContext = parseTraceContext(headers)
+
+  const contentTypeHeader = headers[HttpRequestHeaders.Content_Type]
+  const contentType = contentTypeHeader?.length === 1 ? parseContentType(contentTypeHeader[0]) : undefined
+
+  const acceptHeader = headers[HttpRequestHeaders.Accept]
+  const accept = acceptHeader?.length > 0 ? parseAccept(acceptHeader) : undefined
+
+  // Body
+  const body = params.raw.body
+
+  return {
+    method,
+    url,
+    route,
+    path,
+    pathParameters,
+    queryParameters,
+    headers,
+    principal,
+    traceContext,
+    contentType,
+    accept,
+    body,
+  }
+}
+
+/**
+ * HTTP API request, wraps a raw HTTP request and provides helpful accessors.
+ */
+export class HttpApiRequest<
+  Body = HttpRequestBody,
+  Principal = unknown,
+> implements HttpApiRequestType<Body, Principal> {
   readonly method: HttpMethod
   readonly url: URL
   readonly route?: string
@@ -120,43 +207,24 @@ export abstract class ApiHttpRequest<
   readonly traceContext?: TraceContext
   readonly contentType?: ContentType
   readonly accept?: Accept
+  readonly body?: Body
 
-  constructor(readonly params: ApiHttpRequestParams) {
-    // HTTP Method
-    this.method = parseHttpMethod(params.raw.method)
-
-    // URL and derived properties
-    this.url = new URL(params.raw.url)
-
-    const match = params.matchRoute?.(this.url.pathname)
-    if (match !== undefined) {
-      this.route = match.route
-      this.path = match.path
-      this.pathParameters = match.parameters
-    } else {
-      this.route = undefined
-      this.path = this.url.pathname
-      this.pathParameters = {}
-    }
-
-    this.queryParameters = {}
-    this.url.searchParams.forEach((value, name) => {
-      this.queryParameters[name] ??= []
-      this.queryParameters[name].push(decodeURIComponent(value))
-    })
-
-    // Headers and derived properties
-
-    this.headers = parseRequestHeaders(params.raw.headers)
-    // TODO: parse principal
-
-    this.traceContext = parseTraceContext(this.headers)
-
-    const contentType = this.getHeader(HttpRequestHeaders.Content_Type)
-    this.contentType = contentType !== undefined ? parseContentType(contentType) : undefined
-
-    const accept = this.getHeaders(HttpRequestHeaders.Accept)
-    this.accept = accept.length > 0 ? parseAccept(accept) : undefined
+  constructor(request: HttpApiRequestType<Body, Principal>)
+  constructor(params: ParseRawHttpRequestParams<Body, Principal>)
+  constructor(requestOrParams: HttpApiRequestType<Body, Principal> | ParseRawHttpRequestParams<Body, Principal>) {
+    const parsed = 'raw' in requestOrParams ? parseRawHttpRequest(requestOrParams) : requestOrParams
+    this.method = parsed.method
+    this.url = parsed.url
+    this.route = parsed.route
+    this.path = parsed.path
+    this.pathParameters = parsed.pathParameters
+    this.queryParameters = parsed.queryParameters
+    this.headers = parsed.headers
+    this.principal = parsed.principal
+    this.traceContext = parsed.traceContext
+    this.contentType = parsed.contentType
+    this.accept = parsed.accept
+    this.body = parsed.body
   }
 
   /**
@@ -182,6 +250,16 @@ export abstract class ApiHttpRequest<
   }
 
   /**
+   * Returns the path parameter value for the given parameter name.
+   * Returns undefined if the parameter is not present.
+   *
+   * @param name - The path parameter name.
+   */
+  getPathParameter(name: string): string | undefined {
+    return this.pathParameters[name]
+  }
+
+  /**
    * Returns the query parameter value for the given parameter name.
    * If multiple values are present, returns the first one.
    * Returns undefined if the parameter is not present.
@@ -204,19 +282,23 @@ export abstract class ApiHttpRequest<
     return this.queryParameters[name] ?? []
   }
 
-  // abstract get body(): TBody | string | Buffer | undefined
-
-  // abstract get bodyJson(): TBody
+  /**
+   * Returns the body of the request as a JSON object.
+   */
+  getBodyJson(): any {
+    if (this.body === undefined) {
+      throw new Error('Cannot parse body as JSON: body is empty')
+    }
+    if (this.contentType?.mediaType !== 'application/json') {
+      throw new Error('Cannot parse body as JSON: Content-Type is not JSON')
+    }
+    if (typeof this.body !== 'string') {
+      throw new Error('Cannot parse body as JSON: body is not text')
+    }
+    return JSON.parse(this.body)
+  }
 
   // abstract get bodyText(): string
 
   // abstract get bodyData(): Buffer
-
-  // getPathParameter(name: string): string {
-  //   const value = this.pathParameters[name]
-  //   if (value !== undefined) {
-  //     return value
-  //   }
-  //   throw new Error(`expecting a path parameter value for ${name}`)
-  // }
 }
