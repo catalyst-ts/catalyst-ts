@@ -1,5 +1,3 @@
-import type { SecurityPrincipal } from '@catalyst/security-principal'
-
 import type {
   FormatIndicatorAttributes,
   LogicalIdAttributes,
@@ -76,7 +74,7 @@ export type BasicMessageAttributes =
  * };
  * ```
  */
-export interface BasicMessage<Body = unknown, Attributes = BasicMessageAttributes, Principal = SecurityPrincipal> {
+export interface BasicMessage<Body = unknown, Attributes = BasicMessageAttributes, Principal = unknown> {
   /**
    * A unique identifier for the message.
    */

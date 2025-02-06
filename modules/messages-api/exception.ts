@@ -1,5 +1,3 @@
-import type { SecurityPrincipal } from '@catalyst/security-principal'
-
 import type { DocumentMessageAttributes } from './document_intent.ts'
 import type { BasicMessage } from './basic_message.ts'
 import type { CorrelationIdentifierAttributes, MessageExceptionAttributes } from './message_attributes.ts'
@@ -63,5 +61,5 @@ export type ExceptionMessageAttributes =
 export interface ExceptionMessage<
   Body = ExceptionDetails,
   Attributes = ExceptionMessageAttributes,
-  Principal = SecurityPrincipal,
+  Principal = unknown,
 > extends BasicMessage<Body, Attributes, Principal> {}
