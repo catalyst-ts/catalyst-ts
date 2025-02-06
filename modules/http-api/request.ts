@@ -14,7 +14,7 @@ export type HttpRequestBody = string | Uint8Array
 /**
  * A function that parses a raw HTTP request body into a typed object.
  */
-export type BodyParser<T = unknown, Body = HttpRequestBody> = (body: Body) => T
+export type BodyParser<T = unknown, Body = HttpRequestBody> = (body: Body, contentType: ContentType) => T
 
 /**
  * A registry of body parsers.
@@ -47,7 +47,7 @@ export const BodyParser = new BodyParserRegistry()
 /**
  * Register body parsers for the default media types.
  */
-BodyParser.register([MediaType.Json], (body) => {
+BodyParser.register([MediaType.Json], (body, _contentType) => {
   if (typeof body !== 'string') {
     throw new Error('Unable to parse a non-string request body.')
   }
@@ -57,7 +57,7 @@ BodyParser.register([MediaType.Json], (body) => {
 /**
  * Register a body parser for the form-urlencoded media type.
  */
-BodyParser.register([MediaType.FormUrlEncoded], (body) => {
+BodyParser.register([MediaType.FormUrlEncoded], (body, _contentType) => {
   // TODO: Implement form-urlencoded parsing.
   if (typeof body !== 'string') {
     throw new Error('Unable to parse a non-string request body.')
@@ -154,7 +154,7 @@ export interface HttpApiRequestType<Body = HttpRequestBody, Principal = unknown>
   /**
    * The raw body/payload of the request (if any).
    */
-  readonly rawBody?: Body
+  readonly body?: Body
 }
 
 /**
@@ -226,7 +226,7 @@ export function parseRawHttpRequest<Body, Principal>(
   const accept = acceptHeader?.length > 0 ? parseAccept(acceptHeader) : undefined
 
   // Body
-  const rawBody = params.raw.body
+  const body = params.raw.body
 
   return {
     method,
@@ -240,7 +240,7 @@ export function parseRawHttpRequest<Body, Principal>(
     traceContext,
     contentType,
     accept,
-    rawBody,
+    body,
   }
 }
 
@@ -262,7 +262,7 @@ export class HttpApiRequest<
   readonly traceContext?: TraceContext
   readonly contentType?: ContentType
   readonly accept?: Accept
-  readonly rawBody?: Body
+  readonly body?: Body
 
   constructor(request: HttpApiRequestType<Body, Principal>)
   constructor(params: ParseRawHttpRequestParams<Body, Principal>)
@@ -279,7 +279,7 @@ export class HttpApiRequest<
     this.traceContext = parsed.traceContext
     this.contentType = parsed.contentType
     this.accept = parsed.accept
-    this.rawBody = parsed.rawBody
+    this.body = parsed.body
   }
 
   /**
@@ -342,7 +342,7 @@ export class HttpApiRequest<
    * body, using the registered body parser for the Content-Type header.
    */
   getBody<T = unknown>(): T {
-    if (this.rawBody === undefined) {
+    if (this.body === undefined) {
       throw new Error('Unable to parse an empty request body.')
     }
     if (this.contentType === undefined) {
@@ -354,6 +354,6 @@ export class HttpApiRequest<
       throw new Error(`No body parser registered for media type: ${this.contentType.mediaType}`)
     }
 
-    return parser(this.rawBody)
+    return parser(this.body, this.contentType)
   }
 }
