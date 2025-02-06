@@ -42,7 +42,7 @@ export class BodyParserRegistry {
 /**
  * A registry of body parsers.
  */
-export const BodyParser = new BodyParserRegistry()
+export const BodyParser: BodyParserRegistry = new BodyParserRegistry()
 
 /**
  * Register body parsers for the default media types.
