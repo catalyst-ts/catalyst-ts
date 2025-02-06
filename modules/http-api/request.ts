@@ -4,6 +4,7 @@ import { parseTraceContext, type TraceContext } from './otel_trace_context.ts'
 import { type ContentType, parseContentType } from './request_content_type.ts'
 import { type Accept, parseAccept } from './request_accept.ts'
 import type { RouteMatchResult } from './request_routes.ts'
+import { MediaType } from './http_media_types.ts'
 
 /**
  * Limiting the types to text and smaller binary data structures.
@@ -42,6 +43,27 @@ export class BodyParserRegistry {
  * A registry of body parsers.
  */
 export const BodyParser = new BodyParserRegistry()
+
+/**
+ * Register body parsers for the default media types.
+ */
+BodyParser.register([MediaType.Json], (body) => {
+  if (typeof body !== 'string') {
+    throw new Error('Unable to parse a non-string request body.')
+  }
+  return JSON.parse(body)
+})
+
+/**
+ * Register a body parser for the form-urlencoded media type.
+ */
+BodyParser.register([MediaType.FormUrlEncoded], (body) => {
+  // TODO: Implement form-urlencoded parsing.
+  if (typeof body !== 'string') {
+    throw new Error('Unable to parse a non-string request body.')
+  }
+  return new URLSearchParams(body)
+})
 
 /**
  * A low-level representation of an HTTP request.
