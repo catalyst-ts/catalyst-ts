@@ -15,6 +15,9 @@ export const MediaType = {
   Jpeg: 'image/jpeg',
 }
 
+/**
+ * Media types that match multiple types.
+ */
 export const WildcardMediaType = {
   Any: '*/*',
   Text: 'text/*',

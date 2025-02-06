@@ -1,5 +1,11 @@
+/**
+ * HTTP methods.
+ */
 export type HttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE' | 'CONNECT' | 'OPTIONS' | 'TRACE' | 'PATCH'
 
+/**
+ * HTTP methods.
+ */
 export const HttpMethod = {
   Get: 'GET',
   Head: 'HEAD',
@@ -14,6 +20,10 @@ export const HttpMethod = {
 
 const _validMethods = new Set<string>(Object.values(HttpMethod))
 
+/**
+ * Parses a string into an HTTP method.
+ * @throws Error if the method is not a valid HTTP method.
+ */
 export function parseHttpMethod(method: string): HttpMethod {
   if (typeof method !== 'string') {
     throw new Error('Not a valid http method.')

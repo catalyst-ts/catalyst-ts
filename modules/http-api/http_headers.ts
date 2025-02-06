@@ -1,3 +1,6 @@
+/**
+ * Standard HTTP request headers.
+ */
 export const HttpRequestHeaders = {
   /**
    * Acceptable instance-manipulations for the request.
@@ -201,6 +204,9 @@ export const HttpRequestHeaders = {
   Via: 'Via',
 }
 
+/**
+ * Non-standard (but common) HTTP request headers.
+ */
 export const XHttpRequestHeaders = {
   /**
    * Tells a server which hosts mixed content that the client would prefer redirection to HTTPS.
@@ -323,6 +329,9 @@ export const XHttpRequestHeaders = {
   Sec_GPC: 'Sec-GPC',
 }
 
+/**
+ * Standard HTTP response headers.
+ */
 export const HttpResponseHeaders = {
   /**
    * Requests HTTP Client Hints.
@@ -576,6 +585,9 @@ export const HttpResponseHeaders = {
   WWW_Authenticate: 'WWW-Authenticate',
 }
 
+/**
+ * Non-standard (but common) HTTP response headers.
+ */
 export const XHttpResponseHeaders = {
   /**
    * Content Security Policy definition.
