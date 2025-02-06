@@ -66,3 +66,61 @@ export function parseTraceContext(
     traceState,
   }
 }
+
+/**
+ * Builds a new W3C Trace Context with the provided parameters.
+ * If no parameters are provided, generates random values for traceId and spanId.
+ *
+ * @param params Optional parameters to build the trace context
+ * @returns A new TraceContext instance
+ */
+export function buildTraceContext(params?: {
+  traceId?: string
+  spanId?: string
+  traceFlags?: number
+  traceState?: string
+}): TraceContext {
+  // Generate random trace ID if not provided (32 hex chars = 16 bytes)
+  const traceId = params?.traceId ?? Array.from(
+    crypto.getRandomValues(new Uint8Array(16)),
+    (byte) => byte.toString(16).padStart(2, '0'),
+  ).join('')
+
+  // Generate random span ID if not provided (16 hex chars = 8 bytes)
+  const spanId = params?.spanId ?? Array.from(
+    crypto.getRandomValues(new Uint8Array(8)),
+    (byte) => byte.toString(16).padStart(2, '0'),
+  ).join('')
+
+  // Default trace flags to 1 (sampled) if not provided
+  const traceFlags = params?.traceFlags ?? 1
+
+  return {
+    traceId,
+    spanId,
+    traceFlags,
+    traceState: params?.traceState,
+  }
+}
+
+/**
+ * Converts a TraceContext into HTTP headers that conform to the W3C Trace Context specification.
+ *
+ * @param context The trace context to convert
+ * @returns Record of header names to values
+ */
+export function traceContextToHeaders(context: TraceContext): Record<string, string> {
+  // Format traceparent header: version(00)-traceId-spanId-flags
+  const traceparent = `00-${context.traceId}-${context.spanId}-${context.traceFlags.toString(16).padStart(2, '0')}`
+
+  const headers: Record<string, string> = {
+    [TRACEPARENT_HEADER]: traceparent,
+  }
+
+  // Add tracestate header if present
+  if (context.traceState) {
+    headers[TRACESTATE_HEADER] = context.traceState
+  }
+
+  return headers
+}

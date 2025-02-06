@@ -162,7 +162,7 @@ export interface HttpApiRequestType<
   /**
    * The raw body/payload of the request (if any).
    */
-  readonly body?: Body
+  readonly rawBody?: Body
 }
 
 /**
@@ -250,7 +250,7 @@ export function parseRawHttpRequest<Body, Principal>(
     traceContext,
     contentType,
     accept,
-    body,
+    rawBody,
   }
 }
 
@@ -272,7 +272,7 @@ export class HttpApiRequest<
   readonly traceContext?: TraceContext
   readonly contentType?: ContentType
   readonly accept?: Accept
-  readonly body?: Body
+  readonly rawBody?: Body
 
   constructor(request: HttpApiRequestType<Body, Principal>)
   constructor(params: ParseRawHttpRequestParams<Body, Principal>)
@@ -293,7 +293,7 @@ export class HttpApiRequest<
     this.traceContext = parsed.traceContext
     this.contentType = parsed.contentType
     this.accept = parsed.accept
-    this.body = parsed.body
+    this.rawBody = parsed.rawBody
   }
 
   /**
@@ -356,7 +356,7 @@ export class HttpApiRequest<
    * body, using the registered body parser for the Content-Type header.
    */
   getBody<T = unknown>(): T {
-    if (this.body === undefined) {
+    if (this.rawBody === undefined) {
       throw new Error('Unable to parse an empty request body.')
     }
     if (this.contentType === undefined) {
@@ -372,6 +372,6 @@ export class HttpApiRequest<
       )
     }
 
-    return parser(this.body, this.contentType)
+    return parser(this.rawBody, this.contentType)
   }
 }

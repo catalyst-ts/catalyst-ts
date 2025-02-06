@@ -191,3 +191,53 @@ export function parseContentType(value: string): ContentType {
     parameters,
   }
 }
+
+/**
+ * Converts a ContentType object into a header string.
+ * This is the inverse operation of parseContentType.
+ *
+ * @param params The ContentType parameters to convert
+ * @returns A string suitable for use as an HTTP Content-Type header value
+ *
+ * @example
+ * ```ts
+ * const header = contentTypeToHeader({
+ *   mediaType: 'application/json',
+ *   parameters: { charset: 'utf-8' }
+ * }) // returns 'application/json; charset=utf-8'
+ *
+ * const vendorHeader = contentTypeToHeader({
+ *   mediaType: 'application/json',
+ *   vendorType: 'example.user',
+ *   profile: 'https://example.com/schema',
+ *   parameters: { version: '2' }
+ * }) // returns 'application/vnd.example.user+json; profile="https://example.com/schema"; version=2'
+ * ```
+ */
+export function contentTypeToHeader(params: Omit<ContentType, 'contentType'>): string {
+  // Extract the type and subtype from the media type
+  const [type, subtype] = params.mediaType.split('/')
+
+  // Build the content type, including vendor type if present
+  let contentType = params.vendorType ? `${type}/vnd.${params.vendorType}+${subtype}` : params.mediaType
+
+  // Combine parameters with profile if it exists
+  const allParameters = { ...params.parameters }
+  if (params.profile) {
+    allParameters.profile = params.profile
+  }
+
+  // Add each parameter as key=value pairs
+  for (const [key, value] of Object.entries(allParameters)) {
+    // Skip empty values
+    if (value === undefined || value === '') continue
+
+    // If the value contains special characters, quote it
+    const needsQuotes = /[;,\s"]/.test(value)
+    const formattedValue = needsQuotes ? `"${value}"` : value
+
+    contentType += `; ${key}=${formattedValue}`
+  }
+
+  return contentType
+}

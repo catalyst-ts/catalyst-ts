@@ -3,6 +3,7 @@ import { describe, it } from 'jsr:@std/testing/bdd'
 
 import { parseContentType } from './http_content_type.ts'
 import { MediaType } from './http_media_types.ts'
+import { contentTypeToHeader } from './http_content_type.ts'
 
 describe('Content Type', () => {
   describe('ContentType constants', () => {
@@ -299,6 +300,143 @@ describe('Content Type', () => {
       expect(parsed.parameters['charset']).toBe('utf-8')
       expect(parsed.parameters['version']).toBe('2.0')
       expect(parsed.profile).toBe('https://example.com/schema')
+    })
+  })
+
+  describe('contentTypeToHeader', () => {
+    it('should convert simple content types', () => {
+      const cases = [
+        {
+          input: {
+            mediaType: 'application/json',
+            parameters: {} as Record<string, string>,
+          },
+          expected: 'application/json',
+        },
+        {
+          input: {
+            mediaType: 'text/plain',
+            parameters: {} as Record<string, string>,
+          },
+          expected: 'text/plain',
+        },
+      ]
+      cases.forEach(({ input, expected }) => {
+        expect(contentTypeToHeader(input)).toBe(expected)
+      })
+    })
+
+    it('should include parameters', () => {
+      const cases = [
+        {
+          input: {
+            mediaType: 'application/json',
+            parameters: { charset: 'utf-8' } as Record<string, string>,
+          },
+          expected: 'application/json; charset=utf-8',
+        },
+        {
+          input: {
+            mediaType: 'text/plain',
+            parameters: { charset: 'utf-8', format: 'flowed' } as Record<string, string>,
+          },
+          expected: 'text/plain; charset=utf-8; format=flowed',
+        },
+      ]
+      cases.forEach(({ input, expected }) => {
+        expect(contentTypeToHeader(input)).toBe(expected)
+      })
+    })
+
+    it('should quote parameter values with special characters', () => {
+      const cases = [
+        {
+          input: {
+            mediaType: 'application/json',
+            parameters: { profile: 'https://example.com/schema' } as Record<string, string>,
+          },
+          expected: 'application/json; profile="https://example.com/schema"',
+        },
+        {
+          input: {
+            mediaType: 'application/json',
+            parameters: { custom: 'value with spaces' } as Record<string, string>,
+          },
+          expected: 'application/json; custom="value with spaces"',
+        },
+      ]
+      cases.forEach(({ input, expected }) => {
+        expect(contentTypeToHeader(input)).toBe(expected)
+      })
+    })
+
+    it('should skip empty parameters', () => {
+      const input = {
+        mediaType: 'application/json',
+        parameters: { charset: 'utf-8', empty: '' } as Record<string, string>,
+      }
+      expect(contentTypeToHeader(input)).toBe('application/json; charset=utf-8')
+    })
+
+    it('should handle vendor types and suffixes', () => {
+      const input = {
+        mediaType: 'application/json',
+        vendorType: 'example.user',
+        parameters: { version: '2' } as Record<string, string>,
+      }
+      expect(contentTypeToHeader(input)).toBe('application/vnd.example.user+json; version=2')
+    })
+
+    it('should handle multiple vendor type segments', () => {
+      const input = {
+        mediaType: 'application/json',
+        vendorType: 'company.entity.v2',
+        parameters: { charset: 'utf-8' } as Record<string, string>,
+      }
+      expect(contentTypeToHeader(input)).toBe('application/vnd.company.entity.v2+json; charset=utf-8')
+    })
+
+    it('should include profile as a parameter if present', () => {
+      const cases = [
+        {
+          input: {
+            mediaType: 'application/json',
+            profile: 'https://example.com/schema',
+            parameters: {} as Record<string, string>,
+          },
+          expected: 'application/json; profile="https://example.com/schema"',
+        },
+        {
+          input: {
+            mediaType: 'application/json',
+            profile: 'https://example.com/schema',
+            parameters: { charset: 'utf-8' } as Record<string, string>,
+          },
+          expected: 'application/json; profile="https://example.com/schema"; charset=utf-8',
+        },
+        {
+          input: {
+            mediaType: 'application/json',
+            vendorType: 'example.user',
+            profile: 'https://example.com/user-schema',
+            parameters: { version: '2' } as Record<string, string>,
+          },
+          expected: 'application/vnd.example.user+json; profile="https://example.com/user-schema"; version=2',
+        },
+      ]
+      cases.forEach(({ input, expected }) => {
+        expect(contentTypeToHeader(input)).toBe(expected)
+      })
+    })
+
+    it('should handle profile parameter precedence', () => {
+      const input = {
+        mediaType: 'application/json',
+        profile: 'https://example.com/schema',
+        parameters: { profile: 'https://example.com/override' } as Record<string, string>,
+      }
+      // The profile attribute should take precedence over a profile in parameters
+      expect(contentTypeToHeader(input)).toBe('application/json; profile="https://example.com/schema"')
     })
   })
 })
