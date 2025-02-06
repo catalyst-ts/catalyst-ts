@@ -74,7 +74,9 @@ describe('Route Matchers', () => {
             '/api/v1/organizations/{org_id}/projects/{project_id}/tasks/{task_id}',
           ])
 
-          const result = matcher.match('/api/v1/organizations/123/projects/456/tasks/789')
+          const result = matcher.match(
+            '/api/v1/organizations/123/projects/456/tasks/789',
+          )
           expect(result).toEqual({
             route: '/api/v1/organizations/{org_id}/projects/{project_id}/tasks/{task_id}',
             path: '/api/v1/organizations/123/projects/456/tasks/789',
@@ -129,7 +131,9 @@ describe('Route Matchers', () => {
         it('should handle parameter values with special characters', () => {
           const matcher = createMatcher(['/users/{user_id}/posts/{post_id}'])
 
-          const result = matcher.match('/users/user@example.com/posts/post-123_456')
+          const result = matcher.match(
+            '/users/user@example.com/posts/post-123_456',
+          )
           expect(result).toEqual({
             route: '/users/{user_id}/posts/{post_id}',
             path: '/users/user@example.com/posts/post-123_456',
@@ -223,7 +227,10 @@ describe('Route Matchers', () => {
       describe('Performance Characteristics', () => {
         it('should handle large number of routes efficiently', () => {
           // Create a large number of routes
-          const routes = Array.from({ length: 1000 }, (_, i) => `/api/v1/resource${i}/{id}`)
+          const routes = Array.from(
+            { length: 1000 },
+            (_, i) => `/api/v1/resource${i}/{id}`,
+          )
 
           const matcher = createMatcher(routes)
           const start = performance.now()

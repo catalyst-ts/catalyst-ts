@@ -42,7 +42,15 @@ function createTestRequest(options: {
 describe('HttpApiRequest', () => {
   describe('HTTP Method Handling', () => {
     it('should parse standard HTTP methods', () => {
-      const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
+      const methods = [
+        'GET',
+        'POST',
+        'PUT',
+        'DELETE',
+        'PATCH',
+        'HEAD',
+        'OPTIONS',
+      ]
       methods.forEach((method) => {
         const request = createTestRequest({ method })
         expect(request.method).toBe(method as HttpMethod)
@@ -128,8 +136,14 @@ describe('HttpApiRequest', () => {
         },
       })
 
-      expect(request.getHeaders('accept')).toEqual(['application/json', 'text/plain'])
-      expect(request.getHeaders('x-forwarded-for')).toEqual(['10.0.0.1', '10.0.0.2'])
+      expect(request.getHeaders('accept')).toEqual([
+        'application/json',
+        'text/plain',
+      ])
+      expect(request.getHeaders('x-forwarded-for')).toEqual([
+        '10.0.0.1',
+        '10.0.0.2',
+      ])
     })
 
     it('should return undefined for missing headers', () => {
@@ -247,7 +261,9 @@ describe('HttpApiRequest', () => {
         body: '{"key": "value"}',
       })
 
-      expect(() => request.getBody()).toThrow('Unable to parse request body without a Content-Type header')
+      expect(() => request.getBody()).toThrow(
+        'Unable to parse request body without a Content-Type header',
+      )
     })
 
     it('should throw when parsing body with unsupported media type', () => {
@@ -258,7 +274,9 @@ describe('HttpApiRequest', () => {
         body: 'some data',
       })
 
-      expect(() => request.getBody()).toThrow('No body parser registered for media type: application/unknown')
+      expect(() => request.getBody()).toThrow(
+        'No body parser registered for media type: application/unknown',
+      )
     })
 
     it('should throw when parsing non-string body as JSON', () => {
@@ -269,18 +287,23 @@ describe('HttpApiRequest', () => {
         body: new Uint8Array([1, 2, 3]),
       })
 
-      expect(() => request.getBody()).toThrow('Unable to parse a non-string request body')
+      expect(() => request.getBody()).toThrow(
+        'Unable to parse a non-string request body',
+      )
     })
 
     it('should handle custom body parser', () => {
       // Register a custom parser for test
       const originalParsers = { ...BodyParser['parsers'] }
-      BodyParser.register(['text/csv'], (body: HttpRequestBody, _contentType) => {
-        if (typeof body !== 'string') {
-          throw new Error('Unable to parse a non-string request body.')
-        }
-        return body.split(',')
-      })
+      BodyParser.register(
+        ['text/csv'],
+        (body: HttpRequestBody, _contentType) => {
+          if (typeof body !== 'string') {
+            throw new Error('Unable to parse a non-string request body.')
+          }
+          return body.split(',')
+        },
+      )
 
       try {
         const request = createTestRequest({
@@ -337,7 +360,11 @@ describe('HttpApiRequest', () => {
         const request = createTestRequest({
           url: 'https://example.com/api?name=value1&name=value2&name=value3',
         })
-        expect(request.getQueryParameters('name')).toEqual(['value1', 'value2', 'value3'])
+        expect(request.getQueryParameters('name')).toEqual([
+          'value1',
+          'value2',
+          'value3',
+        ])
       })
 
       it('should return empty array for missing parameter', () => {

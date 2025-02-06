@@ -1,7 +1,7 @@
 import { type HttpMethod, parseHttpMethod } from './http_methods.ts'
 import { HttpRequestHeaders, normalizeRequestHeader, parseRequestHeaders } from './http_headers.ts'
 import { parseTraceContext, type TraceContext } from './otel_trace_context.ts'
-import { type ContentType, parseContentType } from './request_content_type.ts'
+import { type ContentType, parseContentType } from './http_content_type.ts'
 import { type Accept, parseAccept } from './request_accept.ts'
 import type { RouteMatchResult } from './request_routes.ts'
 import { MediaType } from './http_media_types.ts'
@@ -14,7 +14,10 @@ export type HttpRequestBody = string | Uint8Array
 /**
  * A function that parses a raw HTTP request body into a typed object.
  */
-export type BodyParser<T = unknown, Body = HttpRequestBody> = (body: Body, contentType: ContentType) => T
+export type BodyParser<T = unknown, Body = HttpRequestBody> = (
+  body: Body,
+  contentType: ContentType,
+) => T
 
 /**
  * A registry of body parsers.
@@ -34,7 +37,9 @@ export class BodyParserRegistry {
   /**
    * Get the body parser for the given media type.
    */
-  getParser<T = unknown, Body = unknown>(mediaType: string): BodyParser<T, Body> | undefined {
+  getParser<T = unknown, Body = unknown>(
+    mediaType: string,
+  ): BodyParser<T, Body> | undefined {
     return this.parsers[mediaType] as BodyParser<T, Body> | undefined
   }
 }
@@ -94,7 +99,10 @@ export interface RawHttpRequest<Body = HttpRequestBody> {
 /**
  * A parsed HTTP request.
  */
-export interface HttpApiRequestType<Body = HttpRequestBody, Principal = unknown> {
+export interface HttpApiRequestType<
+  Body = HttpRequestBody,
+  Principal = unknown,
+> {
   /**
    * The HTTP method used for the request, normalized to all uppercase.
    */
@@ -177,7 +185,9 @@ export interface ParseRawHttpRequestParams<
   /**
    * A function that parses the principal from the request headers.
    */
-  readonly parsePrincipal?: (headers: Record<string, string[]>) => Principal | undefined
+  readonly parsePrincipal?: (
+    headers: Record<string, string[]>,
+  ) => Principal | undefined
 }
 
 /**
@@ -266,7 +276,11 @@ export class HttpApiRequest<
 
   constructor(request: HttpApiRequestType<Body, Principal>)
   constructor(params: ParseRawHttpRequestParams<Body, Principal>)
-  constructor(requestOrParams: HttpApiRequestType<Body, Principal> | ParseRawHttpRequestParams<Body, Principal>) {
+  constructor(
+    requestOrParams:
+      | HttpApiRequestType<Body, Principal>
+      | ParseRawHttpRequestParams<Body, Principal>,
+  ) {
     const parsed = 'raw' in requestOrParams ? parseRawHttpRequest(requestOrParams) : requestOrParams
     this.method = parsed.method
     this.url = parsed.url
@@ -346,12 +360,16 @@ export class HttpApiRequest<
       throw new Error('Unable to parse an empty request body.')
     }
     if (this.contentType === undefined) {
-      throw new Error('Unable to parse request body without a Content-Type header.')
+      throw new Error(
+        'Unable to parse request body without a Content-Type header.',
+      )
     }
 
     const parser = BodyParser.getParser<T, Body>(this.contentType.mediaType)
     if (parser === undefined) {
-      throw new Error(`No body parser registered for media type: ${this.contentType.mediaType}`)
+      throw new Error(
+        `No body parser registered for media type: ${this.contentType.mediaType}`,
+      )
     }
 
     return parser(this.body, this.contentType)

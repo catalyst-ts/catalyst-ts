@@ -36,7 +36,9 @@ describe('Accept Header', () => {
     })
 
     it('should handle parameters along with quality values', () => {
-      const result = parseAccept(['text/html;level=1;q=0.7, application/json;version=2'])
+      const result = parseAccept([
+        'text/html;level=1;q=0.7, application/json;version=2',
+      ])
       expect(result.mediaRanges).toHaveLength(2)
 
       // "application/json" has the default q=1.0, so should come first.
@@ -74,7 +76,9 @@ describe('Accept Header', () => {
         'text/html;q=invalid',
       ]
       invalidQualities.forEach((value) => {
-        expect(() => parseAccept([value])).toThrow('Quality value must be between 0 and 1')
+        expect(() => parseAccept([value])).toThrow(
+          'Quality value must be between 0 and 1',
+        )
       })
     })
 
@@ -119,19 +123,27 @@ describe('Accept Header', () => {
     })
 
     it('should throw for duplicate quality parameters', () => {
-      expect(() => parseAccept(['text/html;q=0.8;q=0.9'])).toThrow('Duplicate q parameter in media range')
+      expect(() => parseAccept(['text/html;q=0.8;q=0.9'])).toThrow(
+        'Duplicate q parameter in media range',
+      )
     })
 
     it('should throw for duplicate non-quality parameters', () => {
-      expect(() => parseAccept(['text/html;foo=bar;foo=baz'])).toThrow("Duplicate parameter 'foo' in media range")
+      expect(() => parseAccept(['text/html;foo=bar;foo=baz'])).toThrow(
+        "Duplicate parameter 'foo' in media range",
+      )
     })
 
     it('should throw if a parameter does not contain an "=" sign', () => {
-      expect(() => parseAccept(['text/html;foo'])).toThrow('Parameter must be a key=value pair')
+      expect(() => parseAccept(['text/html;foo'])).toThrow(
+        'Parameter must be a key=value pair',
+      )
     })
 
     it('should throw for invalid parameter names', () => {
-      expect(() => parseAccept(['text/html;foo(=bar'])).toThrow('Invalid parameter name: foo(')
+      expect(() => parseAccept(['text/html;foo(=bar'])).toThrow(
+        'Invalid parameter name: foo(',
+      )
     })
 
     it('should trim whitespace around media types and parameters', () => {

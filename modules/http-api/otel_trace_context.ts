@@ -38,7 +38,9 @@ const TRACEPARENT_REGEX = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/
  * @param headers Normalized HTTP headers
  * @returns TraceContext if valid, undefined otherwise
  */
-export function parseTraceContext(headers: Record<string, string | string[]>): TraceContext | undefined {
+export function parseTraceContext(
+  headers: Record<string, string | string[]>,
+): TraceContext | undefined {
   const traceparent = headers[TRACEPARENT_HEADER]
   if (!traceparent || Array.isArray(traceparent)) {
     return undefined

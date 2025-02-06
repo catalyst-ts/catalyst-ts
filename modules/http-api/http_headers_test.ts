@@ -6,8 +6,8 @@ import {
   HttpResponseHeaders,
   normalizeRequestHeader,
   normalizeResponseHeader,
-  normalizeResponseHeaders,
   parseRequestHeaders,
+  parseResponseHeaders,
   XHttpRequestHeaders,
   XHttpResponseHeaders,
 } from './http_headers.ts'
@@ -37,9 +37,13 @@ describe('HTTP Headers', () => {
     })
 
     it('should define common X-prefixed response headers', () => {
-      expect(XHttpResponseHeaders.X_Content_Type_Options).toBe('X-Content-Type-Options')
+      expect(XHttpResponseHeaders.X_Content_Type_Options).toBe(
+        'X-Content-Type-Options',
+      )
       expect(XHttpResponseHeaders.X_XSS_Protection).toBe('X-XSS-Protection')
-      expect(XHttpResponseHeaders.Content_Security_Policy).toBe('Content-Security-Policy')
+      expect(XHttpResponseHeaders.Content_Security_Policy).toBe(
+        'Content-Security-Policy',
+      )
     })
   })
 
@@ -166,20 +170,20 @@ describe('HTTP Headers', () => {
   describe('normalizeResponseHeaders', () => {
     it('should normalize multiple response headers', () => {
       const input = {
-        'content-type': 'application/json',
-        'CACHE-CONTROL': 'no-cache',
-        'x-content-type-options': 'nosniff',
-        'X-Custom-Response': 'value',
+        'content-type': ['application/json'],
+        'CACHE-CONTROL': ['no-cache'],
+        'x-content-type-options': ['nosniff'],
+        'X-Custom-Response': ['value'],
       }
 
       const expected = {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache',
-        'X-Content-Type-Options': 'nosniff',
-        'x-custom-response': 'value',
+        'Content-Type': ['application/json'],
+        'Cache-Control': ['no-cache'],
+        'X-Content-Type-Options': ['nosniff'],
+        'x-custom-response': ['value'],
       }
 
-      expect(normalizeResponseHeaders(input)).toEqual(expected)
+      expect(parseResponseHeaders(input)).toEqual(expected)
     })
 
     it('should handle array values', () => {
@@ -193,7 +197,7 @@ describe('HTTP Headers', () => {
         'Vary': ['Accept', 'Accept-Encoding'],
       }
 
-      expect(normalizeResponseHeaders(input)).toEqual(expected)
+      expect(parseResponseHeaders(input)).toEqual(expected)
     })
   })
 })

@@ -1,7 +1,7 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { parseContentType } from './request_content_type.ts'
+import { parseContentType } from './http_content_type.ts'
 import { MediaType } from './http_media_types.ts'
 
 describe('Content Type', () => {
@@ -11,7 +11,9 @@ describe('Content Type', () => {
       expect(MediaType.Xml).toBe('application/xml')
       expect(MediaType.Text).toBe('text/plain')
       expect(MediaType.Csv).toBe('text/csv')
-      expect(MediaType.FormUrlEncoded).toBe('application/x-www-form-urlencoded')
+      expect(MediaType.FormUrlEncoded).toBe(
+        'application/x-www-form-urlencoded',
+      )
       expect(MediaType.MultipartFormData).toBe('multipart/form-data')
       expect(MediaType.Binary).toBe('application/octet-stream')
       expect(MediaType.Pdf).toBe('application/pdf')
@@ -36,10 +38,22 @@ describe('Content Type', () => {
 
     it('should strip parameters from content type', () => {
       const cases = [
-        { input: 'application/json; charset=utf-8', expected: 'application/json' },
-        { input: 'application/json; profile=https://example.com/schema', expected: 'application/json' },
-        { input: 'text/plain; charset=utf-8; format=flowed', expected: 'text/plain' },
-        { input: 'application/json;charset=utf-8;profile=https://example.com/schema', expected: 'application/json' },
+        {
+          input: 'application/json; charset=utf-8',
+          expected: 'application/json',
+        },
+        {
+          input: 'application/json; profile=https://example.com/schema',
+          expected: 'application/json',
+        },
+        {
+          input: 'text/plain; charset=utf-8; format=flowed',
+          expected: 'text/plain',
+        },
+        {
+          input: 'application/json;charset=utf-8;profile=https://example.com/schema',
+          expected: 'application/json',
+        },
       ]
       cases.forEach(({ input, expected }) => {
         expect(parseContentType(input).mediaType).toBe(expected)
@@ -48,8 +62,14 @@ describe('Content Type', () => {
 
     it('should handle vendor and suffix variations', () => {
       const cases = [
-        { input: 'application/vnd.example.user+json', expected: 'application/json' },
-        { input: 'application/hal+json; profile=https://example.com/schema', expected: 'application/json' },
+        {
+          input: 'application/vnd.example.user+json',
+          expected: 'application/json',
+        },
+        {
+          input: 'application/hal+json; profile=https://example.com/schema',
+          expected: 'application/json',
+        },
       ]
       cases.forEach(({ input, expected }) => {
         expect(parseContentType(input).mediaType).toBe(expected)
@@ -79,7 +99,10 @@ describe('Content Type', () => {
 
     it('should extract profile URL from content type', () => {
       const cases = [
-        { input: 'application/json; profile=https://example.com/schema', expected: 'https://example.com/schema' },
+        {
+          input: 'application/json; profile=https://example.com/schema',
+          expected: 'https://example.com/schema',
+        },
         {
           input: 'application/json; charset=utf-8; profile=https://example.com/schema',
           expected: 'https://example.com/schema',
@@ -96,9 +119,18 @@ describe('Content Type', () => {
 
     it('should handle various profile parameter formats', () => {
       const cases = [
-        { input: 'application/json;profile=https://example.com/schema', expected: 'https://example.com/schema' },
-        { input: 'application/json; profile="https://example.com/schema"', expected: 'https://example.com/schema' },
-        { input: 'application/json;   profile=https://example.com/schema', expected: 'https://example.com/schema' },
+        {
+          input: 'application/json;profile=https://example.com/schema',
+          expected: 'https://example.com/schema',
+        },
+        {
+          input: 'application/json; profile="https://example.com/schema"',
+          expected: 'https://example.com/schema',
+        },
+        {
+          input: 'application/json;   profile=https://example.com/schema',
+          expected: 'https://example.com/schema',
+        },
       ]
       cases.forEach(({ input, expected }) => {
         expect(parseContentType(input).profile).toBe(expected)
@@ -127,9 +159,18 @@ describe('Content Type', () => {
 
     it('should extract vendor type from vendor content types', () => {
       const cases = [
-        { input: 'application/vnd.example.user+json', expected: 'example.user' },
-        { input: 'application/vnd.company.entity.v2+json', expected: 'company.entity.v2' },
-        { input: 'application/vnd.acme.resource+xml', expected: 'acme.resource' },
+        {
+          input: 'application/vnd.example.user+json',
+          expected: 'example.user',
+        },
+        {
+          input: 'application/vnd.company.entity.v2+json',
+          expected: 'company.entity.v2',
+        },
+        {
+          input: 'application/vnd.acme.resource+xml',
+          expected: 'acme.resource',
+        },
       ]
       cases.forEach(({ input, expected }) => {
         expect(parseContentType(input).vendorType).toBe(expected)
@@ -138,9 +179,18 @@ describe('Content Type', () => {
 
     it('should handle content types with parameters', () => {
       const cases = [
-        { input: 'application/vnd.example.user+json; charset=utf-8', expected: 'example.user' },
-        { input: 'application/vnd.company.entity+json; version=2', expected: 'company.entity' },
-        { input: 'application/vnd.company.entity.v2+json; version=2', expected: 'company.entity.v2' },
+        {
+          input: 'application/vnd.example.user+json; charset=utf-8',
+          expected: 'example.user',
+        },
+        {
+          input: 'application/vnd.company.entity+json; version=2',
+          expected: 'company.entity',
+        },
+        {
+          input: 'application/vnd.company.entity.v2+json; version=2',
+          expected: 'company.entity.v2',
+        },
       ]
       cases.forEach(({ input, expected }) => {
         expect(parseContentType(input).vendorType).toBe(expected)
@@ -152,7 +202,9 @@ describe('Content Type', () => {
     it('should throw error for empty content types', () => {
       const emptyInputs = ['', ' ', '\t', '\n']
       emptyInputs.forEach((input) => {
-        expect(() => parseContentType(input)).toThrow('Content type cannot be empty')
+        expect(() => parseContentType(input)).toThrow(
+          'Content type cannot be empty',
+        )
       })
     })
 
@@ -194,7 +246,9 @@ describe('Content Type', () => {
         'application/json; param name=value', // Space in parameter name
       ]
       invalidParams.forEach((input) => {
-        expect(() => parseContentType(input)).toThrow(/Invalid parameter name|Parameter name cannot be empty/)
+        expect(() => parseContentType(input)).toThrow(
+          /Invalid parameter name|Parameter name cannot be empty/,
+        )
       })
     })
 
@@ -222,7 +276,10 @@ describe('Content Type', () => {
     it('should handle quoted parameter values', () => {
       const cases = [
         { input: 'application/json; version="2.0"', version: '2.0' },
-        { input: 'application/json; profile="https://example.com/schema"', profile: 'https://example.com/schema' },
+        {
+          input: 'application/json; profile="https://example.com/schema"',
+          profile: 'https://example.com/schema',
+        },
       ]
       cases.forEach(({ input, profile, version }) => {
         const result = parseContentType(input)

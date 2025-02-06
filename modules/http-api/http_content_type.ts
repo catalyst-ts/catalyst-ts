@@ -12,7 +12,7 @@ export interface ContentType {
   /**
    * The original header value that was parsed.
    */
-  readonly value: string
+  readonly contentType: string
 
   /**
    * The base media type without parameters.
@@ -184,7 +184,7 @@ export function parseContentType(value: string): ContentType {
   const mediaType = `${type}/${subtype}`
 
   return {
-    value,
+    contentType,
     mediaType,
     profile,
     vendorType,
