@@ -366,7 +366,9 @@ export class HttpApiResponse<Body = HttpResponseBody> implements HttpApiResponse
 
     this.body = serializer!(body, _contentType!)
     this.contentType = _contentType
-    this.contentLength = typeof this.body === 'string' ? this.body.length : this.body?.length
+    this.contentLength = typeof this.body === 'string'
+      ? new TextEncoder().encode(this.body).length
+      : this.body?.byteLength
   }
 
   /**
