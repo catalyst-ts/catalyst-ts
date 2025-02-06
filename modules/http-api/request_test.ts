@@ -1,67 +1,363 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { HttpApiRequest, type RawHttpRequest } from './request.ts'
+import { BodyParser, HttpApiRequest, type HttpRequestBody, type RawHttpRequest } from './request.ts'
+import { HttpMethod } from './http_methods.ts'
+import { HttpRequestHeaders } from './http_headers.ts'
+import { MediaType } from './http_media_types.ts'
+import type { RouteMatchResult } from './request_routes.ts'
 
-class TestRequest extends HttpApiRequest {
+interface TestClaims {
+  id: string
+  roles: string[]
 }
 
-// Helper function to create a test request
-function createTestRequest(url: string): TestRequest {
+interface TestDetails {
+  name: string
+  email: string
+}
+
+// Helper function to create a test request with full configuration options
+function createTestRequest(options: {
+  method?: string
+  url?: string
+  headers?: Record<string, string[]>
+  body?: string | Uint8Array
+  matchRoute?: (path: string) => RouteMatchResult | undefined
+  parsePrincipal?: (headers: Record<string, string[]>) => unknown
+} = {}): HttpApiRequest {
   const raw: RawHttpRequest = {
-    method: 'GET',
-    url: `https://example.com/api${url}`,
-    headers: {},
+    method: options.method ?? 'GET',
+    url: options.url ?? 'https://example.com/api',
+    headers: options.headers ?? {},
+    body: options.body,
   }
-  return new TestRequest({ raw })
+  return new HttpApiRequest({
+    raw,
+    matchRoute: options.matchRoute,
+    parsePrincipal: options.parsePrincipal,
+  })
 }
 
-describe('ApiHttpRequest', () => {
+describe('HttpApiRequest', () => {
+  describe('HTTP Method Handling', () => {
+    it('should parse standard HTTP methods', () => {
+      const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
+      methods.forEach((method) => {
+        const request = createTestRequest({ method })
+        expect(request.method).toBe(method as HttpMethod)
+      })
+    })
+
+    it('should handle lowercase methods', () => {
+      const request = createTestRequest({ method: 'get' })
+      expect(request.method).toBe(HttpMethod.Get)
+    })
+
+    it('should throw on invalid methods', () => {
+      expect(() => createTestRequest({ method: 'INVALID' })).toThrow()
+    })
+  })
+
+  describe('URL and Path Handling', () => {
+    it('should parse URLs correctly', () => {
+      const request = createTestRequest({
+        url: 'https://example.com/api/users?page=1&sort=name#section',
+      })
+      expect(request.url.protocol).toBe('https:')
+      expect(request.url.host).toBe('example.com')
+      expect(request.url.pathname).toBe('/api/users')
+      expect(request.url.search).toBe('?page=1&sort=name')
+      expect(request.url.hash).toBe('#section')
+    })
+
+    it('should handle route matching', () => {
+      const matchRoute = (path: string): RouteMatchResult | undefined => {
+        if (path === '/api/users/123') {
+          return {
+            route: '/api/users/{id}',
+            path: '/api/users/123',
+            parameters: { id: '123' },
+          }
+        }
+        return undefined
+      }
+
+      const request = createTestRequest({
+        url: 'https://example.com/api/users/123',
+        matchRoute,
+      })
+
+      expect(request.route).toBe('/api/users/{id}')
+      expect(request.path).toBe('/api/users/123')
+      expect(request.pathParameters).toEqual({ id: '123' })
+    })
+
+    it('should handle URLs without route matching', () => {
+      const request = createTestRequest({
+        url: 'https://example.com/api/users/123',
+      })
+
+      expect(request.route).toBeUndefined()
+      expect(request.path).toBe('/api/users/123')
+      expect(request.pathParameters).toEqual({})
+    })
+  })
+
+  describe('Headers Handling', () => {
+    it('should normalize header names, custom headers are also case-insensitive', () => {
+      const request = createTestRequest({
+        headers: {
+          'content-type': ['application/json'],
+          'ACCEPT': ['application/json'],
+          'X-Custom-Header': ['value'],
+        },
+      })
+
+      expect(request.getHeader('Content-Type')).toBe('application/json')
+      expect(request.getHeader('Accept')).toBe('application/json')
+      expect(request.getHeader('x-custom-header')).toBe('value')
+      expect(request.getHeader('X-Custom-Header')).toBe('value')
+    })
+
+    it('should handle multiple header values', () => {
+      const request = createTestRequest({
+        headers: {
+          'accept': ['application/json', 'text/plain'],
+          'x-forwarded-for': ['10.0.0.1', '10.0.0.2'],
+        },
+      })
+
+      expect(request.getHeaders('accept')).toEqual(['application/json', 'text/plain'])
+      expect(request.getHeaders('x-forwarded-for')).toEqual(['10.0.0.1', '10.0.0.2'])
+    })
+
+    it('should return undefined for missing headers', () => {
+      const request = createTestRequest()
+      expect(request.getHeader('nonexistent')).toBeUndefined()
+      expect(request.getHeaders('nonexistent')).toEqual([])
+    })
+  })
+
+  describe('Principal Handling', () => {
+    it('should parse principal from headers', () => {
+      const parsePrincipal = (headers: Record<string, string[]>) => {
+        const auth = headers[HttpRequestHeaders.Authorization]?.[0]
+        if (auth === 'Bearer test-token') {
+          return {
+            id: 'user-123',
+            roles: ['admin'],
+            name: 'Test User',
+            email: 'test@example.com',
+          }
+        }
+        return undefined
+      }
+
+      const request = createTestRequest({
+        headers: {
+          'Authorization': ['Bearer test-token'],
+        },
+        parsePrincipal,
+      })
+
+      expect(request.principal).toBeDefined()
+      expect(request.principal).toEqual({
+        id: 'user-123',
+        roles: ['admin'],
+        name: 'Test User',
+        email: 'test@example.com',
+      })
+    })
+
+    it('should handle missing principal', () => {
+      const request = createTestRequest()
+      expect(request.principal).toBeUndefined()
+    })
+  })
+
+  describe('Content Type Handling', () => {
+    it('should parse content type header', () => {
+      const request = createTestRequest({
+        headers: {
+          'Content-Type': ['application/json; charset=utf-8'],
+        },
+      })
+
+      expect(request.contentType).toBeDefined()
+      expect(request.contentType?.mediaType).toBe('application/json')
+      expect(request.contentType?.parameters).toEqual({ charset: 'utf-8' })
+    })
+
+    it('should handle missing content type', () => {
+      const request = createTestRequest()
+      expect(request.contentType).toBeUndefined()
+    })
+  })
+
+  describe('Accept Header Handling', () => {
+    it('should parse accept header', () => {
+      const request = createTestRequest({
+        headers: {
+          'Accept': ['application/json;q=1.0, text/plain;q=0.9, */*;q=0.8'],
+        },
+      })
+
+      expect(request.accept).toBeDefined()
+      expect(request.accept?.mediaRanges).toHaveLength(3)
+      expect(request.accept?.mediaRanges[0].mediaType).toBe('application/json')
+      expect(request.accept?.mediaRanges[0].quality).toBe(1.0)
+    })
+
+    it('should handle missing accept header', () => {
+      const request = createTestRequest()
+      expect(request.accept).toBeUndefined()
+    })
+  })
+
+  describe('Body Handling', () => {
+    it('should parse JSON body', () => {
+      const request = createTestRequest({
+        headers: {
+          'Content-Type': ['application/json'],
+        },
+        body: '{"key": "value"}',
+      })
+
+      const body = request.getBody<{ key: string }>()
+      expect(body).toEqual({ key: 'value' })
+    })
+
+    it('should parse form-urlencoded body', () => {
+      const request = createTestRequest({
+        headers: {
+          'Content-Type': ['application/x-www-form-urlencoded'],
+        },
+        body: 'key=value&other=123',
+      })
+
+      const body = request.getBody<URLSearchParams>()
+      expect(body instanceof URLSearchParams).toBe(true)
+      expect(body.get('key')).toBe('value')
+      expect(body.get('other')).toBe('123')
+    })
+
+    it('should throw when parsing body without content type', () => {
+      const request = createTestRequest({
+        body: '{"key": "value"}',
+      })
+
+      expect(() => request.getBody()).toThrow('Unable to parse request body without a Content-Type header')
+    })
+
+    it('should throw when parsing body with unsupported media type', () => {
+      const request = createTestRequest({
+        headers: {
+          'Content-Type': ['application/unknown'],
+        },
+        body: 'some data',
+      })
+
+      expect(() => request.getBody()).toThrow('No body parser registered for media type: application/unknown')
+    })
+
+    it('should throw when parsing non-string body as JSON', () => {
+      const request = createTestRequest({
+        headers: {
+          'Content-Type': [MediaType.Json],
+        },
+        body: new Uint8Array([1, 2, 3]),
+      })
+
+      expect(() => request.getBody()).toThrow('Unable to parse a non-string request body')
+    })
+
+    it('should handle custom body parser', () => {
+      // Register a custom parser for test
+      const originalParsers = { ...BodyParser['parsers'] }
+      BodyParser.register(['text/csv'], (body: HttpRequestBody, _contentType) => {
+        if (typeof body !== 'string') {
+          throw new Error('Unable to parse a non-string request body.')
+        }
+        return body.split(',')
+      })
+
+      try {
+        const request = createTestRequest({
+          headers: {
+            'Content-Type': ['text/csv'],
+          },
+          body: 'a,b,c',
+        })
+
+        const body = request.getBody<string[]>()
+        expect(body).toEqual(['a', 'b', 'c'])
+      } finally {
+        // Restore original parsers
+        BodyParser['parsers'] = originalParsers
+      }
+    })
+  })
+
   describe('Query Parameters', () => {
     describe('getQueryParameter', () => {
       it('should get a single query parameter', () => {
-        const request = createTestRequest('?name=value')
+        const request = createTestRequest({
+          url: 'https://example.com/api?name=value',
+        })
         expect(request.getQueryParameter('name')).toBe('value')
         expect(request.getQueryParameter('missing')).toBeUndefined()
       })
 
       it('should get first value when multiple values exist', () => {
-        const request = createTestRequest('?name=value1&name=value2')
+        const request = createTestRequest({
+          url: 'https://example.com/api?name=value1&name=value2',
+        })
         expect(request.getQueryParameter('name')).toBe('value1')
       })
 
       it('should handle URL encoded values', () => {
-        const request = createTestRequest('?name=hello%20world&special=%26%3D%3F')
+        const request = createTestRequest({
+          url: 'https://example.com/api?name=hello%20world&special=%26%3D%3F',
+        })
         expect(request.getQueryParameter('name')).toBe('hello world')
         expect(request.getQueryParameter('special')).toBe('&=?')
       })
 
       it('should handle empty values', () => {
-        const request = createTestRequest('?empty=&name=value')
+        const request = createTestRequest({
+          url: 'https://example.com/api?empty=&name=value',
+        })
         expect(request.getQueryParameter('empty')).toBe('')
       })
     })
 
     describe('getQueryParameters', () => {
       it('should get all values for a query parameter', () => {
-        const request = createTestRequest('?name=value1&name=value2&name=value3')
+        const request = createTestRequest({
+          url: 'https://example.com/api?name=value1&name=value2&name=value3',
+        })
         expect(request.getQueryParameters('name')).toEqual(['value1', 'value2', 'value3'])
       })
 
       it('should return empty array for missing parameter', () => {
-        const request = createTestRequest('')
+        const request = createTestRequest()
         expect(request.getQueryParameters('missing')).toEqual([])
       })
 
       it('should handle empty values', () => {
-        const request = createTestRequest('?empty=&name=value')
+        const request = createTestRequest({
+          url: 'https://example.com/api?empty=&name=value',
+        })
         expect(request.getQueryParameters('empty')).toEqual([''])
       })
     })
 
     describe('Complex URL Handling', () => {
       it('should handle complex query strings', () => {
-        const request = createTestRequest('?filter=name%3Dtest&sort=-created&fields=id,name&page=1&limit=10')
+        const request = createTestRequest({
+          url: 'https://example.com/api?filter=name%3Dtest&sort=-created&fields=id,name&page=1&limit=10',
+        })
         expect(request.getQueryParameter('filter')).toBe('name=test')
         expect(request.getQueryParameter('sort')).toBe('-created')
         expect(request.getQueryParameter('fields')).toBe('id,name')
@@ -70,12 +366,16 @@ describe('ApiHttpRequest', () => {
       })
 
       it('should handle plus signs in URLs', () => {
-        const request = createTestRequest('?query=hello+world')
+        const request = createTestRequest({
+          url: 'https://example.com/api?query=hello+world',
+        })
         expect(request.getQueryParameter('query')).toBe('hello world')
       })
 
       it('should handle special characters in parameter names', () => {
-        const request = createTestRequest('?special.param=value&special[param]=value2')
+        const request = createTestRequest({
+          url: 'https://example.com/api?special.param=value&special[param]=value2',
+        })
         expect(request.getQueryParameter('special.param')).toBe('value')
         expect(request.getQueryParameter('special[param]')).toBe('value2')
       })

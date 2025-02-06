@@ -704,6 +704,7 @@ const _lookupResponseHeaders = Object.assign(
 
 /**
  * Ensures the header name is formatted according to it's canonical form.
+ * Custom headers are also case-insensitive, so they are normalized to lowercase.
  *
  * @param headerName
  * @returns
@@ -713,7 +714,7 @@ export function normalizeRequestHeader(headerName: string): string {
   if (canonical !== undefined) {
     return canonical
   }
-  return headerName
+  return headerName.toLowerCase()
 }
 
 /**
@@ -733,6 +734,7 @@ export function parseRequestHeaders(headers: Record<string, string[]>): Record<s
 
 /**
  * Ensures the header name is formatted according to it's canonical form.
+ * Custom headers are also case-insensitive, so they are normalized to lowercase.
  *
  * @param headerName
  * @returns
@@ -742,7 +744,7 @@ export function normalizeResponseHeader(headerName: string): string {
   if (canonical !== undefined) {
     return canonical
   }
-  return headerName
+  return headerName.toLowerCase()
 }
 
 /**
