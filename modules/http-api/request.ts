@@ -13,7 +13,7 @@ export type HttpRequestBody = string | Uint8Array
 /**
  * A function that parses a raw HTTP request body into a typed object.
  */
-export type BodyParser<T = unknown, Body = unknown> = (body: Body) => T
+export type BodyParser<T = unknown, Body = HttpRequestBody> = (body: Body) => T
 
 /**
  * A registry of body parsers.
