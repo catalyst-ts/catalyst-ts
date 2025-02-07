@@ -1,32 +1,15 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { BodySerializer, HttpApiResponse, type HttpResponseBody, type RawHttpResponse } from './response.ts'
+import { BodySerializer, HttpApiResponse, type HttpResponseBody } from './response.ts'
 import { HttpStatusCode } from './http_status_code.ts'
 import { HttpResponseHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
 
 describe('HttpApiResponse', () => {
   describe('Response Creation', () => {
-    it('should create response from raw response', () => {
-      const raw: RawHttpResponse = {
-        statusCode: 200,
-        headers: {
-          'Content-Type': ['application/json'],
-          'Content-Length': ['13'],
-        },
-        rawBody: '{"key":"value"}',
-      }
-
-      const response = new HttpApiResponse({ raw })
-      expect(response.statusCode).toBe(HttpStatusCode.Ok)
-      expect(response.contentType?.mediaType).toBe('application/json')
-      expect(response.contentLength).toBe(13)
-      expect(response.body).toBe('{"key":"value"}')
-    })
-
     it('should create response with no content', () => {
-      const response = HttpApiResponse.of({
+      const response = new HttpApiResponse({
         statusCode: HttpStatusCode.NoContent,
         headers: {},
       })
@@ -34,11 +17,11 @@ describe('HttpApiResponse', () => {
       expect(response.statusCode).toBe(HttpStatusCode.NoContent)
       expect(response.body).toBeUndefined()
       expect(response.contentType).toBeUndefined()
-      expect(response.contentLength).toBeUndefined()
+      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBeUndefined()
     })
 
     it('should create response with content type', () => {
-      const response = HttpApiResponse.of({
+      const response = new HttpApiResponse({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         contentType: {
@@ -51,7 +34,51 @@ describe('HttpApiResponse', () => {
 
       expect(response.statusCode).toBe(HttpStatusCode.Ok)
       expect(response.contentType?.mediaType).toBe(MediaType.Json)
-      expect(response.body).toBe('{"key":"value"}')
+      expect(response.body).toEqual({ key: 'value' })
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/json')
+      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('13')
+    })
+
+    it('should create response with vendor content type', () => {
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        contentType: {
+          contentType: 'application/vnd.example.user+json',
+          mediaType: MediaType.Json,
+          vendorType: 'example.user',
+          parameters: { version: '2' },
+        },
+        body: { id: '123', name: 'Test User' },
+      })
+
+      expect(response.statusCode).toBe(HttpStatusCode.Ok)
+      expect(response.contentType?.mediaType).toBe(MediaType.Json)
+      expect(response.contentType?.vendorType).toBe('example.user')
+      expect(response.body).toEqual({ id: '123', name: 'Test User' })
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/vnd.example.user+json; version=2')
+    })
+
+    it('should create response with profile', () => {
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        contentType: {
+          contentType: 'application/json; profile="https://example.com/schema"',
+          mediaType: MediaType.Json,
+          profile: 'https://example.com/schema',
+          parameters: {},
+        },
+        body: { key: 'value' },
+      })
+
+      expect(response.statusCode).toBe(HttpStatusCode.Ok)
+      expect(response.contentType?.mediaType).toBe(MediaType.Json)
+      expect(response.contentType?.profile).toBe('https://example.com/schema')
+      expect(response.body).toEqual({ key: 'value' })
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe(
+        'application/json; profile="https://example.com/schema"',
+      )
     })
   })
 
@@ -97,61 +124,39 @@ describe('HttpApiResponse', () => {
   })
 
   describe('Body Handling', () => {
-    it('should set and get JSON body', () => {
+    it('should handle JSON body', () => {
       const response = new HttpApiResponse({
         statusCode: HttpStatusCode.Ok,
         headers: {},
+        contentType: {
+          contentType: MediaType.Json,
+          mediaType: MediaType.Json,
+          parameters: {},
+        },
+        body: { key: 'value' },
       })
 
-      const body = { key: 'value' }
-      response.setBody(body, {
-        contentType: MediaType.Json,
-        mediaType: MediaType.Json,
-        parameters: {},
-      })
-
-      expect(response.body).toBe('{"key":"value"}')
-      expect(response.getBody<typeof body>()).toEqual(body)
+      expect(response.body).toEqual({ key: 'value' })
+      expect(response.rawBody).toBe('{"key":"value"}')
+      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('13')
     })
 
     it('should handle binary body', () => {
-      const response = new HttpApiResponse({
-        statusCode: HttpStatusCode.Ok,
-        headers: {},
-      })
-
       const binaryData = new Uint8Array([1, 2, 3])
-      response.setBody(binaryData, {
-        contentType: 'application/octet-stream',
-        mediaType: 'application/octet-stream',
-        parameters: {},
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        contentType: {
+          contentType: MediaType.Binary,
+          mediaType: MediaType.Binary,
+          parameters: {},
+        },
+        body: binaryData,
       })
 
-      expect(response.contentLength).toBe(3)
       expect(response.body).toBe(binaryData)
-    })
-
-    it('should throw when setting body without content type', () => {
-      const response = new HttpApiResponse({
-        statusCode: HttpStatusCode.Ok,
-        headers: {},
-      })
-
-      expect(() => response.setBody({ key: 'value' })).toThrow(
-        'Unable to serialize response body without a Content-Type header',
-      )
-    })
-
-    it('should throw when getting body without content type', () => {
-      const response = new HttpApiResponse({
-        statusCode: HttpStatusCode.Ok,
-        headers: {},
-        body: '{"key":"value"}',
-      })
-
-      expect(() => response.getBody()).toThrow(
-        'Unable to parse response body without a Content-Type header',
-      )
+      expect(response.rawBody).toBe(binaryData)
+      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('3')
     })
 
     it('should handle custom serializer', () => {
@@ -168,52 +173,21 @@ describe('HttpApiResponse', () => {
         const response = new HttpApiResponse({
           statusCode: HttpStatusCode.Ok,
           headers: {},
+          contentType: {
+            contentType: 'text/csv',
+            mediaType: 'text/csv',
+            parameters: {},
+          },
+          body: ['a', 'b', 'c'],
         })
 
-        response.setBody(['a', 'b', 'c'], {
-          contentType: 'text/csv',
-          mediaType: 'text/csv',
-          parameters: {},
-        })
-
-        expect(response.body).toBe('a,b,c')
+        expect(response.body).toEqual(['a', 'b', 'c'])
+        expect(response.rawBody).toBe('a,b,c')
+        expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('5')
       } finally {
         // Restore original serializers
         BodySerializer['serializers'] = originalSerializers
       }
-    })
-  })
-
-  describe('Content Type and Length', () => {
-    it('should update content length when body changes', () => {
-      const response = new HttpApiResponse({
-        statusCode: HttpStatusCode.Ok,
-        headers: {},
-      })
-
-      response.setBody('Hello World', {
-        contentType: 'text/plain',
-        mediaType: 'text/plain',
-        parameters: {},
-      })
-
-      expect(response.contentLength).toBe(11)
-    })
-
-    it('should clear content type and length when body is cleared', () => {
-      const response = new HttpApiResponse({
-        statusCode: HttpStatusCode.Ok,
-        headers: {
-          'Content-Type': ['text/plain'],
-          'Content-Length': ['11'],
-        },
-        body: 'Hello World',
-      })
-
-      response.setBody(undefined)
-      expect(response.contentType).toBeUndefined()
-      expect(response.contentLength).toBeUndefined()
-      expect(response.body).toBeUndefined()
     })
   })
 
@@ -228,16 +202,16 @@ describe('HttpApiResponse', () => {
     })
 
     it('should throw for unsupported media types', () => {
-      const response = new HttpApiResponse({
-        statusCode: HttpStatusCode.Ok,
-        headers: {},
-      })
-
       expect(() =>
-        response.setBody('data', {
-          contentType: 'application/unknown',
-          mediaType: 'application/unknown',
-          parameters: {},
+        new HttpApiResponse({
+          statusCode: HttpStatusCode.Ok,
+          headers: {},
+          contentType: {
+            contentType: 'application/unknown',
+            mediaType: 'application/unknown',
+            parameters: {},
+          },
+          body: 'data',
         })
       ).toThrow('No serializer found for content type: application/unknown')
     })

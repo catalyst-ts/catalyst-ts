@@ -238,7 +238,7 @@ describe('HttpApiRequest', () => {
         body: '{"key": "value"}',
       })
 
-      const body = request.getBody<{ key: string }>()
+      const body = request.body as { key: string }
       expect(body).toEqual({ key: 'value' })
     })
 
@@ -250,46 +250,10 @@ describe('HttpApiRequest', () => {
         body: 'key=value&other=123',
       })
 
-      const body = request.getBody<URLSearchParams>()
+      const body = request.body as URLSearchParams
       expect(body instanceof URLSearchParams).toBe(true)
       expect(body.get('key')).toBe('value')
       expect(body.get('other')).toBe('123')
-    })
-
-    it('should throw when parsing body without content type', () => {
-      const request = createTestRequest({
-        body: '{"key": "value"}',
-      })
-
-      expect(() => request.getBody()).toThrow(
-        'Unable to parse request body without a Content-Type header',
-      )
-    })
-
-    it('should throw when parsing body with unsupported media type', () => {
-      const request = createTestRequest({
-        headers: {
-          'Content-Type': ['application/unknown'],
-        },
-        body: 'some data',
-      })
-
-      expect(() => request.getBody()).toThrow(
-        'No body parser registered for media type: application/unknown',
-      )
-    })
-
-    it('should throw when parsing non-string body as JSON', () => {
-      const request = createTestRequest({
-        headers: {
-          'Content-Type': [MediaType.Json],
-        },
-        body: new Uint8Array([1, 2, 3]),
-      })
-
-      expect(() => request.getBody()).toThrow(
-        'Unable to parse a non-string request body',
-      )
     })
 
     it('should handle custom body parser', () => {
@@ -313,12 +277,48 @@ describe('HttpApiRequest', () => {
           body: 'a,b,c',
         })
 
-        const body = request.getBody<string[]>()
+        const body = request.body as string[]
         expect(body).toEqual(['a', 'b', 'c'])
       } finally {
         // Restore original parsers
         BodyParser['parsers'] = originalParsers
       }
+    })
+
+    it('should throw when parsing body without content type', () => {
+      const request = createTestRequest({
+        body: '{"key": "value"}',
+      })
+
+      expect(() => request.body).toThrow(
+        'Unable to parse request body without a Content-Type header',
+      )
+    })
+
+    it('should throw when parsing body with unsupported media type', () => {
+      const request = createTestRequest({
+        headers: {
+          'Content-Type': ['application/unknown'],
+        },
+        body: 'some data',
+      })
+
+      expect(() => request.body).toThrow(
+        'No body parser registered for media type: application/unknown',
+      )
+    })
+
+    it('should throw when parsing non-string body as JSON', () => {
+      const request = createTestRequest({
+        headers: {
+          'Content-Type': [MediaType.Json],
+        },
+        body: new Uint8Array([1, 2, 3]),
+      })
+
+      expect(() => request.body).toThrow(
+        'Unable to parse a non-string request body',
+      )
     })
   })
 
