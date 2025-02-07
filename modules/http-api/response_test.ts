@@ -258,7 +258,12 @@ describe('HttpApiResponse', () => {
       })
 
       // Should preserve the original content type since it's compatible with the accept header
-      expect(response.contentType).toEqual(contentType)
+      expect(response.contentType).toEqual({
+        contentType: 'application/vnd.example.user+json',
+        mediaType: MediaType.Json,
+        vendorType: 'example.user',
+        parameters: { version: '2' },
+      })
       expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/vnd.example.user+json; version=2')
     })
 

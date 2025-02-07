@@ -156,14 +156,18 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
     let serializer: BodySerializer | undefined = undefined
 
     if (body !== undefined && accept !== undefined) {
+      // Try each media range in order of quality
       for (const mediaRange of accept.mediaRanges) {
-        contentType = {
-          contentType: contentType?.contentType ?? mediaRange.mediaType,
-          mediaType: contentType?.mediaType ?? mediaRange.mediaType,
-          parameters: contentType?.parameters ?? {},
-        }
         serializer = BodySerializer.getSerializer(mediaRange.mediaType)
-        if (contentType !== undefined && serializer !== undefined) {
+        if (serializer !== undefined) {
+          // Only update content type if one wasn't provided
+          if (contentType === undefined) {
+            contentType = {
+              contentType: mediaRange.mediaType,
+              mediaType: mediaRange.mediaType,
+              parameters: mediaRange.parameters,
+            }
+          }
           break
         }
       }
