@@ -150,6 +150,11 @@ interface HttpResponseWithContentTypeParams<T = unknown> {
   readonly body: T
 }
 
+export interface HttpResponseParams<T = unknown> {
+  readonly response: Omit<HttpApiResponseType<T>, 'rawBody'>
+  readonly serializer?: BodySerializer
+}
+
 /**
  * A high-level representation of an HTTP response.
  */
@@ -161,48 +166,55 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
   readonly rawBody?: HttpResponseBody
   readonly body?: T
 
-  // static of<T = unknown>(params: HttpResponseNoContentParams): HttpApiResponse<T>
-  // static of<T = unknown>(params: HttpResponseWithAcceptParams<T>): HttpApiResponse<T>
-  // static of<T = unknown>(params: HttpResponseWithContentTypeParams<T>): HttpApiResponse<T>
-  // static of(
-  //   params: HttpResponseNoContentParams | HttpResponseWithAcceptParams | HttpResponseWithContentTypeParams,
-  // ): HttpApiResponse {
-  //   const response = new HttpApiResponse({
-  //     statusCode: params.statusCode,
-  //     headers: params.headers,
-  //     traceContext: params.traceContext,
-  //   })
+  static of<T = unknown>(params: HttpResponseNoContentParams): HttpApiResponse<T>
+  static of<T = unknown>(params: HttpResponseWithAcceptParams<T>): HttpApiResponse<T>
+  static of<T = unknown>(params: HttpResponseWithContentTypeParams<T>): HttpApiResponse<T>
+  static of(
+    params: HttpResponseNoContentParams | HttpResponseWithAcceptParams | HttpResponseWithContentTypeParams,
+  ): HttpApiResponse {
+    const statusCode = params.statusCode
+    const headers = params.headers
+    const traceContext = params.traceContext
+    const body = 'body' in params ? params.body : undefined
+    const contentType = 'contentType' in params ? params.contentType : undefined
+    const accept = 'accept' in params ? params.accept : undefined
+    let serializer: BodySerializer | undefined = undefined
 
-  //   if ('body' in params) {
-  //     if ('contentType' in params) {
-  //       response.setBody(params.body, params.contentType)
-  //     } else if ('accept' in params) {
-  //       let contentType: ContentType | undefined = undefined
-  //       let serializer: BodySerializer | undefined
+    if (body !== undefined && accept !== undefined) {
+      let contentType: ContentType | undefined = undefined
+      let serializer: BodySerializer | undefined
 
-  //       for (const mediaRange of params.accept.mediaRanges) {
-  //         contentType = {
-  //           contentType: mediaRange.mediaType,
-  //           mediaType: mediaRange.mediaType,
-  //           parameters: {},
-  //         }
-  //         serializer = BodySerializer.getSerializer(mediaRange.mediaType)
-  //         if (contentType !== undefined && serializer !== undefined) {
-  //           break
-  //         }
-  //       }
-  //       if (serializer === undefined) {
-  //         throw new Error('No serializer found for media ranges in accept request header')
-  //       }
+      for (const mediaRange of accept.mediaRanges) {
+        contentType = {
+          contentType: mediaRange.mediaType,
+          mediaType: mediaRange.mediaType,
+          parameters: {},
+        }
+        serializer = BodySerializer.getSerializer(mediaRange.mediaType)
+        if (contentType !== undefined && serializer !== undefined) {
+          break
+        }
+      }
+      if (serializer === undefined) {
+        throw new Error('No serializer found for media ranges in accept request header')
+      }
+    }
 
-  //       response.setBody(params.body, contentType)
-  //     }
-  //   }
+    return new HttpApiResponse({
+      response: {
+        statusCode,
+        headers,
+        traceContext,
+        body,
+        contentType,
+      },
+      serializer,
+    })
+  }
 
-  //   return response as HttpApiResponse
-  // }
+  constructor(params: HttpResponseParams<T>) {
+    const response = params.response
 
-  constructor(response: Omit<HttpApiResponseType<T>, 'rawBody'>) {
     this.statusCode = parseHttpStatusCode(response.statusCode)
     this.headers = parseResponseHeaders(response.headers)
 
@@ -223,7 +235,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
       this.body = response.body
 
       const mediaType = this.contentType?.mediaType ?? MediaType.Json
-      const serializer = BodySerializer.getSerializer(mediaType)
+      const serializer = params.serializer ?? BodySerializer.getSerializer(mediaType)
       if (serializer === undefined) {
         throw new Error(`No serializer found for content type: ${mediaType}`)
       }
