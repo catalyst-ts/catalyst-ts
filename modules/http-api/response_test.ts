@@ -37,7 +37,7 @@ describe('HttpApiResponse', () => {
       expect(response.contentType?.mediaType).toBe(MediaType.Json)
       expect(response.body).toEqual({ key: 'value' })
       expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/json')
-      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('13')
+      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('15')
     })
 
     it('should create response with existing headers', () => {
@@ -123,7 +123,7 @@ describe('HttpApiResponse', () => {
 
       expect(response.body).toEqual({ key: 'value' })
       expect(response.rawBody).toBe('{"key":"value"}')
-      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('13')
+      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('15')
     })
 
     it('should handle binary body', () => {

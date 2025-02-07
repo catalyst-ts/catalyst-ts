@@ -56,7 +56,18 @@ export const BodySerializer: BodySerializerRegistry = new BodySerializerRegistry
  * Register a body serializer for the JSON media type.
  */
 BodySerializer.register([MediaType.Json], (body, _contentType) => {
-  return JSON.stringify(body)
+  // Use the most compact JSON stringification possible
+  return JSON.stringify(body, null, 0).replace(/\s/g, '')
+})
+
+/**
+ * Register a body serializer for binary data.
+ */
+BodySerializer.register([MediaType.Binary], (body, _contentType) => {
+  if (body instanceof Uint8Array) {
+    return body
+  }
+  throw new Error('Binary content type requires Uint8Array body')
 })
 
 /**

@@ -221,19 +221,18 @@ export function contentTypeToHeader(params: Omit<ContentType, 'contentType'>): s
   // Build the content type, including vendor type if present
   let contentType = params.vendorType ? `${type}/vnd.${params.vendorType}+${subtype}` : params.mediaType
 
-  // Combine parameters with profile if it exists
-  const allParameters = { ...params.parameters }
+  // Add profile parameter first if it exists
   if (params.profile) {
-    allParameters.profile = params.profile
+    contentType += `; profile="${params.profile}"`
   }
 
-  // Add each parameter as key=value pairs
-  for (const [key, value] of Object.entries(allParameters)) {
-    // Skip empty values
-    if (value === undefined || value === '') continue
+  // Add other parameters, excluding profile if it was already added
+  for (const [key, value] of Object.entries(params.parameters)) {
+    // Skip empty values and profile parameter if profile property exists
+    if (value === undefined || value === '' || (key === 'profile' && params.profile !== undefined)) continue
 
-    // If the value contains special characters, quote it
-    const needsQuotes = /[;,\s"]/.test(value)
+    // Quote values that contain special characters
+    const needsQuotes = /[;,\s"]/.test(value) || value.includes('://')
     const formattedValue = needsQuotes ? `"${value}"` : value
 
     contentType += `; ${key}=${formattedValue}`
