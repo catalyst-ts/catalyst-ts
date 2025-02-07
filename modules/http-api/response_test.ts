@@ -5,7 +5,7 @@ import { BodySerializer, HttpApiResponse } from './response.ts'
 import { HttpStatusCode } from './http_status_code.ts'
 import { HttpResponseHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
-import { type TraceContext } from './otel_trace_context.ts'
+import type { TraceContext } from './otel_trace_context.ts'
 
 describe('HttpApiResponse', () => {
   describe('Basic Response Creation', () => {
