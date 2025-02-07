@@ -130,19 +130,19 @@ describe('HttpApiResponse', () => {
           mediaType: MediaType.Json,
           parameters: {},
         },
-        body: { 
-          nested: { 
+        body: {
+          nested: {
             array: [1, 2, 3],
-            object: { key: 'value' }
-          }
+            object: { key: 'value' },
+          },
         },
       })
 
-      expect(response.body).toEqual({ 
-        nested: { 
+      expect(response.body).toEqual({
+        nested: {
           array: [1, 2, 3],
-          object: { key: 'value' }
-        }
+          object: { key: 'value' },
+        },
       })
       expect(response.rawBody).toBe('{"nested":{"array":[1,2,3],"object":{"key":"value"}}}')
       const expectedLength = new TextEncoder().encode('{"nested":{"array":[1,2,3],"object":{"key":"value"}}}').length

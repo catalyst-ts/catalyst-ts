@@ -1,13 +1,9 @@
-import type { TraceContext } from './otel_trace_context.ts'
-import type { ContentType } from './http_content_type.ts'
-import { normalizeResponseHeader } from './http_headers.ts'
-import type { Accept } from './request_accept.ts'
-import { type HttpStatusCode, parseHttpStatusCode } from './http_status_code.ts'
-import { parseResponseHeaders } from './http_headers.ts'
-import { traceContextToHeaders } from './otel_trace_context.ts'
-import { HttpResponseHeaders } from './http_headers.ts'
-import { contentTypeToHeader } from './http_content_type.ts'
+import { type ContentType, contentTypeToHeader } from './http_content_type.ts'
+import { HttpResponseHeaders, normalizeResponseHeader, parseResponseHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
+import { type HttpStatusCode, parseHttpStatusCode } from './http_status_code.ts'
+import { type TraceContext, traceContextToHeaders } from './otel_trace_context.ts'
+import type { Accept } from './request_accept.ts'
 
 /**
  * Limiting the types to text and smaller binary data structures.

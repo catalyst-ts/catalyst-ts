@@ -1,8 +1,8 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { parseAccept } from './request_accept.ts'
 import { MediaType, WildcardMediaType } from './http_media_types.ts'
+import { parseAccept } from './request_accept.ts'
 
 describe('Accept Header', () => {
   describe('Accept constants', () => {
