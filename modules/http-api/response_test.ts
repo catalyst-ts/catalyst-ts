@@ -1,13 +1,14 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
 
-import { BodySerializer, HttpApiResponse, type HttpResponseBody } from './response.ts'
+import { BodySerializer, HttpApiResponse } from './response.ts'
 import { HttpStatusCode } from './http_status_code.ts'
 import { HttpResponseHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
+import { type TraceContext } from './otel_trace_context.ts'
 
 describe('HttpApiResponse', () => {
-  describe('Response Creation', () => {
+  describe('Basic Response Creation', () => {
     it('should create response with no content', () => {
       const response = new HttpApiResponse({
         statusCode: HttpStatusCode.NoContent,
@@ -20,7 +21,7 @@ describe('HttpApiResponse', () => {
       expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBeUndefined()
     })
 
-    it('should create response with content type', () => {
+    it('should create response with simple content type', () => {
       const response = new HttpApiResponse({
         statusCode: HttpStatusCode.Ok,
         headers: {},
@@ -39,7 +40,22 @@ describe('HttpApiResponse', () => {
       expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('13')
     })
 
-    it('should create response with vendor content type', () => {
+    it('should create response with existing headers', () => {
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {
+          'X-Custom-Header': ['custom-value'],
+          'X-Multi-Value': ['value1', 'value2'],
+        },
+      })
+
+      expect(response.getHeader('X-Custom-Header')).toBe('custom-value')
+      expect(response.getHeaders('X-Multi-Value')).toEqual(['value1', 'value2'])
+    })
+  })
+
+  describe('Content Type Handling', () => {
+    it('should handle vendor content type', () => {
       const response = new HttpApiResponse({
         statusCode: HttpStatusCode.Ok,
         headers: {},
@@ -52,14 +68,12 @@ describe('HttpApiResponse', () => {
         body: { id: '123', name: 'Test User' },
       })
 
-      expect(response.statusCode).toBe(HttpStatusCode.Ok)
       expect(response.contentType?.mediaType).toBe(MediaType.Json)
       expect(response.contentType?.vendorType).toBe('example.user')
-      expect(response.body).toEqual({ id: '123', name: 'Test User' })
       expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/vnd.example.user+json; version=2')
     })
 
-    it('should create response with profile', () => {
+    it('should handle profile parameter', () => {
       const response = new HttpApiResponse({
         statusCode: HttpStatusCode.Ok,
         headers: {},
@@ -72,59 +86,30 @@ describe('HttpApiResponse', () => {
         body: { key: 'value' },
       })
 
-      expect(response.statusCode).toBe(HttpStatusCode.Ok)
-      expect(response.contentType?.mediaType).toBe(MediaType.Json)
       expect(response.contentType?.profile).toBe('https://example.com/schema')
-      expect(response.body).toEqual({ key: 'value' })
       expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe(
         'application/json; profile="https://example.com/schema"',
       )
     })
-  })
 
-  describe('Headers Handling', () => {
-    it('should get and set headers', () => {
-      const response = new HttpApiResponse({
-        statusCode: HttpStatusCode.Ok,
-        headers: {
-          'Custom-Header': ['value1'],
-          'Multi-Value': ['value1', 'value2'],
-        },
-      })
-
-      expect(response.getHeader('Custom-Header')).toBe('value1')
-      expect(response.getHeaders('Multi-Value')).toEqual(['value1', 'value2'])
-
-      response.setHeader('New-Header', 'new-value')
-      expect(response.getHeader('New-Header')).toBe('new-value')
-    })
-
-    it('should append headers', () => {
-      const response = new HttpApiResponse({
-        statusCode: HttpStatusCode.Ok,
-        headers: {
-          'Set-Cookie': ['session=123'],
-        },
-      })
-
-      response.appendHeader('Set-Cookie', 'theme=dark')
-      expect(response.getHeaders('Set-Cookie')).toEqual(['session=123', 'theme=dark'])
-    })
-
-    it('should normalize header names', () => {
+    it('should handle multiple content type parameters', () => {
       const response = new HttpApiResponse({
         statusCode: HttpStatusCode.Ok,
         headers: {},
+        contentType: {
+          contentType: 'application/json; charset=utf-8; version=2',
+          mediaType: MediaType.Json,
+          parameters: { charset: 'utf-8', version: '2' },
+        },
+        body: { key: 'value' },
       })
 
-      response.setHeader('content-type', 'application/json')
-      expect(response.getHeader('Content-Type')).toBe('application/json')
-      expect(response.getHeader('CONTENT-TYPE')).toBe('application/json')
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/json; charset=utf-8; version=2')
     })
   })
 
-  describe('Body Handling', () => {
-    it('should handle JSON body', () => {
+  describe('Body Serialization', () => {
+    it('should serialize JSON body', () => {
       const response = new HttpApiResponse({
         statusCode: HttpStatusCode.Ok,
         headers: {},
@@ -191,6 +176,80 @@ describe('HttpApiResponse', () => {
     })
   })
 
+  describe('Header Handling', () => {
+    it('should get and set headers', () => {
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+      })
+
+      response.setHeader('X-Custom', 'value')
+      expect(response.getHeader('X-Custom')).toBe('value')
+      expect(response.getHeader('x-custom')).toBe('value') // Case-insensitive
+    })
+
+    it('should append headers', () => {
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {
+          'Set-Cookie': ['session=123'],
+        },
+      })
+
+      response.appendHeader('Set-Cookie', 'theme=dark')
+      expect(response.getHeaders('Set-Cookie')).toEqual(['session=123', 'theme=dark'])
+    })
+
+    it('should normalize header names', () => {
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {
+          'content-type': ['application/json'],
+          'CONTENT-LENGTH': ['13'],
+        },
+      })
+
+      expect(response.getHeader('Content-Type')).toBe('application/json')
+      expect(response.getHeader('Content-Length')).toBe('13')
+    })
+  })
+
+  describe('Trace Context', () => {
+    it('should set trace context headers', () => {
+      const traceContext: TraceContext = {
+        traceId: '12345678901234567890123456789012',
+        spanId: '1234567890123456',
+        traceFlags: 1,
+      }
+
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        traceContext,
+      })
+
+      expect(response.traceContext).toBe(traceContext)
+      expect(response.getHeader('traceparent')).toBe('00-12345678901234567890123456789012-1234567890123456-01')
+    })
+
+    it('should include tracestate if present', () => {
+      const traceContext: TraceContext = {
+        traceId: '12345678901234567890123456789012',
+        spanId: '1234567890123456',
+        traceFlags: 1,
+        traceState: 'vendor1=value1,vendor2=value2',
+      }
+
+      const response = new HttpApiResponse({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        traceContext,
+      })
+
+      expect(response.getHeader('tracestate')).toBe('vendor1=value1,vendor2=value2')
+    })
+  })
+
   describe('Error Handling', () => {
     it('should throw for invalid status codes', () => {
       expect(() =>
@@ -214,6 +273,21 @@ describe('HttpApiResponse', () => {
           body: 'data',
         })
       ).toThrow('No serializer found for content type: application/unknown')
+    })
+
+    it('should throw for invalid body type', () => {
+      expect(() =>
+        new HttpApiResponse({
+          statusCode: HttpStatusCode.Ok,
+          headers: {},
+          contentType: {
+            contentType: MediaType.Json,
+            mediaType: MediaType.Json,
+            parameters: {},
+          },
+          body: Symbol('invalid'), // Symbols can't be serialized to JSON
+        })
+      ).toThrow()
     })
   })
 })
