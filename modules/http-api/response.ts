@@ -172,23 +172,20 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
   static of(
     params: HttpResponseNoContentParams | HttpResponseWithAcceptParams | HttpResponseWithContentTypeParams,
   ): HttpApiResponse {
+    const accept = 'accept' in params ? params.accept : undefined
     const statusCode = params.statusCode
     const headers = params.headers
     const traceContext = params.traceContext
     const body = 'body' in params ? params.body : undefined
-    const contentType = 'contentType' in params ? params.contentType : undefined
-    const accept = 'accept' in params ? params.accept : undefined
+    let contentType = 'contentType' in params ? params.contentType : undefined
     let serializer: BodySerializer | undefined = undefined
 
     if (body !== undefined && accept !== undefined) {
-      let contentType: ContentType | undefined = undefined
-      let serializer: BodySerializer | undefined
-
       for (const mediaRange of accept.mediaRanges) {
         contentType = {
-          contentType: mediaRange.mediaType,
-          mediaType: mediaRange.mediaType,
-          parameters: {},
+          contentType: contentType?.contentType ?? mediaRange.mediaType,
+          mediaType: contentType?.mediaType ?? mediaRange.mediaType,
+          parameters: contentType?.parameters ?? {},
         }
         serializer = BodySerializer.getSerializer(mediaRange.mediaType)
         if (contentType !== undefined && serializer !== undefined) {

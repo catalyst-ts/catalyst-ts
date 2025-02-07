@@ -10,7 +10,7 @@ import type { TraceContext } from './otel_trace_context.ts'
 describe('HttpApiResponse', () => {
   describe('Basic Response Creation', () => {
     it('should create response with no content', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.NoContent,
         headers: {},
       })
@@ -22,7 +22,7 @@ describe('HttpApiResponse', () => {
     })
 
     it('should create response with simple content type', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         contentType: {
@@ -41,7 +41,7 @@ describe('HttpApiResponse', () => {
     })
 
     it('should create response with existing headers', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {
           'X-Custom-Header': ['custom-value'],
@@ -56,7 +56,7 @@ describe('HttpApiResponse', () => {
 
   describe('Content Type Handling', () => {
     it('should handle vendor content type', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         contentType: {
@@ -74,7 +74,7 @@ describe('HttpApiResponse', () => {
     })
 
     it('should handle profile parameter', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         contentType: {
@@ -93,7 +93,7 @@ describe('HttpApiResponse', () => {
     })
 
     it('should handle multiple content type parameters', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         contentType: {
@@ -110,7 +110,7 @@ describe('HttpApiResponse', () => {
 
   describe('Body Serialization', () => {
     it('should serialize JSON body', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         contentType: {
@@ -128,7 +128,7 @@ describe('HttpApiResponse', () => {
 
     it('should handle binary body', () => {
       const binaryData = new Uint8Array([1, 2, 3])
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         contentType: {
@@ -155,7 +155,7 @@ describe('HttpApiResponse', () => {
       })
 
       try {
-        const response = new HttpApiResponse({
+        const response = HttpApiResponse.of({
           statusCode: HttpStatusCode.Ok,
           headers: {},
           contentType: {
@@ -178,7 +178,7 @@ describe('HttpApiResponse', () => {
 
   describe('Header Handling', () => {
     it('should get and set headers', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
       })
@@ -189,7 +189,7 @@ describe('HttpApiResponse', () => {
     })
 
     it('should append headers', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {
           'Set-Cookie': ['session=123'],
@@ -201,7 +201,7 @@ describe('HttpApiResponse', () => {
     })
 
     it('should normalize header names', () => {
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {
           'content-type': ['application/json'],
@@ -222,7 +222,7 @@ describe('HttpApiResponse', () => {
         traceFlags: 1,
       }
 
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         traceContext,
@@ -240,7 +240,7 @@ describe('HttpApiResponse', () => {
         traceState: 'vendor1=value1,vendor2=value2',
       }
 
-      const response = new HttpApiResponse({
+      const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
         traceContext,
@@ -253,7 +253,7 @@ describe('HttpApiResponse', () => {
   describe('Error Handling', () => {
     it('should throw for invalid status codes', () => {
       expect(() =>
-        new HttpApiResponse({
+        HttpApiResponse.of({
           statusCode: 999,
           headers: {},
         })
@@ -262,7 +262,7 @@ describe('HttpApiResponse', () => {
 
     it('should throw for unsupported media types', () => {
       expect(() =>
-        new HttpApiResponse({
+        HttpApiResponse.of({
           statusCode: HttpStatusCode.Ok,
           headers: {},
           contentType: {
@@ -277,7 +277,7 @@ describe('HttpApiResponse', () => {
 
     it('should throw for invalid body type', () => {
       expect(() =>
-        new HttpApiResponse({
+        HttpApiResponse.of({
           statusCode: HttpStatusCode.Ok,
           headers: {},
           contentType: {
@@ -288,6 +288,41 @@ describe('HttpApiResponse', () => {
           body: Symbol('invalid'), // Symbols can't be serialized to JSON
         })
       ).toThrow()
+    })
+  })
+
+  describe('Accept Header Handling', () => {
+    it('should handle response with accept header', () => {
+      const response = HttpApiResponse.of({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        accept: {
+          mediaRanges: [
+            { mediaType: MediaType.Json, quality: 1.0, parameters: {} },
+            { mediaType: MediaType.Text, quality: 0.8, parameters: {} },
+          ],
+        },
+        body: { key: 'value' },
+      })
+
+      expect(response.contentType?.mediaType).toBe(MediaType.Json)
+      expect(response.body).toEqual({ key: 'value' })
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/json')
+    })
+
+    it('should throw when no acceptable media type is found', () => {
+      expect(() =>
+        HttpApiResponse.of({
+          statusCode: HttpStatusCode.Ok,
+          headers: {},
+          accept: {
+            mediaRanges: [
+              { mediaType: 'application/unknown', quality: 1.0, parameters: {} },
+            ],
+          },
+          body: { key: 'value' },
+        })
+      ).toThrow('No serializer found for media ranges in accept request header')
     })
   })
 })
