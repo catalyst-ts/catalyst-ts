@@ -14,8 +14,8 @@ export type HttpRequestBody = string | Uint8Array
 /**
  * A function that parses a raw HTTP request body into a typed object.
  */
-export type BodyParser<T = unknown, Body = HttpRequestBody> = (
-  body: Body,
+export type BodyParser<T = unknown> = (
+  body: HttpRequestBody,
   contentType: ContentType,
 ) => T
 
@@ -37,10 +37,8 @@ export class BodyParserRegistry {
   /**
    * Get the body parser for the given media type.
    */
-  getParser<T = unknown, Body = unknown>(
-    mediaType: string,
-  ): BodyParser<T, Body> | undefined {
-    return this.parsers[mediaType] as BodyParser<T, Body> | undefined
+  getParser<T = unknown>(mediaType: string): BodyParser<T> | undefined {
+    return this.parsers[mediaType] as BodyParser<T> | undefined
   }
 }
 
@@ -73,7 +71,7 @@ BodyParser.register([MediaType.FormUrlEncoded], (body, _contentType) => {
 /**
  * A low-level representation of an HTTP request.
  */
-export interface RawHttpRequest<Body = HttpRequestBody> {
+export interface RawHttpRequest {
   /**
    * The HTTP method used for the request.
    */
@@ -93,16 +91,13 @@ export interface RawHttpRequest<Body = HttpRequestBody> {
   /**
    * The raw body/payload of the request (if any).
    */
-  readonly body?: Body
+  readonly body?: HttpRequestBody
 }
 
 /**
  * A parsed HTTP request.
  */
-export interface HttpApiRequestType<
-  Body = HttpRequestBody,
-  Principal = unknown,
-> {
+export interface HttpApiRequestType<T = unknown, Principal = unknown> {
   /**
    * The HTTP method used for the request, normalized to all uppercase.
    */
@@ -162,20 +157,22 @@ export interface HttpApiRequestType<
   /**
    * The raw body/payload of the request (if any).
    */
-  readonly rawBody?: Body
+  readonly rawBody?: HttpRequestBody
+
+  /**
+   * The higher-level representation of the body.
+   */
+  readonly body?: T
 }
 
 /**
  * Parameters for creating a new HTTP API request.
  */
-export interface ParseRawHttpRequestParams<
-  Body = HttpRequestBody,
-  Principal = unknown,
-> {
+export interface ParseRawHttpRequestParams<Principal = unknown> {
   /**
    * The raw HTTP request.
    */
-  readonly raw: RawHttpRequest<Body>
+  readonly raw: RawHttpRequest
 
   /**
    * A function that matches a path to a route.
@@ -193,9 +190,10 @@ export interface ParseRawHttpRequestParams<
 /**
  * Parses a raw HTTP request into a parsed HTTP request.
  */
-export function parseRawHttpRequest<Body, Principal>(
-  params: ParseRawHttpRequestParams<Body, Principal>,
-): HttpApiRequestType<Body, Principal> {
+export function parseRawHttpRequest<
+  T = unknown,
+  Principal = unknown,
+>(params: ParseRawHttpRequestParams<Principal>): Omit<HttpApiRequestType<T, Principal>, 'body'> {
   // HTTP Method
   const method = parseHttpMethod(params.raw.method)
 
@@ -236,7 +234,7 @@ export function parseRawHttpRequest<Body, Principal>(
   const accept = acceptHeader?.length > 0 ? parseAccept(acceptHeader) : undefined
 
   // Body
-  const body = params.raw.body
+  const rawBody = params.raw.body
 
   return {
     method,
@@ -257,10 +255,7 @@ export function parseRawHttpRequest<Body, Principal>(
 /**
  * HTTP API request, wraps a raw HTTP request and provides helpful accessors.
  */
-export class HttpApiRequest<
-  Body = HttpRequestBody,
-  Principal = unknown,
-> implements HttpApiRequestType<Body, Principal> {
+export class HttpApiRequest<T = unknown, Principal = unknown> implements HttpApiRequestType<T, Principal> {
   readonly method: HttpMethod
   readonly url: URL
   readonly route?: string
@@ -272,15 +267,35 @@ export class HttpApiRequest<
   readonly traceContext?: TraceContext
   readonly contentType?: ContentType
   readonly accept?: Accept
-  readonly rawBody?: Body
+  readonly rawBody?: HttpRequestBody
 
-  constructor(request: HttpApiRequestType<Body, Principal>)
-  constructor(params: ParseRawHttpRequestParams<Body, Principal>)
-  constructor(
-    requestOrParams:
-      | HttpApiRequestType<Body, Principal>
-      | ParseRawHttpRequestParams<Body, Principal>,
-  ) {
+  /**
+   * Returns the body of the request as a JSON object, parsed from the raw
+   * body, using the registered body parser for the Content-Type header.
+   */
+  get body(): T | undefined {
+    if (this.rawBody === undefined) {
+      return undefined
+    }
+    if (this.contentType === undefined) {
+      throw new Error(
+        'Unable to parse request body without a Content-Type header.',
+      )
+    }
+
+    const parser = BodyParser.getParser<T>(this.contentType.mediaType)
+    if (parser === undefined) {
+      throw new Error(
+        `No body parser registered for media type: ${this.contentType.mediaType}`,
+      )
+    }
+
+    return parser(this.rawBody, this.contentType)
+  }
+
+  constructor(request: HttpApiRequestType<T, Principal>)
+  constructor(params: ParseRawHttpRequestParams<Principal>)
+  constructor(requestOrParams: HttpApiRequestType<T, Principal> | ParseRawHttpRequestParams<Principal>) {
     const parsed = 'raw' in requestOrParams ? parseRawHttpRequest(requestOrParams) : requestOrParams
     this.method = parsed.method
     this.url = parsed.url
@@ -349,29 +364,5 @@ export class HttpApiRequest<
    */
   getQueryParameters(name: string): string[] {
     return this.queryParameters[name] ?? []
-  }
-
-  /**
-   * Returns the body of the request as a JSON object, parsed from the raw
-   * body, using the registered body parser for the Content-Type header.
-   */
-  getBody<T = unknown>(): T {
-    if (this.rawBody === undefined) {
-      throw new Error('Unable to parse an empty request body.')
-    }
-    if (this.contentType === undefined) {
-      throw new Error(
-        'Unable to parse request body without a Content-Type header.',
-      )
-    }
-
-    const parser = BodyParser.getParser<T, Body>(this.contentType.mediaType)
-    if (parser === undefined) {
-      throw new Error(
-        `No body parser registered for media type: ${this.contentType.mediaType}`,
-      )
-    }
-
-    return parser(this.rawBody, this.contentType)
   }
 }
