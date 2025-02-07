@@ -66,7 +66,10 @@ function validateContentType(value: string): string {
   // Check the media type portion only by splitting on '/'
   const [type, subtype, ...extra] = mediaType.trim().split('/')
 
-  if (!type || !subtype) {
+  if (
+    type === undefined || type.trim().length === 0 ||
+    subtype === undefined || subtype.trim().length === 0
+  ) {
     throw new Error('Content type must include both type and subtype')
   }
 
@@ -110,7 +113,7 @@ function parseParameter(param: string): [string, string] {
   }
 
   const [key, ...valueParts] = trimmedParam.split('=')
-  if (!key) {
+  if (key === undefined || key.trim().length === 0) {
     throw new Error('Parameter name cannot be empty')
   }
   const trimmedKey = key.trim().toLowerCase()
@@ -153,7 +156,7 @@ export function parseContentType(value: string): ContentType {
   for (const part of paramParts) {
     // Trim each parameter part and skip empty ones (e.g. trailing semicolons)
     const trimmedPart = part.trim()
-    if (!trimmedPart) continue
+    if (trimmedPart.length === 0) continue
 
     const [key, val] = parseParameter(trimmedPart)
     if (parameters[key] !== undefined) {

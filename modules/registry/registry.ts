@@ -177,7 +177,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
 
     // Validate all parameters in the input parameters are in the key
     if (parameters !== undefined) {
-      let extra: string[] = []
+      const extra: string[] = []
       for (const paramInInput of Object.keys(parameters)) {
         if (!key.includes(`{${paramInInput}}`)) {
           extra.push(paramInInput)

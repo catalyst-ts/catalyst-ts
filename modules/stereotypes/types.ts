@@ -99,7 +99,7 @@ export type ComponentNamespace = string
  */
 export function isValidComponentNamespace(namespace: string): boolean {
   // Return false for empty strings
-  if (!namespace || namespace.length === 0) return false
+  if (namespace.length === 0) return false
 
   // Check for invalid start/end dots and consecutive dots
   if (
@@ -156,7 +156,7 @@ export type MappingPattern = string
  */
 export function isValidMappingPattern(pattern: string): boolean {
   // Check for empty string or whitespace
-  if (!pattern || pattern.trim().length === 0) return false
+  if (pattern === undefined || pattern.trim().length === 0) return false
 
   // Check for empty or unmatched braces
   const openBraces = pattern.match(/{/g)?.length ?? 0

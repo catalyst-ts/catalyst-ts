@@ -211,7 +211,7 @@ export class TrieRouteMatcher implements RouteMatcher {
         // Extract the parameter name by stripping off the braces
         const paramName = segment.slice(1, -1)
         // If no wildcard child exists, create one with the parameter name
-        if (!node.wildcard) {
+        if (node.wildcard === null) {
           node.wildcard = new TrieNode()
           node.wildcard.paramName = paramName
         }

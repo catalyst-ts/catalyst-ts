@@ -42,12 +42,12 @@ export function parseTraceContext(
   headers: Record<string, string | string[]>,
 ): TraceContext | undefined {
   const traceparent = headers[TRACEPARENT_HEADER]
-  if (!traceparent || Array.isArray(traceparent)) {
+  if (traceparent === undefined || Array.isArray(traceparent)) {
     return undefined
   }
 
   const matches = TRACEPARENT_REGEX.exec(traceparent)
-  if (!matches) {
+  if (matches === null) {
     return undefined
   }
 

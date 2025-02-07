@@ -54,7 +54,10 @@ function validateMediaRange(value: string): string {
   // Split the media type on '/'
   const [type, subtype, ...extra] = mediaType.trim().split('/')
 
-  if (!type || !subtype) {
+  if (
+    type === undefined || type.trim().length === 0 ||
+    subtype === undefined || subtype.trim().length === 0
+  ) {
     throw new Error('Media range must include both type and subtype')
   }
 
@@ -97,7 +100,7 @@ function parseParameter(param: string): [string, string] {
   const [key, ...valueParts] = param.split('=')
   const value = valueParts.join('=') // In case "=" appears in the value
 
-  if (!key) {
+  if (key === undefined || key.trim().length === 0) {
     throw new Error('Parameter name cannot be empty')
   }
 
@@ -182,7 +185,7 @@ function parseMediaRange(value: string): MediaRange {
  * - "image/*"
  */
 export function parseAccept(values: string[]): Accept {
-  if (!values || values.length === 0) {
+  if (values.length === 0) {
     return { mediaRanges: [] }
   }
   if (values.length === 1) {
