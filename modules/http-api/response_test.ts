@@ -52,6 +52,18 @@ describe('HttpApiResponse', () => {
       expect(response.getHeader('X-Custom-Header')).toBe('custom-value')
       expect(response.getHeaders('X-Multi-Value')).toEqual(['value1', 'value2'])
     })
+
+    it('should default to JSON serialization when no content type is specified', () => {
+      const response = HttpApiResponse.of({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        body: { key: 'value' },
+      })
+
+      expect(response.contentType?.mediaType).toBe(MediaType.Json)
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/json')
+      expect(response.rawBody).toBe('{"key":"value"}')
+    })
   })
 
   describe('Content Type Handling', () => {
@@ -109,7 +121,7 @@ describe('HttpApiResponse', () => {
   })
 
   describe('Body Serialization', () => {
-    it('should serialize JSON body', () => {
+    it('should serialize JSON body with no whitespace', () => {
       const response = HttpApiResponse.of({
         statusCode: HttpStatusCode.Ok,
         headers: {},
@@ -118,12 +130,23 @@ describe('HttpApiResponse', () => {
           mediaType: MediaType.Json,
           parameters: {},
         },
-        body: { key: 'value' },
+        body: { 
+          nested: { 
+            array: [1, 2, 3],
+            object: { key: 'value' }
+          }
+        },
       })
 
-      expect(response.body).toEqual({ key: 'value' })
-      expect(response.rawBody).toBe('{"key":"value"}')
-      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('15')
+      expect(response.body).toEqual({ 
+        nested: { 
+          array: [1, 2, 3],
+          object: { key: 'value' }
+        }
+      })
+      expect(response.rawBody).toBe('{"nested":{"array":[1,2,3],"object":{"key":"value"}}}')
+      const expectedLength = new TextEncoder().encode('{"nested":{"array":[1,2,3],"object":{"key":"value"}}}').length
+      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe(expectedLength.toString())
     })
 
     it('should handle binary body', () => {
@@ -173,6 +196,85 @@ describe('HttpApiResponse', () => {
         // Restore original serializers
         BodySerializer['serializers'] = originalSerializers
       }
+    })
+  })
+
+  describe('Accept Header Handling', () => {
+    it('should handle response with accept header', () => {
+      const response = HttpApiResponse.of({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        accept: {
+          mediaRanges: [
+            { mediaType: MediaType.Json, quality: 1.0, parameters: {} },
+            { mediaType: MediaType.Text, quality: 0.8, parameters: {} },
+          ],
+        },
+        body: { key: 'value' },
+      })
+
+      expect(response.contentType?.mediaType).toBe(MediaType.Json)
+      expect(response.body).toEqual({ key: 'value' })
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/json')
+    })
+
+    it('should use appropriate serializer regardless of quality values', () => {
+      // Even though text/plain has higher quality, we can't use it for objects
+      const response = HttpApiResponse.of({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        accept: {
+          mediaRanges: [
+            { mediaType: MediaType.Text, quality: 1.0, parameters: {} },
+            { mediaType: MediaType.Json, quality: 0.8, parameters: {} },
+          ],
+        },
+        body: { key: 'value' },
+      })
+
+      // Should use JSON since it's the only one that can serialize objects
+      expect(response.contentType?.mediaType).toBe(MediaType.Json)
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/json')
+    })
+
+    it('should preserve content type when using accept header', () => {
+      const contentType = {
+        contentType: 'application/vnd.example.user+json',
+        mediaType: MediaType.Json,
+        vendorType: 'example.user',
+        parameters: { version: '2' },
+      }
+
+      const response = HttpApiResponse.of({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        contentType,
+        accept: {
+          mediaRanges: [
+            { mediaType: MediaType.Json, quality: 1.0, parameters: {} },
+          ],
+        },
+        body: { id: '123', name: 'Test User' },
+      })
+
+      // Should preserve the original content type since it's compatible with the accept header
+      expect(response.contentType).toEqual(contentType)
+      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/vnd.example.user+json; version=2')
+    })
+
+    it('should throw when no acceptable media type is found', () => {
+      expect(() =>
+        HttpApiResponse.of({
+          statusCode: HttpStatusCode.Ok,
+          headers: {},
+          accept: {
+            mediaRanges: [
+              { mediaType: 'application/unknown', quality: 1.0, parameters: {} },
+            ],
+          },
+          body: { key: 'value' },
+        })
+      ).toThrow('No serializer found for media ranges in accept request header')
     })
   })
 
@@ -288,41 +390,6 @@ describe('HttpApiResponse', () => {
           body: Symbol('invalid'), // Symbols can't be serialized to JSON
         })
       ).toThrow()
-    })
-  })
-
-  describe('Accept Header Handling', () => {
-    it('should handle response with accept header', () => {
-      const response = HttpApiResponse.of({
-        statusCode: HttpStatusCode.Ok,
-        headers: {},
-        accept: {
-          mediaRanges: [
-            { mediaType: MediaType.Json, quality: 1.0, parameters: {} },
-            { mediaType: MediaType.Text, quality: 0.8, parameters: {} },
-          ],
-        },
-        body: { key: 'value' },
-      })
-
-      expect(response.contentType?.mediaType).toBe(MediaType.Json)
-      expect(response.body).toEqual({ key: 'value' })
-      expect(response.getHeader(HttpResponseHeaders.Content_Type)).toBe('application/json')
-    })
-
-    it('should throw when no acceptable media type is found', () => {
-      expect(() =>
-        HttpApiResponse.of({
-          statusCode: HttpStatusCode.Ok,
-          headers: {},
-          accept: {
-            mediaRanges: [
-              { mediaType: 'application/unknown', quality: 1.0, parameters: {} },
-            ],
-          },
-          body: { key: 'value' },
-        })
-      ).toThrow('No serializer found for media ranges in accept request header')
     })
   })
 })
