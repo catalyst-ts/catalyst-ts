@@ -128,30 +128,10 @@ export interface HttpApiResponseType<T = unknown> {
   readonly body?: T
 }
 
-interface HttpResponseNoContentParams {
-  readonly statusCode: HttpStatusCode
-  readonly headers: Record<string, string[]>
-  readonly traceContext?: TraceContext
-}
+export type HttpApiResponseInput<T = unknown> = Omit<HttpApiResponseType<T>, 'rawBody'> & { readonly accept?: Accept }
 
-interface HttpResponseWithAcceptParams<T = unknown> {
-  readonly statusCode: HttpStatusCode
-  readonly headers: Record<string, string[]>
-  readonly traceContext?: TraceContext
-  readonly accept: Accept
-  readonly body: T
-}
-
-interface HttpResponseWithContentTypeParams<T = unknown> {
-  readonly statusCode: HttpStatusCode
-  readonly headers: Record<string, string[]>
-  readonly traceContext?: TraceContext
-  readonly contentType: ContentType
-  readonly body: T
-}
-
-export interface HttpResponseParams<T = unknown> {
-  readonly response: Omit<HttpApiResponseType<T>, 'rawBody'>
+export interface HttpApiResponseParams<T = unknown> {
+  readonly response: HttpApiResponseInput<T>
   readonly serializer?: BodySerializer
 }
 
@@ -166,12 +146,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
   readonly rawBody?: HttpResponseBody
   readonly body?: T
 
-  static of<T = unknown>(params: HttpResponseNoContentParams): HttpApiResponse<T>
-  static of<T = unknown>(params: HttpResponseWithAcceptParams<T>): HttpApiResponse<T>
-  static of<T = unknown>(params: HttpResponseWithContentTypeParams<T>): HttpApiResponse<T>
-  static of(
-    params: HttpResponseNoContentParams | HttpResponseWithAcceptParams | HttpResponseWithContentTypeParams,
-  ): HttpApiResponse {
+  static of(params: HttpApiResponseInput): HttpApiResponse {
     const accept = 'accept' in params ? params.accept : undefined
     const statusCode = params.statusCode
     const headers = params.headers
@@ -209,7 +184,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
     })
   }
 
-  constructor(params: HttpResponseParams<T>) {
+  constructor(params: HttpApiResponseParams<T>) {
     const response = params.response
 
     this.statusCode = parseHttpStatusCode(response.statusCode)
