@@ -1,5 +1,3 @@
-import type { SecurityPrincipal } from '@catalyst/security-principal'
-
 import type { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
 import type { MessageExpiryAttributes } from './message_attributes.ts'
 
@@ -40,6 +38,5 @@ export type CommandMessageAttributes =
  */
 export interface CommandMessage<
   Body = Command,
-  Attributes = CommandMessageAttributes,
-  Principal = SecurityPrincipal,
-> extends BasicMessage<Body, Attributes, Principal> {}
+  Principal = unknown,
+> extends BasicMessage<Body, Principal, CommandMessageAttributes> {}

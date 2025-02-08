@@ -1,6 +1,5 @@
 import type { BasicMessage } from './basic_message.ts'
 import type { MessageResult } from './message_result.ts'
-import type { DocumentSequenceMessage } from './document_sequence.ts'
 
 /**
  * A technology agnostic controller to receive messages on a channel. The channel may be a

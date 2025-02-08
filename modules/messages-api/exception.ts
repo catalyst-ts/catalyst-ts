@@ -60,6 +60,5 @@ export type ExceptionMessageAttributes =
  */
 export interface ExceptionMessage<
   Body = ExceptionDetails,
-  Attributes = ExceptionMessageAttributes,
   Principal = unknown,
-> extends BasicMessage<Body, Attributes, Principal> {}
+> extends BasicMessage<Body, Principal, ExceptionMessageAttributes> {}

@@ -18,9 +18,8 @@ export type DocumentSequenceMessageAttributes =
  */
 export interface DocumentSequenceMessage<
   Body = DocumentEnvelope,
-  Attributes = DocumentSequenceMessageAttributes,
   Principal = unknown,
-> extends BasicMessage<Body, Attributes, Principal> {}
+> extends BasicMessage<Body, Principal, DocumentSequenceMessageAttributes> {}
 
 /**
  * Function to read the id from a document.

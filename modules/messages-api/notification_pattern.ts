@@ -1,5 +1,3 @@
-import type { SecurityPrincipal } from '@catalyst/security-principal'
-
 import type { EventMessageAttributes } from './event_intent.ts'
 import type { BasicMessage } from './basic_message.ts'
 import type { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
@@ -40,9 +38,8 @@ export type NotificationMessageAttributes =
  */
 export interface NotificationMessage<
   Body = Notification,
-  Attributes = NotificationMessageAttributes,
-  Principal = SecurityPrincipal,
-> extends BasicMessage<Body, Attributes, Principal> {}
+  Principal = unknown,
+> extends BasicMessage<Body, Principal, NotificationMessageAttributes> {}
 
 /**
  * Represents the body of an Acknowledgement message.
@@ -75,6 +72,5 @@ export type AcknowledgementMessageAttributes =
  */
 export interface AcknowledgementMessage<
   Body = Acknowledgement,
-  Attributes = AcknowledgementMessageAttributes,
-  Principal = SecurityPrincipal,
-> extends BasicMessage<Body, Attributes, Principal> {}
+  Principal = unknown,
+> extends BasicMessage<Body, Principal, AcknowledgementMessageAttributes> {}

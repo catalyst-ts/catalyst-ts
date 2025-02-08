@@ -74,7 +74,7 @@ export type BasicMessageAttributes =
  * };
  * ```
  */
-export interface BasicMessage<Body = unknown, Attributes = BasicMessageAttributes, Principal = unknown> {
+export interface BasicMessage<Body = unknown, Principal = unknown, Attributes = BasicMessageAttributes> {
   /**
    * A unique identifier for the message.
    */

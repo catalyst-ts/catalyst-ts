@@ -5,7 +5,7 @@ import { type Spy, spy } from '@std/testing/mock'
 import { DocumentSequence } from './document_sequence.ts'
 import { DocumentSequenceSender } from './document_sequence_sender.ts'
 import type { MessageAttributes } from './message_attributes.ts'
-import type { MessageChannelSender, MessageSenderSuccessOutput } from './message_channel_sender.ts'
+import type { MessageChannelSender } from './message_channel_sender.ts'
 import type { DocumentSequenceMessage } from './document_sequence.ts'
 import type { DocumentEnvelope } from './document_intent.ts'
 

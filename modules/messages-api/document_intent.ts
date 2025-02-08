@@ -72,6 +72,5 @@ export type DocumentMessageAttributes =
  */
 export interface DocumentMessage<
   Body = DocumentEnvelope,
-  Attributes = DocumentMessageAttributes,
   Principal = unknown,
-> extends BasicMessage<Body, Attributes, Principal> {}
+> extends BasicMessage<Body, Principal, DocumentMessageAttributes> {}
