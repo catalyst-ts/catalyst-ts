@@ -1,7 +1,7 @@
-import type { DocumentEnvelope } from './document_intent.ts'
+import type { DocumentEnvelope } from './document_message.ts'
 import type { DocumentSequence, DocumentSequenceMessage } from './document_sequence.ts'
 import type { MessageAttributes } from './message_attributes.ts'
-import type { MessageChannelSender, MessageSenderBatchOutput, MessageSenderOptions } from './message_channel_sender.ts'
+import type { MessageSender, MessageSenderBatchOutput, MessageSenderOptions } from './message_sender.ts'
 
 /**
  * Mapping function from document to attributes.
@@ -27,7 +27,7 @@ export class DocumentSequenceSender<Document = unknown, SenderOptions = MessageS
    * @param sender
    */
   private constructor(
-    private readonly sender: MessageChannelSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>,
+    private readonly sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>,
   ) {}
 
   /**
@@ -37,7 +37,7 @@ export class DocumentSequenceSender<Document = unknown, SenderOptions = MessageS
    * @returns
    */
   static fromMessageChannelSender<Document = unknown, SenderOptions = MessageSenderOptions>(
-    sender: MessageChannelSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>,
+    sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>,
   ): DocumentSequenceSender<Document, SenderOptions> {
     return new DocumentSequenceSender(sender)
   }

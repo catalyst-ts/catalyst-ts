@@ -1,5 +1,5 @@
-import type { CommandMessageAttributes } from './command_intent.ts'
-import type { DocumentEnvelope, DocumentMessageAttributes } from './document_intent.ts'
+import type { CommandMessageAttributes } from './command_message.ts'
+import type { DocumentEnvelope, DocumentMessageAttributes } from './document_message.ts'
 import type { BasicMessage } from './basic_message.ts'
 import type { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
 

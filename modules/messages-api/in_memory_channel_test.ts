@@ -4,8 +4,8 @@ import { assertSpyCall, assertSpyCalls, restore, type Spy, spy } from '@std/test
 
 import { InMemoryChannel, InMemoryChannelSender } from './in_memory_channel.ts'
 import type { BasicMessage } from './basic_message.ts'
-import type { MessageChannelReceiver } from './message_channel_receiver.ts'
-import type { MessageSenderSuccessOutput } from './message_channel_sender.ts'
+import type { MessageReceiver } from './message_receiver.ts'
+import type { MessageSenderSuccessOutput } from './message_sender.ts'
 import { ProcessingStatus } from './message_result.ts'
 
 interface TestMessageBody {
@@ -15,7 +15,7 @@ type TestMessage = BasicMessage<TestMessageBody>
 
 describe('InMemoryChannel', () => {
   let channel: InMemoryChannel<TestMessage>
-  let receiver: MessageChannelReceiver<TestMessage>
+  let receiver: MessageReceiver<TestMessage>
 
   beforeEach(() => {
     channel = new InMemoryChannel<TestMessage>('test-channel', 'test-principal', 2)
@@ -193,7 +193,7 @@ describe('InMemoryChannel', () => {
 describe('InMemoryChannelSender', () => {
   let channel: InMemoryChannel<TestMessage>
   let sender: InMemoryChannelSender<TestMessage>
-  let receiver: MessageChannelReceiver<TestMessage>
+  let receiver: MessageReceiver<TestMessage>
 
   beforeEach(() => {
     channel = new InMemoryChannel<TestMessage>('test-channel', 'test-principal')

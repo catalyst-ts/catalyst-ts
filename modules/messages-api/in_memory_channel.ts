@@ -1,19 +1,19 @@
 import type { BasicMessage } from './basic_message.ts'
-import type { MessageChannelReceiver } from './message_channel_receiver.ts'
+import type { MessageReceiver } from './message_receiver.ts'
 import type {
-  MessageChannelSender,
+  MessageSender,
   MessageSenderBatchOutput,
   MessageSenderFaultOutput,
   MessageSenderInput,
   MessageSenderOptions,
   MessageSenderSuccessOutput,
-} from './message_channel_sender.ts'
+} from './message_sender.ts'
 
 /**
  * An in-memory channel for testing and development purposes.
  */
 export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
-  private readonly receivers: Array<MessageChannelReceiver<Message>>
+  private readonly receivers: Array<MessageReceiver<Message>>
   private messages: Array<Message>
 
   /**
@@ -35,7 +35,7 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
    *
    * @param receiver - The receiver to add
    */
-  addReceiver(receiver: MessageChannelReceiver<Message>): void {
+  addReceiver(receiver: MessageReceiver<Message>): void {
     this.receivers.push(receiver)
   }
 
@@ -93,8 +93,7 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
 /**
  * An in-memory channel sender, will queue messages with an in memory channel.
  */
-export class InMemoryChannelSender<Message extends BasicMessage = BasicMessage>
-  implements MessageChannelSender<Message> {
+export class InMemoryChannelSender<Message extends BasicMessage = BasicMessage> implements MessageSender<Message> {
   constructor(private readonly channel: InMemoryChannel<Message>) {}
 
   async sendMessage(

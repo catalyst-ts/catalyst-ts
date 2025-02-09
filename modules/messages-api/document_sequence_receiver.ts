@@ -1,6 +1,6 @@
 import type { DocumentSequenceMessage } from './document_sequence.ts'
 import type { MessageSequenceAttributes } from './message_attributes.ts'
-import type { MessageChannelReceiver } from './message_channel_receiver.ts'
+import type { MessageReceiver } from './message_receiver.ts'
 import { MessageResult } from './message_result.ts'
 
 /**
@@ -40,9 +40,9 @@ export interface DocumentSequenceReceiver<Message extends DocumentSequenceMessag
  */
 function toMessageChannelReceiver<Message extends DocumentSequenceMessage = DocumentSequenceMessage>(
   receiver: DocumentSequenceReceiver,
-): MessageChannelReceiver<Message> {
+): MessageReceiver<Message> {
   // Create an anonymous class instance
-  return new (class implements MessageChannelReceiver<Message> {
+  return new (class implements MessageReceiver<Message> {
     async onMessage(message: Message): Promise<MessageResult> {
       if (message.attributes?.sequenceIndex === 0 && typeof receiver.onSequenceStart === 'function') {
         try {

@@ -1,4 +1,4 @@
-import type { EventMessageAttributes } from './event_intent.ts'
+import type { EventMessageAttributes } from './event_message.ts'
 import type { BasicMessage } from './basic_message.ts'
 import type { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
 

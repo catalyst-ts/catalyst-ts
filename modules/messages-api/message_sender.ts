@@ -45,7 +45,7 @@ export interface MessageSenderBatchOutput<Message extends BasicMessage = BasicMe
  * A technology agnostic service interface to send messages on a channel. The channel may be a
  * point-to-point channel, publish-subscribe channel or an event-bus.
  */
-export interface MessageChannelSender<Message extends BasicMessage = BasicMessage, Options = MessageSenderOptions> {
+export interface MessageSender<Message extends BasicMessage = BasicMessage, Options = MessageSenderOptions> {
   /**
    * Send a single message to the channel.
    *

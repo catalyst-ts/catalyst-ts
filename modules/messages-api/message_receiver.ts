@@ -5,7 +5,7 @@ import type { MessageResult } from './message_result.ts'
  * A technology agnostic controller to receive messages on a channel. The channel may be a
  * point-to-point channel, publish-subscribe channel or an event-bus.
  */
-export interface MessageChannelReceiver<Message extends BasicMessage = BasicMessage> {
+export interface MessageReceiver<Message extends BasicMessage = BasicMessage> {
   /**
    * This method will be called by the framework or the underlying messaging system to deliver
    * a message to the application.

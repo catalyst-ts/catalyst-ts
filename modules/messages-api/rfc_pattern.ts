@@ -1,7 +1,7 @@
-import type { CommandMessageAttributes } from './command_intent.ts'
+import type { CommandMessageAttributes } from './command_message.ts'
 import type { BasicMessage } from './basic_message.ts'
 import type { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
-import type { EventMessageAttributes } from './event_intent.ts'
+import type { EventMessageAttributes } from './event_message.ts'
 
 /**
  * An opinionated body of an RPC request, containing the procedure name and its arguments.

@@ -5,9 +5,9 @@ import { type Spy, spy } from '@std/testing/mock'
 import { DocumentSequence } from './document_sequence.ts'
 import { DocumentSequenceSender } from './document_sequence_sender.ts'
 import type { MessageAttributes } from './message_attributes.ts'
-import type { MessageChannelSender } from './message_channel_sender.ts'
+import type { MessageSender } from './message_sender.ts'
 import type { DocumentSequenceMessage } from './document_sequence.ts'
-import type { DocumentEnvelope } from './document_intent.ts'
+import type { DocumentEnvelope } from './document_message.ts'
 
 interface TestDocument {
   id: string
@@ -187,7 +187,7 @@ describe('DocumentSequence', () => {
 describe('DocumentSequenceSender', () => {
   let documents: TestDocument[]
   let sequence: DocumentSequence<TestDocument>
-  let channelSender: MessageChannelSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>>
+  let channelSender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>>
   let sequenceSender: DocumentSequenceSender<TestDocument>
 
   beforeEach(() => {
@@ -308,7 +308,7 @@ describe('DocumentSequenceSender', () => {
 
   describe('error handling', () => {
     it('should propagate channel sender errors', async () => {
-      const errorSender: MessageChannelSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>> = {
+      const errorSender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>> = {
         sendMessage: spy(async () => {
           throw new Error('Channel error')
         }),

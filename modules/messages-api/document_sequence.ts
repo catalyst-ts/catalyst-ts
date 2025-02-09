@@ -1,8 +1,8 @@
 import type { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
-import type { DocumentEnvelope } from './document_intent.ts'
+import type { DocumentEnvelope } from './document_message.ts'
 import type { AddAttributesFunction } from './document_sequence_sender.ts'
 import type { MessageExpiryAttributes, MessageSequenceAttributes } from './message_attributes.ts'
-import type { MessageSenderInput } from './message_channel_sender.ts'
+import type { MessageSenderInput } from './message_sender.ts'
 
 /**
  * The sequence message attributes requires the sequenceId, sequenceLength and index of every item.
