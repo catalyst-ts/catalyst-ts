@@ -21,6 +21,12 @@ export interface NotificationReceiver<
   onNotification: (message: Notification) => Promise<MessageSenderInput<Acknowledgement>>
 }
 
+/**
+ * Wrap the receiver and map to the notification handling methods.
+ *
+ * @param receiver
+ * @returns
+ */
 function toMessageReceiver<
   Notification extends NotificationMessage = NotificationMessage,
   Acknowledgement extends AcknowledgementMessage = AcknowledgementMessage,
@@ -49,6 +55,10 @@ function toMessageReceiver<
         }
         result = MessageResult.fromError(error)
         success = false
+      }
+
+      if (result.status === ProcessingStatus.Skipped) {
+        return result
       }
 
       // Send the acknowledgement or exception
