@@ -36,7 +36,7 @@ export class DocumentSequenceSender<Document = unknown, SenderOptions = MessageS
    * @param receiver
    * @returns
    */
-  static fromMessageChannelSender<Document = unknown, SenderOptions = MessageSenderOptions>(
+  static fromMessageSender<Document = unknown, SenderOptions = MessageSenderOptions>(
     sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>,
   ): DocumentSequenceSender<Document, SenderOptions> {
     return new DocumentSequenceSender(sender)

@@ -38,8 +38,8 @@ export interface DocumentSequenceReceiver<Message extends DocumentSequenceMessag
  * @param receiver
  * @returns
  */
-function toMessageChannelReceiver<Message extends DocumentSequenceMessage = DocumentSequenceMessage>(
-  receiver: DocumentSequenceReceiver,
+function toMessageReceiver<Message extends DocumentSequenceMessage = DocumentSequenceMessage>(
+  receiver: DocumentSequenceReceiver<Message>,
 ): MessageReceiver<Message> {
   // Create an anonymous class instance
   return new (class implements MessageReceiver<Message> {
@@ -78,4 +78,4 @@ function toMessageChannelReceiver<Message extends DocumentSequenceMessage = Docu
   })()
 }
 
-export const DocumentSequenceReceiver = { toMessageChannelReceiver }
+export const DocumentSequenceReceiver = { toMessageReceiver }

@@ -223,12 +223,12 @@ describe('DocumentSequenceSender', () => {
       })),
     }
 
-    sequenceSender = DocumentSequenceSender.fromMessageChannelSender(channelSender)
+    sequenceSender = DocumentSequenceSender.fromMessageSender(channelSender)
   })
 
-  describe('fromMessageChannelSender', () => {
+  describe('fromMessageSender', () => {
     it('should create a sequence sender from channel sender', () => {
-      const sender = DocumentSequenceSender.fromMessageChannelSender(channelSender)
+      const sender = DocumentSequenceSender.fromMessageSender(channelSender)
       assertEquals(typeof sender.sendDocumentSequence, 'function')
     })
   })
@@ -316,7 +316,7 @@ describe('DocumentSequenceSender', () => {
           throw new Error('Channel error')
         }),
       }
-      const errorSequenceSender = DocumentSequenceSender.fromMessageChannelSender(errorSender)
+      const errorSequenceSender = DocumentSequenceSender.fromMessageSender(errorSender)
 
       try {
         await errorSequenceSender.sendDocumentSequence({
