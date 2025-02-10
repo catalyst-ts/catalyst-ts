@@ -18,7 +18,9 @@ export interface NotificationReceiver<
    * @param message
    * @returns
    */
-  onNotification: (message: Notification) => Promise<MessageSenderInput<Acknowledgement>>
+  onNotification: (
+    message: Notification,
+  ) => Promise<MessageSenderInput<Acknowledgement>>
 }
 
 /**
@@ -36,7 +38,6 @@ function toMessageReceiver<
 ): MessageReceiver<Notification> {
   return new (class implements MessageReceiver<Notification> {
     async onMessage(message: Notification): Promise<MessageResult> {
-      let success: boolean = false
       let acknowledgement: MessageSenderInput<Acknowledgement> | undefined
       let exception: MessageSenderInput<ExceptionMessage> | undefined
       let result: MessageResult
@@ -45,7 +46,6 @@ function toMessageReceiver<
       try {
         acknowledgement = await receiver.onNotification(message)
         result = { status: ProcessingStatus.Success }
-        success = true
       } catch (error: unknown) {
         exception = {
           body: {
@@ -54,7 +54,6 @@ function toMessageReceiver<
           },
         }
         result = MessageResult.fromError(error)
-        success = false
       }
 
       if (result.status === ProcessingStatus.Skipped) {
@@ -63,7 +62,7 @@ function toMessageReceiver<
 
       // Send the acknowledgement or exception
       try {
-        if (success) {
+        if (result.status === ProcessingStatus.Success) {
           await sender.sendMessage(acknowledgement!)
         } else {
           await sender.sendMessage(exception!)

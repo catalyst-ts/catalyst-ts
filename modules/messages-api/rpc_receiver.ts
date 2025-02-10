@@ -36,7 +36,6 @@ function toMessageReceiver<
 ): MessageReceiver<Request> {
   return new (class implements MessageReceiver<Request> {
     async onMessage(message: Request): Promise<MessageResult> {
-      let success: boolean = false
       let result: MessageResult
       let rpcResult: MessageSenderInput<Result> | undefined
       let exception: MessageSenderInput<ExceptionMessage> | undefined
@@ -45,7 +44,6 @@ function toMessageReceiver<
       try {
         rpcResult = await receiver.onProcedure(message)
         result = { status: ProcessingStatus.Success }
-        success = true
       } catch (error: unknown) {
         exception = {
           body: {
@@ -54,7 +52,6 @@ function toMessageReceiver<
           },
         }
         result = MessageResult.fromError(error)
-        success = false
       }
 
       if (result.status === ProcessingStatus.Skipped) {
@@ -63,7 +60,7 @@ function toMessageReceiver<
 
       // Send the RPC result or exception
       try {
-        if (success) {
+        if (result.status === ProcessingStatus.Success) {
           await sender.sendMessage(rpcResult!)
         } else {
           await sender.sendMessage(exception!)

@@ -36,7 +36,6 @@ function toMessageReceiver<
 ): MessageReceiver<Query> {
   return new (class implements MessageReceiver<Query> {
     async onMessage(message: Query): Promise<MessageResult> {
-      let success: boolean = false
       let result: MessageResult
       let queryResult: MessageSenderInput<Result> | undefined
       let exception: MessageSenderInput<ExceptionMessage> | undefined
@@ -45,7 +44,6 @@ function toMessageReceiver<
       try {
         queryResult = await receiver.onQuery(message)
         result = { status: ProcessingStatus.Success }
-        success = true
       } catch (error: unknown) {
         exception = {
           body: {
@@ -54,7 +52,6 @@ function toMessageReceiver<
           },
         }
         result = MessageResult.fromError(error)
-        success = false
       }
 
       if (result.status === ProcessingStatus.Skipped) {
@@ -63,7 +60,7 @@ function toMessageReceiver<
 
       // Send the query result or exception
       try {
-        if (success) {
+        if (result.status === ProcessingStatus.Success) {
           await sender.sendMessage(queryResult!)
         } else {
           await sender.sendMessage(exception!)
