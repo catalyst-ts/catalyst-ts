@@ -1,0 +1,222 @@
+import { expect } from 'jsr:@std/expect'
+import { describe, it } from 'jsr:@std/testing/bdd'
+import { DefaultRouter, type DefaultRouterOptions, RouteCalculationError } from './default_router.ts'
+import { RouteResolutionError } from './dynamic_router.ts'
+import type { ExecuteTarget } from './filter.ts'
+
+// Test interfaces
+interface TestEvent {
+  type: string
+  value: number
+}
+
+interface TestResult {
+  processed: boolean
+  value: number
+}
+
+interface TestContext {
+  userId: string
+}
+
+describe('DefaultRouter', () => {
+  // Test fixtures
+  const createTestTarget = (value: number): ExecuteTarget<TestEvent, TestResult, TestContext> => ({
+    execute: async (event: TestEvent) => ({
+      processed: true,
+      value: event.value + value,
+    }),
+  })
+
+  const defaultTarget = createTestTarget(0)
+  const userTarget = createTestTarget(100)
+  const orderTarget = createTestTarget(200)
+
+  const baseOptions: DefaultRouterOptions<TestEvent, TestResult, TestContext> = {
+    route: (event) => event.type,
+    targets: new Map([
+      ['user', userTarget],
+      ['order', orderTarget],
+    ]),
+    default: defaultTarget,
+  }
+
+  describe('Route Calculation', () => {
+    it('should calculate route from event', async () => {
+      const router = new DefaultRouter(baseOptions)
+      const result = await router.execute(
+        { type: 'user', value: 1 },
+        { userId: '123' },
+      )
+      expect(result.value).toBe(101) // 1 + 100 from userTarget
+    })
+
+    it('should throw RouteCalculationError for invalid route function', async () => {
+      const router = new DefaultRouter({
+        ...baseOptions,
+        route: () => {
+          throw new Error('Route calculation failed')
+        },
+      })
+
+      await expect(
+        router.execute({ type: 'user', value: 1 }, { userId: '123' })
+      ).rejects.toThrow(RouteCalculationError)
+    })
+
+    it('should throw RouteCalculationError for empty route', async () => {
+      const router = new DefaultRouter({
+        ...baseOptions,
+        route: () => '',
+      })
+
+      await expect(
+        router.execute({ type: 'user', value: 1 }, { userId: '123' })
+      ).rejects.toThrow(RouteCalculationError)
+    })
+  })
+
+  describe('Route Resolution', () => {
+    it('should resolve route to correct target', async () => {
+      const router = new DefaultRouter(baseOptions)
+      const result = await router.execute(
+        { type: 'order', value: 2 },
+        { userId: '123' },
+      )
+      expect(result.value).toBe(202) // 2 + 200 from orderTarget
+    })
+
+    it('should use default target when route not found', async () => {
+      const router = new DefaultRouter(baseOptions)
+      const result = await router.execute(
+        { type: 'unknown', value: 3 },
+        { userId: '123' },
+      )
+      expect(result.value).toBe(3) // 3 + 0 from defaultTarget
+    })
+
+    it('should throw RouteResolutionError when no default target', async () => {
+      const router = new DefaultRouter({
+        ...baseOptions,
+        default: undefined,
+      })
+
+      await expect(
+        router.execute({ type: 'unknown', value: 1 }, { userId: '123' })
+      ).rejects.toThrow(RouteResolutionError)
+    })
+  })
+
+  describe('Target Execution', () => {
+    it('should execute function target', async () => {
+      const router = new DefaultRouter<TestEvent, TestResult, TestContext>({
+        route: (event) => event.type,
+        targets: new Map([
+          ['test', async (event) => ({
+            processed: true,
+            value: event.value * 2,
+          })],
+        ]),
+      })
+
+      const result = await router.execute(
+        { type: 'test', value: 5 },
+        { userId: '123' },
+      )
+      expect(result.value).toBe(10)
+    })
+
+    it('should execute object target', async () => {
+      const router = new DefaultRouter<TestEvent, TestResult, TestContext>({
+        route: (event) => event.type,
+        targets: new Map([
+          ['test', {
+            execute: async (event) => ({
+              processed: true,
+              value: event.value * 3,
+            }),
+          }],
+        ]),
+      })
+
+      const result = await router.execute(
+        { type: 'test', value: 5 },
+        { userId: '123' },
+      )
+      expect(result.value).toBe(15)
+    })
+
+    it('should preserve error context on target execution failure', async () => {
+      const router = new DefaultRouter<TestEvent, TestResult, TestContext>({
+        route: (event) => event.type,
+        targets: new Map([
+          ['test', () => {
+            throw new Error('Target execution failed')
+          }],
+        ]),
+      })
+
+      try {
+        await router.execute({ type: 'test', value: 1 }, { userId: '123' })
+        throw new Error('Should have thrown')
+      } catch (error) {
+        expect(error).toBeInstanceOf(Error)
+        expect((error as Error & { route?: string }).route).toBe('test')
+      }
+    })
+  })
+
+  describe('Performance', () => {
+    it('should provide fast route resolution', async () => {
+      const size = 1000
+      const iterations = 1000
+
+      // Create a large set of routes
+      const targets = new Map<string, ExecuteTarget<TestEvent, TestResult, TestContext>>()
+      for (let i = 0; i < size; i++) {
+        targets.set(`route${i}`, createTestTarget(i))
+      }
+
+      const router = new DefaultRouter({
+        route: (event) => event.type,
+        targets,
+      })
+
+      const start = performance.now()
+      for (let i = 0; i < iterations; i++) {
+        const routeNum = Math.floor(Math.random() * size)
+        await router.execute(
+          { type: `route${routeNum}`, value: 1 },
+          { userId: '123' },
+        )
+      }
+      const end = performance.now()
+
+      const avgTime = (end - start) / iterations
+      console.log(`\nPerformance test results:`)
+      console.log(`  Routes: ${size}`)
+      console.log(`  Iterations: ${iterations}`)
+      console.log(`  Average time: ${avgTime.toFixed(3)}ms per operation`)
+
+      // Verify performance is reasonable (sub-millisecond)
+      expect(avgTime).toBeLessThan(1)
+    })
+
+    it('should handle concurrent access', async () => {
+      const router = new DefaultRouter(baseOptions)
+      const concurrency = 100
+      const promises = Array.from({ length: concurrency }, (_, i) =>
+        router.execute(
+          { type: i % 2 === 0 ? 'user' : 'order', value: i },
+          { userId: '123' },
+        )
+      )
+
+      const results = await Promise.all(promises)
+      for (let i = 0; i < results.length; i++) {
+        const expectedBase = i % 2 === 0 ? 100 : 200
+        expect(results[i].value).toBe(i + expectedBase)
+      }
+    })
+  })
+}) 
