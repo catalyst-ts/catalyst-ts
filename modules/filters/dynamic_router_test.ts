@@ -378,7 +378,7 @@ describe('DynamicRouter', () => {
     it('should handle cache eviction under memory pressure', async () => {
       const largeSize = 10000
       const cacheSize = 1000
-      // const iterations = 100
+      const iterations = 2500
 
       const targets = createTargetSet(largeSize)
       let resolveCalls = 0
@@ -404,10 +404,9 @@ describe('DynamicRouter', () => {
 
       // Second phase: Measure hit rate with mixed access pattern
       resolveCalls = 0
-      const totalAccesses = 2500
       const hotSetSize = cacheSize / 2 // Frequently accessed routes
 
-      for (let i = 0; i < totalAccesses; i++) {
+      for (let i = 0; i < iterations; i++) {
         // 80% probability of accessing the hot set
         const useHotSet = Math.random() < 0.8
         const maxRoute = useHotSet ? hotSetSize : largeSize
@@ -419,11 +418,11 @@ describe('DynamicRouter', () => {
         )
       }
 
-      const hitRate = 1 - (resolveCalls / totalAccesses)
+      const hitRate = 1 - (resolveCalls / iterations)
       console.log(`\nCache efficiency test results:`)
       console.log(`  Cache size: ${cacheSize}`)
       console.log(`  Total routes: ${largeSize}`)
-      console.log(`  Access count: ${totalAccesses}`)
+      console.log(`  Access count: ${iterations}`)
       console.log(`  Cache hit rate: ${(hitRate * 100).toFixed(1)}%`)
 
       // With 80% hot set access pattern, we expect a hit rate > 70%
