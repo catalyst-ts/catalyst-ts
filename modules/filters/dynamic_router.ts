@@ -86,7 +86,7 @@ export type CalculateRouteFn<Event, Context> = (event: Event, context: Context) 
  */
 export type ResolveTargetFn<Event, Result, Context> = (
   route: Route,
-) => Promise<FilterChainTarget<Event, Result, Context>>
+) => Promise<FilterChainTarget<Event, Result, Context> | undefined>
 
 /**
  * Options for configuring a dynamic router target.
@@ -251,9 +251,12 @@ export class DynamicRouter<Event, Result, Context> implements ExecuteTarget<Even
       throw new RouteCalculationError(error instanceof Error ? error.message : 'Unknown error', error)
     }
 
-    let target: FilterChainTarget<Event, Result, Context>
+    let target: FilterChainTarget<Event, Result, Context> | undefined
     try {
       target = this.getCachedTarget(route) ?? await this.options.resolve(route)
+      if (target === undefined) {
+        throw new Error(`Failed to resolve target for route: ${route}`)
+      }
     } catch (error) {
       if (this.options.default) {
         target = this.options.default

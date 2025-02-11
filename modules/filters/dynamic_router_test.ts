@@ -286,4 +286,148 @@ describe('DynamicRouter', () => {
       expect(resolveCalls).toBe(2)
     })
   })
+
+  describe('Performance', () => {
+    // Helper to create a large set of test targets
+    const createTargetSet = (size: number) => {
+      const targets = new Map<string, ExecuteTarget<TestEvent, TestResult, TestContext>>()
+      for (let i = 0; i < size; i++) {
+        targets.set(`route${i}`, createTestTarget(i))
+      }
+      return targets
+    }
+
+    // Helper to measure execution time
+    const measureExecutionTime = async (
+      fn: () => Promise<void>,
+      iterations: number,
+    ): Promise<number> => {
+      const start = performance.now()
+      for (let i = 0; i < iterations; i++) {
+        await fn()
+      }
+      const end = performance.now()
+      return (end - start) / iterations // Average time per operation
+    }
+
+    it('should demonstrate cache performance benefits', async () => {
+      const routeSizes = [10, 100, 1000]
+      const iterations = 100
+
+      for (const size of routeSizes) {
+        const targets = createTargetSet(size)
+        let resolveCalls = 0
+
+        const baseRouter = new DynamicRouter<TestEvent, TestResult, TestContext>({
+          route: (event: TestEvent) => event.type,
+          resolve: async (route) => {
+            resolveCalls++
+            await new Promise((resolve) => setTimeout(resolve, 1)) // Simulate some resolution cost
+            return targets.get(route) ?? defaultTarget
+          },
+          cache: { enabled: false },
+        })
+
+        const cachedRouter = new DynamicRouter<TestEvent, TestResult, TestContext>({
+          route: (event: TestEvent) => event.type,
+          resolve: async (route) => {
+            resolveCalls++
+            await new Promise((resolve) => setTimeout(resolve, 1)) // Simulate some resolution cost
+            return targets.get(route) ?? defaultTarget
+          },
+          cache: { enabled: true, maxSize: size },
+        })
+
+        // Test uncached performance
+        resolveCalls = 0
+        const uncachedTime = await measureExecutionTime(async () => {
+          const routeNum = Math.floor(Math.random() * size)
+          await baseRouter.execute(
+            { type: `route${routeNum}`, value: 1 },
+            { userId: '123' },
+          )
+        }, iterations)
+
+        // Test cached performance - first warm up the cache
+        resolveCalls = 0
+        for (let i = 0; i < size; i++) {
+          await cachedRouter.execute(
+            { type: `route${i}`, value: 1 },
+            { userId: '123' },
+          )
+        }
+
+        const cachedTime = await measureExecutionTime(async () => {
+          const routeNum = Math.floor(Math.random() * size)
+          await cachedRouter.execute(
+            { type: `route${routeNum}`, value: 1 },
+            { userId: '123' },
+          )
+        }, iterations)
+
+        console.log(`\nPerformance test results for ${size} routes:`)
+        console.log(`  Uncached average: ${uncachedTime.toFixed(2)}ms`)
+        console.log(`  Cached average: ${cachedTime.toFixed(2)}ms`)
+        console.log(`  Speedup factor: ${(uncachedTime / cachedTime).toFixed(2)}x`)
+
+        // Verify the cache is working as expected
+        expect(cachedTime).toBeLessThan(uncachedTime)
+      }
+    })
+
+    it('should handle cache eviction under memory pressure', async () => {
+      const largeSize = 10000
+      const cacheSize = 1000
+      // const iterations = 100
+
+      const targets = createTargetSet(largeSize)
+      let resolveCalls = 0
+
+      const router = new DynamicRouter<TestEvent, TestResult, TestContext>({
+        route: (event: TestEvent) => event.type,
+        resolve: async (route) => {
+          resolveCalls++
+          return targets.get(route)
+        },
+        cache: { enabled: true, maxSize: cacheSize },
+      })
+
+      // First phase: Fill cache and verify size
+      for (let i = 0; i < cacheSize; i++) {
+        await router.execute(
+          { type: `route${i}`, value: 1 },
+          { userId: '123' },
+        )
+      }
+
+      expect(router.getCacheSize()).toBe(cacheSize)
+
+      // Second phase: Measure hit rate with mixed access pattern
+      resolveCalls = 0
+      const totalAccesses = 2500
+      const hotSetSize = cacheSize / 2 // Frequently accessed routes
+
+      for (let i = 0; i < totalAccesses; i++) {
+        // 80% probability of accessing the hot set
+        const useHotSet = Math.random() < 0.8
+        const maxRoute = useHotSet ? hotSetSize : largeSize
+        const routeNum = Math.floor(Math.random() * maxRoute)
+
+        await router.execute(
+          { type: `route${routeNum}`, value: 1 },
+          { userId: '123' },
+        )
+      }
+
+      const hitRate = 1 - (resolveCalls / totalAccesses)
+      console.log(`\nCache efficiency test results:`)
+      console.log(`  Cache size: ${cacheSize}`)
+      console.log(`  Total routes: ${largeSize}`)
+      console.log(`  Access count: ${totalAccesses}`)
+      console.log(`  Cache hit rate: ${(hitRate * 100).toFixed(1)}%`)
+
+      // With 80% hot set access pattern, we expect a hit rate > 70%
+      expect(hitRate).toBeGreaterThan(0.7)
+    })
+  })
 })
