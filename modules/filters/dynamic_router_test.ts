@@ -1,6 +1,11 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
-import { DynamicRouter, DynamicRouterOptions, RouteCalculationError, RouteResolutionError } from './dynamic_router.ts'
+import {
+  DynamicRouter,
+  type DynamicRouterOptions,
+  RouteCalculationError,
+  RouteResolutionError,
+} from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
 
 // Test interfaces
@@ -149,18 +154,21 @@ describe('DynamicRouter', () => {
 
     it('should preserve error context on target execution failure', async () => {
       const router = new DynamicRouter({
-        ...baseOptions,
+        route: (event: TestEvent) => event.type,
         resolve: async () => {
-          throw new Error('Target execution failed')
+          return () => {
+            throw new Error('Target execution failed')
+          }
         },
       })
 
       try {
-        await router.execute({ type: 'test', value: 1 }, { userId: '123' })
-        throw new Error('Should have thrown')
+        await router.execute({ type: 'testy', value: 1 }, { userId: '123' })
+        expect(false).toBe(true)
       } catch (error) {
+        console.log('error is', error)
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error & { route?: string }).route).toBe('test')
+        expect((error as Error & { route?: string }).route).toBe('testy')
       }
     })
   })

@@ -253,14 +253,12 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
     let depth = 0
     for (; depth < this.filters.length; depth++) {
       const filter = this.filters[depth]
-      console.log('before', depth, filter)
       let forward: unknown = events[depth]
       try {
         if (filter.before !== undefined) {
           forward = await filter.before(events[depth], context)
         }
       } catch (e: unknown) {
-        console.log('before error', depth, e)
         error = new FilterOperationError(
           `Filter ${depth} before operation failed`,
           'before',
@@ -283,9 +281,7 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
         } else {
           results[depth] = await this.target.execute(events[depth], context)
         }
-        console.log('target', depth, results[depth])
       } catch (e: unknown) {
-        console.log('target', depth, e)
         error = new TargetExecutionError(
           'Target execution failed',
           e,
@@ -297,15 +293,12 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
     // Step backward through the after filters
     for (; depth >= 0; depth--) {
       const filter = this.filters[depth]
-      console.log('after', depth, filter)
       let backward: unknown = results[depth + 1]
       if (error === undefined && filter.success !== undefined) {
         try {
           backward = await filter.success(events[depth], results[depth + 1], context)
           error = undefined
-          console.log('success', depth, backward)
         } catch (e: unknown) {
-          console.log('success error', depth, e)
           error = new FilterOperationError(
             `Filter ${depth} success operation failed`,
             'after',
@@ -317,9 +310,7 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
         try {
           backward = await filter.failure(events[depth], error, context)
           error = undefined
-          console.log('failure', depth, backward)
         } catch (e: unknown) {
-          console.log('failure error', depth, e)
           if (e instanceof TargetExecutionError || e instanceof FilterOperationError) {
             throw e
           }
