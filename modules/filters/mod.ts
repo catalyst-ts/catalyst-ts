@@ -75,7 +75,7 @@
 import type { FilterChainBuilder } from './filter.ts'
 import { DefaultFilterChainBuilder } from './filter.ts'
 
-export type { ExecuteFn, Filter, FilterChain, FilterChainBuilder, FilterTarget } from './filter.ts'
+export type { ExecuteFn, ExecuteTarget, Filter, FilterChain, FilterChainBuilder } from './filter.ts'
 
 export {
   DefaultFilterChain,

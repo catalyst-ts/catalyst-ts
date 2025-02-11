@@ -133,15 +133,23 @@ export class TargetExecutionError extends FilterChainError {
  * Function type for executing an operation in the filter chain.
  * This can be either a target function or a filter's execute method.
  */
-export type ExecuteFn<E, R, C> = (event: E, context: C) => Promise<R>
+export type ExecuteFn<Event, Result, Context> = (event: Event, context: Context) => Promise<Result>
 
 /**
  * Interface for objects that can be used as a target in the filter chain.
  * Provides an alternative to using a plain function as the target.
  */
-export interface FilterTarget<E, R, C> {
-  execute: ExecuteFn<E, R, C>
+export interface ExecuteTarget<Event, Result, Context> {
+  execute: ExecuteFn<Event, Result, Context>
 }
+
+/**
+ * Type for a target in a filter chain.
+ * This can be either a target function or a filter's execute method.
+ */
+export type FilterChainTarget<Event, Result, Context> =
+  | ExecuteTarget<Event, Result, Context>
+  | ExecuteFn<Event, Result, Context>
 
 /**
  * Builder interface for constructing a filter chain.
@@ -180,7 +188,7 @@ export interface FilterChainBuilder<
    * @returns The builder instance
    */
   setTarget(
-    target: ExecuteFn<TargetEvent, TargetResult, Context> | FilterTarget<TargetEvent, TargetResult, Context>,
+    target: FilterChainTarget<TargetEvent, TargetResult, Context>,
   ): FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult>
 
   /**
@@ -225,7 +233,7 @@ export interface FilterChain<Event, Result, Context> {
 export class DefaultFilterChain<Event, Result, Context> implements FilterChain<Event, Result, Context> {
   constructor(
     private readonly filters: Filter<unknown, unknown, Context, unknown, unknown>[],
-    private readonly target?: ExecuteFn<unknown, unknown, Context>,
+    private readonly target?: FilterChainTarget<unknown, unknown, Context>,
   ) {}
 
   async execute(event: Event, context: Context): Promise<Result> {
@@ -270,7 +278,11 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
     // Execute the target if there was no error during the before filters
     if (error === undefined) {
       try {
-        results[depth] = await this.target(events[depth], context)
+        if (typeof this.target === 'function') {
+          results[depth] = await this.target(events[depth], context)
+        } else {
+          results[depth] = await this.target.execute(events[depth], context)
+        }
         console.log('target', depth, results[depth])
       } catch (e: unknown) {
         console.log('target', depth, e)
@@ -341,7 +353,7 @@ export class DefaultFilterChainBuilder<
   TargetResult = Result,
 > implements FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult> {
   private filters: Filter<unknown, unknown, Context, unknown, unknown>[] = []
-  private target?: ExecuteFn<unknown, unknown, Context>
+  private target?: FilterChainTarget<TargetEvent, TargetResult, Context>
 
   addFilter<EventNext, ResultNext>(
     filter: Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
@@ -352,17 +364,14 @@ export class DefaultFilterChainBuilder<
   }
 
   setTarget(
-    target: ExecuteFn<TargetEvent, TargetResult, Context> | FilterTarget<TargetEvent, TargetResult, Context>,
+    target: FilterChainTarget<TargetEvent, TargetResult, Context>,
   ): FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult> {
-    if (typeof target === 'function') {
-      this.target = target as ExecuteFn<unknown, unknown, Context>
-    } else {
-      this.target = target.execute.bind(target) as ExecuteFn<unknown, unknown, Context>
-    }
-    return this
+    this.target = target
+    // deno-lint-ignore no-explicit-any
+    return this as any
   }
 
   build(): FilterChain<Event, Result, Context> {
-    return new DefaultFilterChain(this.filters, this.target)
+    return new DefaultFilterChain(this.filters, this.target as FilterChainTarget<unknown, unknown, Context>)
   }
 }
