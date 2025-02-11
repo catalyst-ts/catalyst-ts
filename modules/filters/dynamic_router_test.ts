@@ -1,12 +1,8 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
-import {
-  DynamicRouter,
-  type DynamicRouterOptions,
-  RouteCalculationError,
-  RouteResolutionError,
-} from './dynamic_router.ts'
+import { DynamicRouter, type DynamicRouterOptions, RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
+import { RouteCalculationError } from './default_router.ts'
 
 // Test interfaces
 interface TestEvent {

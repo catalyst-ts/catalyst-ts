@@ -1,3 +1,4 @@
+import { CalculateRouteFn, RouteCalculationError } from './default_router.ts'
 import type { ExecuteTarget, FilterChainTarget } from './filter.ts'
 
 /**
@@ -7,16 +8,6 @@ export class RouteResolutionError extends Error {
   override readonly name = 'RouteResolutionError'
   constructor(route: string, cause?: unknown) {
     super(`Failed to resolve route: ${route}`, { cause })
-  }
-}
-
-/**
- * Error thrown when route calculation fails.
- */
-export class RouteCalculationError extends Error {
-  override readonly name = 'RouteCalculationError'
-  constructor(message: string, cause?: unknown) {
-    super(`Failed to calculate route: ${message}`, { cause })
   }
 }
 
@@ -59,19 +50,6 @@ interface CacheEntry<Event, Result, Context> {
   target: FilterChainTarget<Event, Result, Context>
   timestamp: number
 }
-
-/**
- * Function type for determining the route based on an event. Returns a
- * string identifier that maps to a target.
- *
- * @example
- * ```typescript
- * const routeByType: CalculateRouteFn<MyEvent, MyContext> = (event, context) => {
- *   return event.type // e.g., "user", "order", "product"
- * }
- * ```
- */
-export type CalculateRouteFn<Event, Context> = (event: Event, context: Context) => Route
 
 /**
  * Function type for resolving a route to a target.
