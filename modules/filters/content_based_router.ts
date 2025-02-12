@@ -52,7 +52,8 @@ export interface ContentBasedRouterOptions<Event, Result, Context> {
 }
 
 /**
- * A simple router implementation that uses a map to resolve routes to targets.
+ * A simple router implementation that uses a map to resolve routes to targets. The routes
+ * are calculated synchronously based on a user provided funtion which maps to a target id.
  *
  * This router is useful for cases where you have a static set of routes and don't need
  * the dynamic resolution capabilities of DynamicRouter. It provides a simpler and more

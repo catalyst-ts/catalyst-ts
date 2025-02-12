@@ -107,6 +107,8 @@ export interface DynamicRouterOptions<Event, Result, Context> {
 
 /**
  * A target that can be used in a filter chain to dynamically route events to different targets.
+ * This is a variation of the ContentBasedRouter, the only difference here is that after the route
+ * is calculated, the target is resolved asynchronously.
  *
  * This target will:
  * 1. Calculate a route based on the event and context
