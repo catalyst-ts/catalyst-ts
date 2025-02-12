@@ -1,4 +1,4 @@
-import { Filter } from './filter.ts'
+import type { Filter } from './filter.ts'
 
 /**
  * Configuration options for the LoggingFilter.
