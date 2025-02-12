@@ -60,7 +60,7 @@ describe('DefaultRouter', () => {
       })
 
       await expect(
-        router.execute({ type: 'user', value: 1 }, { userId: '123' })
+        router.execute({ type: 'user', value: 1 }, { userId: '123' }),
       ).rejects.toThrow(RouteCalculationError)
     })
 
@@ -71,7 +71,7 @@ describe('DefaultRouter', () => {
       })
 
       await expect(
-        router.execute({ type: 'user', value: 1 }, { userId: '123' })
+        router.execute({ type: 'user', value: 1 }, { userId: '123' }),
       ).rejects.toThrow(RouteCalculationError)
     })
   })
@@ -102,7 +102,7 @@ describe('DefaultRouter', () => {
       })
 
       await expect(
-        router.execute({ type: 'unknown', value: 1 }, { userId: '123' })
+        router.execute({ type: 'unknown', value: 1 }, { userId: '123' }),
       ).rejects.toThrow(RouteResolutionError)
     })
   })
@@ -209,8 +209,7 @@ describe('DefaultRouter', () => {
         router.execute(
           { type: i % 2 === 0 ? 'user' : 'order', value: i },
           { userId: '123' },
-        )
-      )
+        ))
 
       const results = await Promise.all(promises)
       for (let i = 0; i < results.length; i++) {
@@ -219,4 +218,4 @@ describe('DefaultRouter', () => {
       }
     })
   })
-}) 
+})
