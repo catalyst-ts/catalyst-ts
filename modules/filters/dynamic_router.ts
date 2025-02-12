@@ -1,4 +1,4 @@
-import { type CalculateRouteFn, RouteCalculationError } from './default_router.ts'
+import { type CalculateRouteFn, RouteCalculationError } from './content_based_router.ts'
 import type { ExecuteTarget, FilterChainTarget } from './filter.ts'
 
 /**

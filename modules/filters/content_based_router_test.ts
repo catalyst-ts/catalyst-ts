@@ -1,6 +1,6 @@
 import { expect } from 'jsr:@std/expect'
 import { describe, it } from 'jsr:@std/testing/bdd'
-import { DefaultRouter, type DefaultRouterOptions, RouteCalculationError } from './default_router.ts'
+import { ContentBasedRouter, type ContentBasedRouterOptions, RouteCalculationError } from './content_based_router.ts'
 import { RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
 
@@ -19,7 +19,7 @@ interface TestContext {
   userId: string
 }
 
-describe('DefaultRouter', () => {
+describe('ContentBasedRouter', () => {
   // Test fixtures
   const createTestTarget = (value: number): ExecuteTarget<TestEvent, TestResult, TestContext> => ({
     execute: async (event: TestEvent) => ({
@@ -32,7 +32,7 @@ describe('DefaultRouter', () => {
   const userTarget = createTestTarget(100)
   const orderTarget = createTestTarget(200)
 
-  const baseOptions: DefaultRouterOptions<TestEvent, TestResult, TestContext> = {
+  const baseOptions: ContentBasedRouterOptions<TestEvent, TestResult, TestContext> = {
     route: (event) => event.type,
     targets: new Map([
       ['user', userTarget],
@@ -43,7 +43,7 @@ describe('DefaultRouter', () => {
 
   describe('Route Calculation', () => {
     it('should calculate route from event', async () => {
-      const router = new DefaultRouter(baseOptions)
+      const router = new ContentBasedRouter(baseOptions)
       const result = await router.execute(
         { type: 'user', value: 1 },
         { userId: '123' },
@@ -52,7 +52,7 @@ describe('DefaultRouter', () => {
     })
 
     it('should throw RouteCalculationError for invalid route function', async () => {
-      const router = new DefaultRouter({
+      const router = new ContentBasedRouter({
         ...baseOptions,
         route: () => {
           throw new Error('Route calculation failed')
@@ -65,7 +65,7 @@ describe('DefaultRouter', () => {
     })
 
     it('should throw RouteCalculationError for empty route', async () => {
-      const router = new DefaultRouter({
+      const router = new ContentBasedRouter({
         ...baseOptions,
         route: () => '',
       })
@@ -78,7 +78,7 @@ describe('DefaultRouter', () => {
 
   describe('Route Resolution', () => {
     it('should resolve route to correct target', async () => {
-      const router = new DefaultRouter(baseOptions)
+      const router = new ContentBasedRouter(baseOptions)
       const result = await router.execute(
         { type: 'order', value: 2 },
         { userId: '123' },
@@ -87,7 +87,7 @@ describe('DefaultRouter', () => {
     })
 
     it('should use default target when route not found', async () => {
-      const router = new DefaultRouter(baseOptions)
+      const router = new ContentBasedRouter(baseOptions)
       const result = await router.execute(
         { type: 'unknown', value: 3 },
         { userId: '123' },
@@ -96,7 +96,7 @@ describe('DefaultRouter', () => {
     })
 
     it('should throw RouteResolutionError when no default target', async () => {
-      const router = new DefaultRouter({
+      const router = new ContentBasedRouter({
         ...baseOptions,
         default: undefined,
       })
@@ -109,7 +109,7 @@ describe('DefaultRouter', () => {
 
   describe('Target Execution', () => {
     it('should execute function target', async () => {
-      const router = new DefaultRouter<TestEvent, TestResult, TestContext>({
+      const router = new ContentBasedRouter<TestEvent, TestResult, TestContext>({
         route: (event) => event.type,
         targets: new Map([
           ['test', async (event) => ({
@@ -127,7 +127,7 @@ describe('DefaultRouter', () => {
     })
 
     it('should execute object target', async () => {
-      const router = new DefaultRouter<TestEvent, TestResult, TestContext>({
+      const router = new ContentBasedRouter<TestEvent, TestResult, TestContext>({
         route: (event) => event.type,
         targets: new Map([
           ['test', {
@@ -147,7 +147,7 @@ describe('DefaultRouter', () => {
     })
 
     it('should preserve error context on target execution failure', async () => {
-      const router = new DefaultRouter<TestEvent, TestResult, TestContext>({
+      const router = new ContentBasedRouter<TestEvent, TestResult, TestContext>({
         route: (event) => event.type,
         targets: new Map([
           ['test', () => {
@@ -177,7 +177,7 @@ describe('DefaultRouter', () => {
         targets.set(`route${i}`, createTestTarget(i))
       }
 
-      const router = new DefaultRouter({
+      const router = new ContentBasedRouter({
         route: (event) => event.type,
         targets,
       })
@@ -203,7 +203,7 @@ describe('DefaultRouter', () => {
     })
 
     it('should handle concurrent access', async () => {
-      const router = new DefaultRouter(baseOptions)
+      const router = new ContentBasedRouter(baseOptions)
       const concurrency = 100
       const promises = Array.from({ length: concurrency }, (_, i) =>
         router.execute(

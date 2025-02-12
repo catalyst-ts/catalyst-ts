@@ -31,7 +31,7 @@ export class RouteCalculationError extends Error {
  * @template Result - The result type
  * @template Context - The context type shared across the chain
  */
-export interface DefaultRouterOptions<Event, Result, Context> {
+export interface ContentBasedRouterOptions<Event, Result, Context> {
   /**
    * Function to extract the route from an event.
    * This is used to determine which target to execute.
@@ -60,7 +60,7 @@ export interface DefaultRouterOptions<Event, Result, Context> {
  *
  * @example
  * ```typescript
- * const router = new DefaultRouter({
+ * const router = new ContentBasedRouter({
  *   route: (event) => event.type,
  *   targets: new Map([
  *     ['user', userTarget],
@@ -84,8 +84,8 @@ export interface DefaultRouterOptions<Event, Result, Context> {
  * @template Result - The result type
  * @template Context - The context type shared across the chain
  */
-export class DefaultRouter<Event, Result, Context> implements ExecuteTarget<Event, Result, Context> {
-  constructor(private readonly options: DefaultRouterOptions<Event, Result, Context>) {}
+export class ContentBasedRouter<Event, Result, Context> implements ExecuteTarget<Event, Result, Context> {
+  constructor(private readonly options: ContentBasedRouterOptions<Event, Result, Context>) {}
 
   async execute(event: Event, context: Context): Promise<Result> {
     // Calculate route
