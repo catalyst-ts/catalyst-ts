@@ -311,15 +311,16 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
           backward = await filter.failure(events[depth], error, context)
           error = undefined
         } catch (e: unknown) {
-          if (e instanceof TargetExecutionError || e instanceof FilterOperationError) {
-            throw e
+          // A handler that rethrows the error it was given passes it on to the outer filters
+          // unchanged, so their failure handlers (cleanup, error mapping) still run.
+          if (e !== error) {
+            error = new FilterOperationError(
+              `Filter ${depth} failure handler failed`,
+              'after',
+              depth,
+              e,
+            )
           }
-          error = new FilterOperationError(
-            `Filter ${depth} failure handler failed`,
-            'after',
-            depth,
-            e,
-          )
         }
       }
       results[depth] = backward
@@ -363,6 +364,7 @@ export class DefaultFilterChainBuilder<
   }
 
   build(): FilterChain<Event, Result, Context> {
-    return new DefaultFilterChain(this.filters, this.target as FilterChainTarget<unknown, unknown, Context>)
+    // Copy the filters so that later changes to the builder do not change chains already built
+    return new DefaultFilterChain([...this.filters], this.target as FilterChainTarget<unknown, unknown, Context>)
   }
 }

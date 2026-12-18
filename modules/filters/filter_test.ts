@@ -203,6 +203,63 @@ describe('Filter Chain', () => {
       const result2 = await chain2.execute({ value: 5 }, { multiplier: 1 })
       expect(result2.value).toBe(10)
     })
+
+    it('should pass a rethrown error on to outer failure handlers', async () => {
+      const seen: unknown[] = []
+      const outer: Filter<TestEvent, TestResult, TestContext> = {
+        failure: async (event, error) => {
+          seen.push(error)
+          return { value: -event.value }
+        },
+      }
+      const rethrowing: Filter<TestEvent, TestResult, TestContext> = {
+        failure: async (_event, error) => {
+          throw error
+        },
+      }
+
+      const chain = new DefaultFilterChainBuilder<TestEvent, TestResult, TestContext>()
+        .addFilter(outer)
+        .addFilter(rethrowing)
+        .setTarget(errorTarget)
+        .build()
+
+      const result = await chain.execute({ value: 5 }, { multiplier: 1 })
+      expect(result.value).toBe(-5)
+      expect(seen.length).toBe(1)
+      expect(seen[0]).toBeInstanceOf(TargetExecutionError)
+    })
+
+    it('should throw the original error when every failure handler rethrows it', async () => {
+      const rethrowing: Filter<TestEvent, TestResult, TestContext> = {
+        failure: async (_event, error) => {
+          throw error
+        },
+      }
+
+      const chain = new DefaultFilterChainBuilder<TestEvent, TestResult, TestContext>()
+        .addFilter(rethrowing)
+        .addFilter(rethrowing)
+        .setTarget(errorTarget)
+        .build()
+
+      await expect(chain.execute({ value: 5 }, { multiplier: 1 })).rejects.toThrow(TargetExecutionError)
+    })
+  })
+
+  describe('Builder', () => {
+    it('should not change a chain that was already built when the builder changes', async () => {
+      const calls: string[] = []
+      const builder = new DefaultFilterChainBuilder<TestEvent, TestResult, TestContext>()
+        .addFilter({ before: async (event) => (calls.push('first'), event) })
+        .setTarget(async (event) => ({ value: event.value }))
+      const chain = builder.build()
+
+      builder.addFilter({ before: async (event) => (calls.push('second'), event) })
+
+      await chain.execute({ value: 1 }, { multiplier: 1 })
+      expect(calls).toEqual(['first'])
+    })
   })
 
   describe('Type Transformation', () => {

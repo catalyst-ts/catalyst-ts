@@ -217,7 +217,8 @@ export function parseRawHttpRequest<
   const queryParameters: Record<string, string[]> = {}
   url.searchParams.forEach((value, name) => {
     queryParameters[name] ??= []
-    queryParameters[name].push(decodeURIComponent(value))
+    // URLSearchParams already decodes values; decoding again corrupts values such as '%2520'
+    queryParameters[name].push(value)
   })
 
   // Headers and derived properties

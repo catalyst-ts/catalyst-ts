@@ -62,7 +62,9 @@ function toMessageReceiver<Message extends DocumentSequenceMessage = DocumentSeq
         return MessageResult.fromError(error)
       }
 
-      if (message.attributes?.sequenceIndex === 0 && typeof receiver.onSequenceEnd === 'function') {
+      const isLast = message.attributes !== undefined &&
+        message.attributes.sequenceIndex === message.attributes.sequenceLength - 1
+      if (isLast && typeof receiver.onSequenceEnd === 'function') {
         try {
           await receiver.onSequenceEnd({
             sequenceId: message.attributes?.sequenceId,

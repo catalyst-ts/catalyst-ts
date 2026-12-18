@@ -85,6 +85,15 @@ export {
   TargetExecutionError,
 } from './filter.ts'
 
+export type { CalculateRouteFn, ContentBasedRouterOptions } from './content_based_router.ts'
+export { ContentBasedRouter, RouteCalculationError } from './content_based_router.ts'
+
+export type { DynamicRouterOptions, ResolveTargetFn, Route, RouterCacheOptions } from './dynamic_router.ts'
+export { DynamicRouter, RouteResolutionError } from './dynamic_router.ts'
+
+export type { LoggingFilterOptions } from './logging_filter.ts'
+export { LoggingFilter } from './logging_filter.ts'
+
 /**
  * Creates a new filter chain builder.
  *

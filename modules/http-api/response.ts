@@ -52,8 +52,8 @@ export const BodySerializer: BodySerializerRegistry = new BodySerializerRegistry
  * Register a body serializer for the JSON media type.
  */
 BodySerializer.register([MediaType.Json], (body, _contentType) => {
-  // Use the most compact JSON stringification possible
-  return JSON.stringify(body, null, 0).replace(/\s/g, '')
+  // JSON.stringify without an indent is already compact. Do not strip whitespace: it is part of string values.
+  return JSON.stringify(body)
 })
 
 /**

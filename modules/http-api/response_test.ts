@@ -149,6 +149,21 @@ describe('HttpApiResponse', () => {
       expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe(expectedLength.toString())
     })
 
+    it('should keep whitespace inside JSON string values', () => {
+      const response = HttpApiResponse.of({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        contentType: {
+          contentType: MediaType.Json,
+          mediaType: MediaType.Json,
+          parameters: {},
+        },
+        body: { name: 'John Doe', note: 'line one\nline two' },
+      })
+
+      expect(response.rawBody).toBe('{"name":"John Doe","note":"line one\\nline two"}')
+    })
+
     it('should handle binary body', () => {
       const binaryData = new Uint8Array([1, 2, 3])
       const response = HttpApiResponse.of({

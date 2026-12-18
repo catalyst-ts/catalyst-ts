@@ -214,6 +214,53 @@ describe('DynamicRouter', () => {
       expect(resolveCalls).toBe(2)
     })
 
+    it('should not extend TTL when a cached entry is accessed', async () => {
+      let resolveCalls = 0
+      const router = new DynamicRouter({
+        ...baseOptions,
+        resolve: async (route) => {
+          resolveCalls++
+          return targetMap.get(route) ?? defaultTarget
+        },
+        cache: { enabled: true, ttlMs: 60 },
+      })
+
+      await router.execute({ type: 'user', value: 1 }, { userId: '123' })
+      expect(resolveCalls).toBe(1)
+
+      // Access the entry often, but the total time passes the TTL
+      for (let i = 0; i < 4; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        await router.execute({ type: 'user', value: 1 }, { userId: '123' })
+      }
+
+      expect(resolveCalls).toBe(2)
+    })
+
+    it('should not cache the default target when resolution fails', async () => {
+      let available = false
+      let resolveCalls = 0
+      const router = new DynamicRouter<TestEvent, TestResult, TestContext>({
+        ...baseOptions,
+        default: defaultTarget,
+        resolve: async (route) => {
+          resolveCalls++
+          if (!available) throw new Error('Not available yet')
+          return targetMap.get(route)
+        },
+        cache: { enabled: true },
+      })
+
+      const first = await router.execute({ type: 'user', value: 1 }, { userId: '123' })
+      expect(first.value).toBe(1) // default target
+      expect(router.getCacheSize()).toBe(0)
+
+      available = true
+      const second = await router.execute({ type: 'user', value: 1 }, { userId: '123' })
+      expect(second.value).toBe(101) // real target, not the cached default
+      expect(resolveCalls).toBe(2)
+    })
+
     it('should respect cache max size with LRU eviction', async () => {
       const router = new DynamicRouter({
         ...baseOptions,

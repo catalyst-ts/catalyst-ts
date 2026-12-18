@@ -8,6 +8,7 @@ import type {
   MessageSenderOptions,
   MessageSenderSuccessOutput,
 } from './message_sender.ts'
+import { _diag } from '../logger-api/internal.ts'
 
 /**
  * An in-memory channel for testing and development purposes.
@@ -47,7 +48,7 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
    */
   async _queueMessage(input: MessageSenderInput<Message>): Promise<MessageSenderSuccessOutput<Message>> {
     const message = {
-      messageId: String(Math.trunc(Math.random() * 100_000)),
+      messageId: crypto.randomUUID(),
       sentAt: new Date().toISOString(),
       channel: this.name,
       principal: this.principal,
@@ -62,12 +63,15 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
     return message
   }
 
+  /**
+   * Delivers all buffered messages. Messages queued while the flush runs (for
+   * example a receiver that sends a reply) stay in the buffer for the next flush.
+   */
   async flush(): Promise<void> {
     const items = this.messages
-    for (let i: number = 0; i < items.length; i++) {
-      const item = items[i]
+    this.messages = []
+    for (const item of items) {
       await this._deliverMessage(item)
-      this.messages = this.messages.filter((m) => m !== item)
     }
   }
 
@@ -83,7 +87,11 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
         const _ = await receiver.onMessage(message)
         // TODO print. Discarding the result, there is no dead letter queue.
       } catch (e: unknown) {
-        console.error(e)
+        _diag.error('Failed to deliver message to receiver', {
+          error: e instanceof Error ? e.message : String(e),
+          messageId: message.messageId,
+          channel: message.channel,
+        })
         // TODO print. Discarding the result, there is no dead letter queue.
       }
     }

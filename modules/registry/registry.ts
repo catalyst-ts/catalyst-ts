@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+
 import {
   type BuilderConstructor,
   type ComponentBuilder,
@@ -75,7 +77,13 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     Map<ComponentKey, LifecycleManager<any>>
   > = new Map()
   private readonly aliases: Map<ComponentKey, ComponentKey> = new Map()
-  private readonly resolutionChain: Set<ComponentKey> = new Set()
+  /**
+   * The keys being resolved in the current async call chain. It is kept per call chain, so concurrent
+   * locate() calls for unrelated components do not see each other's keys as circular dependencies.
+   */
+  private readonly resolutionChain: AsyncLocalStorage<readonly ComponentKey[]> = new AsyncLocalStorage()
+  /** Instances being created, so concurrent locate() calls for the same key share one creation. */
+  private readonly pending: Map<string | symbol, Map<ComponentKey, Promise<any>>> = new Map()
 
   add<T>(
     keyOrOptions: ComponentKey | RegistrationOptions<T>,
@@ -246,16 +254,13 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     const resolvedKey = typeof targetKey === 'string' ? this.resolvePathParams(targetKey, parameters) : targetKey
 
     // Check for circular dependencies during runtime resolution
-    if (this.resolutionChain.has(resolvedKey)) {
-      const chain = Array.from(this.resolutionChain)
-      chain.push(resolvedKey)
-      throw new Error(`Circular dependency detected: ${chain.join(' -> ')}`)
+    const chain = this.resolutionChain.getStore() ?? []
+    if (chain.includes(resolvedKey)) {
+      throw new Error(`Circular dependency detected: ${[...chain, resolvedKey].map(String).join(' -> ')}`)
     }
 
-    // Add the current key to the resolution chain
-    this.resolutionChain.add(resolvedKey)
-
-    try {
+    // Resolve with the current key added to this call chain only
+    return await this.resolutionChain.run([...chain, resolvedKey], async (): Promise<T> => {
       switch (registration.scope) {
         case Scope.Prototype:
           return await this.createInstance(
@@ -293,10 +298,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
         default:
           throw new Error(`Unknown scope: ${String(registration.scope)}`)
       }
-    } finally {
-      // Always remove the key from the resolution chain when we're done
-      this.resolutionChain.delete(resolvedKey)
-    }
+    })
   }
 
   async destroy(event?: E): Promise<void> {
@@ -450,7 +452,8 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
   private isBuilderCtor(
     provider: any,
   ): provider is new (...args: any[]) => ComponentBuilder<any> {
-    return typeof provider === 'function' && 'prototype' in provider
+    // A plain `function` factory also has a prototype, so also require a build() method
+    return typeof provider === 'function' && typeof provider.prototype?.build === 'function'
   }
 
   /**
@@ -486,25 +489,51 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       this.lifecycles.set(eventId, lifecycleMap)
     }
 
-    let instance = eventMap.get(resolvedKey)
-    if (instance === undefined) {
-      instance = await this.createInstance(
+    const existing = eventMap.get(resolvedKey)
+    if (existing !== undefined) {
+      return existing
+    }
+
+    // Share an in-flight creation with concurrent callers for the same key and event
+    let pendingMap = this.pending.get(eventId)
+    if (pendingMap === undefined) {
+      pendingMap = new Map()
+      this.pending.set(eventId, pendingMap)
+    }
+    const inFlight = pendingMap.get(resolvedKey)
+    if (inFlight !== undefined) {
+      return await inFlight
+    }
+
+    const creation = (async (): Promise<T> => {
+      const instance = await this.createInstance(
         targetKey,
         registration,
         eventId === GLOBAL_CONTEXT_ID ? undefined : event,
         parameters,
       )
-      eventMap.set(resolvedKey, instance)
 
-      // Create and initialize lifecycle manager if specified
+      // Create and initialize lifecycle manager if specified. Cache the instance only after
+      // init() succeeds, so a failed init is retried on the next locate().
       if (registration.lifecycle !== undefined) {
         const Ctor = registration.lifecycle
         const lifecycle = new Ctor(instance)
         await lifecycle.init()
         lifecycleMap.set(resolvedKey, lifecycle)
       }
+      eventMap.set(resolvedKey, instance)
+      return instance
+    })()
+
+    pendingMap.set(resolvedKey, creation)
+    try {
+      return await creation
+    } finally {
+      pendingMap.delete(resolvedKey)
+      if (pendingMap.size === 0) {
+        this.pending.delete(eventId)
+      }
     }
-    return instance
   }
 
   /**

@@ -7,6 +7,7 @@ import type { BasicMessage } from './basic_message.ts'
 import type { MessageReceiver } from './message_receiver.ts'
 import type { MessageSenderSuccessOutput } from './message_sender.ts'
 import { ProcessingStatus } from './message_result.ts'
+import { _diag } from '../logger-api/internal.ts'
 
 interface TestMessageBody {
   text: string
@@ -178,14 +179,16 @@ describe('InMemoryChannel', () => {
       }
       channel.addReceiver(errorReceiver)
 
-      const consoleSpy = spy(console, 'error')
+      const diagSpy = spy(_diag, 'error')
       const message = { body: { text: 'test message' } }
       const result = await channel._queueMessage(message)
       await channel.flush()
 
-      assertSpyCalls(consoleSpy, 1)
-      const errorArg = consoleSpy.calls[0].args[0] as Error
-      assertEquals(errorArg.message, 'Receiver error')
+      assertSpyCalls(diagSpy, 1)
+      const errorCall = diagSpy.calls[0]
+      assertEquals(errorCall.args[0], 'Failed to deliver message to receiver')
+      assertEquals(errorCall.args[1]?.error, 'Receiver error')
+      diagSpy.restore()
     })
   })
 })
@@ -317,7 +320,7 @@ describe('InMemoryChannel Integration', () => {
     }
 
     channel.addReceiver(receiver)
-    const consoleSpy = spy(console, 'error')
+    const diagSpy = spy(_diag, 'error')
 
     // Send mix of successful and failing messages
     await sender.sendMessage({ body: { text: 'success' } })
@@ -328,6 +331,35 @@ describe('InMemoryChannel Integration', () => {
     await channel.flush()
 
     assertEquals(errorCount, 1)
-    assertSpyCalls(consoleSpy, 1)
+    assertSpyCalls(diagSpy, 1)
+    diagSpy.restore()
+  })
+})
+
+describe('InMemoryChannel flush', () => {
+  it('should keep messages queued during a flush for the next flush', async () => {
+    const channel = new InMemoryChannel<TestMessage>('test-channel', 'test-principal', 10)
+    const delivered: string[] = []
+    channel.addReceiver({
+      onMessage: async (message: TestMessage) => {
+        delivered.push(message.body.text)
+        if (!message.body.text.startsWith('reply')) {
+          await channel._queueMessage({ body: { text: `reply-${message.body.text}` } })
+        }
+        return { status: ProcessingStatus.Skipped }
+      },
+    })
+
+    await channel._queueMessage({ body: { text: 'a' } })
+    await channel._queueMessage({ body: { text: 'b' } })
+
+    await channel.flush()
+    assertEquals(delivered, ['a', 'b'])
+
+    await channel.flush()
+    assertEquals(delivered, ['a', 'b', 'reply-a', 'reply-b'])
+
+    await channel.flush()
+    assertEquals(delivered.length, 4)
   })
 })

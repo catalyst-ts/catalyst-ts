@@ -143,7 +143,7 @@ describe('LoggingFilter', () => {
       const filter = new LoggingFilter<TestEvent, TestResult, TestContext>()
 
       await expect(
-        filter.failure(testEvent, testError, testContext)
+        filter.failure(testEvent, testError, testContext),
       ).rejects.toBe(testError)
     })
   })
@@ -162,4 +162,4 @@ describe('LoggingFilter', () => {
       expect(result).toBe(testEvent)
     })
   })
-}) 
+})

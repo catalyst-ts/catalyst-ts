@@ -79,6 +79,16 @@ describe('HttpApiRequest', () => {
       expect(request.url.hash).toBe('#section')
     })
 
+    it('should decode query parameter values exactly once', () => {
+      const request = createTestRequest({
+        url: 'https://example.com/api/search?q=hello%2520world&plus=%2B&space=a%20b&tag=x&tag=y',
+      })
+      expect(request.queryParameters['q']).toEqual(['hello%20world'])
+      expect(request.queryParameters['plus']).toEqual(['+'])
+      expect(request.queryParameters['space']).toEqual(['a b'])
+      expect(request.queryParameters['tag']).toEqual(['x', 'y'])
+    })
+
     it('should handle route matching', () => {
       const matchRoute = (path: string): RouteMatchResult | undefined => {
         if (path === '/api/users/123') {

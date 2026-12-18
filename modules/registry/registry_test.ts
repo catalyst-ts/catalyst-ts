@@ -1296,3 +1296,75 @@ describe('DefaultRegistry', () => {
     })
   })
 })
+
+describe('DefaultRegistry concurrency', () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  it('should not report a circular dependency for concurrent locates that share a dependency', async () => {
+    const r = new DefaultRegistry()
+    r.add('shared', Scope.Application, async () => {
+      await sleep(20)
+      return { name: 'shared' }
+    })
+    r.add('a', Scope.Prototype, async (reg) => ({ dep: await reg.locate<any>('shared') }))
+    r.add('b', Scope.Prototype, async (reg) => {
+      await sleep(5)
+      return { dep: await reg.locate<any>('shared') }
+    })
+
+    const [a, b] = await Promise.all([r.locate<any>('a'), r.locate<any>('b')])
+    expect(a.dep).toBe(b.dep)
+  })
+
+  it('should create an Application instance once for concurrent locates', async () => {
+    const r = new DefaultRegistry()
+    let created = 0
+    r.add('service', Scope.Application, async () => {
+      created++
+      await sleep(10)
+      return { id: created }
+    })
+
+    const instances = await Promise.all([r.locate<any>('service'), r.locate<any>('service'), r.locate<any>('service')])
+    expect(created).toBe(1)
+    expect(instances[0]).toBe(instances[1])
+    expect(instances[1]).toBe(instances[2])
+  })
+
+  it('should still detect a real circular dependency', async () => {
+    const r = new DefaultRegistry()
+    r.add('x', Scope.Prototype, async (reg) => ({ y: await reg.locate<any>('y') }))
+    r.add('y', Scope.Prototype, async (reg) => ({ x: await reg.locate<any>('x') }))
+
+    await expect(r.locate('x')).rejects.toThrow('Circular dependency detected: x -> y -> x')
+  })
+
+  it('should not cache an instance whose lifecycle init failed', async () => {
+    const r = new DefaultRegistry()
+    let attempts = 0
+    class FlakyLifecycle implements LifecycleManager<any> {
+      constructor(public instance: any) {}
+      async init(): Promise<void> {
+        attempts++
+        if (attempts === 1) throw new Error('init failed')
+      }
+      async destroy(): Promise<void> {}
+    }
+    r.add({ key: 'flaky', scope: Scope.Application, factory: async () => ({ ok: true }), lifecycle: FlakyLifecycle })
+
+    await expect(r.locate('flaky')).rejects.toThrow('init failed')
+    const instance = await r.locate<any>('flaky')
+    expect(instance.ok).toBe(true)
+    expect(attempts).toBe(2)
+  })
+
+  it('should treat a plain function provider as a factory, not a builder', async () => {
+    const r = new DefaultRegistry()
+    // A non-async `function` has a prototype, so the old check treated it as a builder class
+    r.add('fn', Scope.Application, function factory() {
+      return Promise.resolve({ kind: 'factory' })
+    })
+    const instance = await r.locate<any>('fn')
+    expect(instance.kind).toBe('factory')
+  })
+})

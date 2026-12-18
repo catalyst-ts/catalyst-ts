@@ -48,7 +48,8 @@ export interface RouterCacheOptions {
  */
 interface CacheEntry<Event, Result, Context> {
   target: FilterChainTarget<Event, Result, Context>
-  timestamp: number
+  /** When the entry was resolved. Used for TTL expiry only; LRU order is the Map's insertion order. */
+  createdAt: number
 }
 
 /**
@@ -180,43 +181,36 @@ export class DynamicRouter<Event, Result, Context> implements ExecuteTarget<Even
     const entry = this.cache.get(route)
     if (!entry) return undefined
 
-    // Check TTL if configured
+    // Check TTL if configured. TTL counts from resolution, not from last access.
     if (this.cacheTtlMs > 0) {
-      const age = Date.now() - entry.timestamp
+      const age = Date.now() - entry.createdAt
       if (age > this.cacheTtlMs) {
         this.cache.delete(route)
         return undefined
       }
     }
 
-    // Update entry timestamp for LRU
-    entry.timestamp = Date.now()
+    // Move the entry to the end of the Map to mark it most recently used
+    this.cache.delete(route)
+    this.cache.set(route, entry)
     return entry.target
   }
 
   private setCachedTarget(route: Route, target: FilterChainTarget<Event, Result, Context>): void {
     if (!this.cacheEnabled) return
 
-    // Enforce max size using LRU eviction
-    if (this.cache.size >= this.cacheMaxSize) {
-      let oldestRoute: Route | undefined
-      let oldestTime = Infinity
-
-      for (const [r, entry] of this.cache) {
-        if (entry.timestamp < oldestTime) {
-          oldestTime = entry.timestamp
-          oldestRoute = r
-        }
-      }
-
-      if (oldestRoute) {
+    // Enforce max size by evicting the least recently used entry (the first key in the Map)
+    if (!this.cache.has(route) && this.cache.size >= this.cacheMaxSize) {
+      const oldestRoute = this.cache.keys().next().value
+      if (oldestRoute !== undefined) {
         this.cache.delete(oldestRoute)
       }
     }
 
+    this.cache.delete(route)
     this.cache.set(route, {
       target,
-      timestamp: Date.now(),
+      createdAt: Date.now(),
     })
   }
 
@@ -231,20 +225,23 @@ export class DynamicRouter<Event, Result, Context> implements ExecuteTarget<Even
       throw new RouteCalculationError(error instanceof Error ? error.message : 'Unknown error', error)
     }
 
-    let target: FilterChainTarget<Event, Result, Context> | undefined
-    try {
-      target = this.getCachedTarget(route) ?? await this.options.resolve(route)
-      if (target === undefined) {
-        throw new Error(`Failed to resolve target for route: ${route}`)
-      }
-    } catch (error) {
-      if (this.options.default) {
-        target = this.options.default
-      } else {
-        throw new RouteResolutionError(route, error)
+    let target: FilterChainTarget<Event, Result, Context> | undefined = this.getCachedTarget(route)
+    if (target === undefined) {
+      try {
+        target = await this.options.resolve(route)
+        if (target === undefined) {
+          throw new Error(`Failed to resolve target for route: ${route}`)
+        }
+        // Only cache targets that were actually resolved, never the default fallback
+        this.setCachedTarget(route, target)
+      } catch (error) {
+        if (this.options.default) {
+          target = this.options.default
+        } else {
+          throw new RouteResolutionError(route, error)
+        }
       }
     }
-    this.setCachedTarget(route, target)
 
     // Execute the target
     try {

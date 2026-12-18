@@ -1,6 +1,19 @@
 import process from 'node:process'
 
-const _LEVEL = process.env['CATALYST_LOGGER_LOG_LEVEL'] ?? 'WARN'
+/**
+ * Reads the diagnostic log level. A library must not fail at import time when the
+ * runtime does not allow env access (for example Deno without --allow-env), so
+ * fall back to the default level in that case.
+ */
+function _readLevel(): string {
+  try {
+    return process.env['CATALYST_LOGGER_LOG_LEVEL'] ?? 'WARN'
+  } catch {
+    return 'WARN'
+  }
+}
+
+const _LEVEL = _readLevel()
 
 function _entry(
   level: string,
