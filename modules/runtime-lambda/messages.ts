@@ -41,8 +41,9 @@ export interface LambdaMessageOptions<Body = unknown, Principal = SecurityPrinci
   readonly ordered?: boolean
 
   /**
-   * What to do with a message that must go to the dead letters, when `onDeadLetter` did not take it. See
-   * {@link DeadLetterHandling}. The default is `retry`.
+   * What to do with a message that must go to the dead letters, when there is no `onDeadLetter` (a message that
+   * `onDeadLetter` took is removed), and with a record that cannot be mapped. See {@link DeadLetterHandling}. The
+   * default is `retry`.
    */
   readonly deadLetters?: DeadLetterHandling
 }
@@ -77,7 +78,17 @@ export function lambdaSqsHandler<Body = unknown, Principal = SecurityPrincipal>(
       ordered: options.ordered ?? queue.endsWith('.fifo'),
     })
     logResult(queue, result, invalid)
-    return toSqsBatchResponse(result, { invalid, deadLetters: options.deadLetters })
+    // A dead letter that onDeadLetter took is done; the other dead letters and the invalid records follow deadLetters
+    const response = toSqsBatchResponse(result, {
+      deadLetters: options.onDeadLetter === undefined ? options.deadLetters : 'delete',
+    })
+    const retryInvalid = options.deadLetters === 'delete' ? [] : invalid
+    return {
+      batchItemFailures: [
+        ...response.batchItemFailures,
+        ...retryInvalid.map((record) => ({ itemIdentifier: record.messageId })),
+      ],
+    }
   }
 }
 
@@ -90,12 +101,14 @@ function throwOnFailure(
   result: BatchResult<BasicMessage<unknown, unknown>>,
   invalid: readonly object[],
   deadLetters: DeadLetterHandling | undefined,
+  deadLettersTaken: boolean,
 ): void {
   logResult(source, result, invalid)
   const retry = result.items.some((item) => item.disposition === MessageDisposition.Retry)
   const dead =
     deadLetters !== 'delete' &&
-    (invalid.length > 0 || result.items.some((item) => item.disposition === MessageDisposition.DeadLetter))
+    (invalid.length > 0 ||
+      (!deadLettersTaken && result.items.some((item) => item.disposition === MessageDisposition.DeadLetter)))
   if (retry || dead) {
     throw new Error(`Some messages from '${source}' were not processed`)
   }
@@ -111,7 +124,13 @@ export function lambdaSnsHandler<Body = unknown, Principal = SecurityPrincipal>(
   return async (event) => {
     const { messages, invalid } = fromSnsEvent<Body, Principal>(event, options)
     const result = await processBatch(messages, receiver, { ...options, ordered: options.ordered ?? false })
-    throwOnFailure(resourceName(event.Records[0]?.Sns.TopicArn ?? ''), result, invalid, options.deadLetters)
+    throwOnFailure(
+      resourceName(event.Records[0]?.Sns.TopicArn ?? ''),
+      result,
+      invalid,
+      options.deadLetters,
+      options.onDeadLetter !== undefined,
+    )
   }
 }
 
@@ -130,7 +149,7 @@ export function lambdaEventBridgeHandler<Detail = unknown, Principal = SecurityP
   return async (event) => {
     const message = fromEventBridgeEvent<Detail, Principal>(event, options)
     const result = await processBatch([message], receiver)
-    throwOnFailure(message.channel, result, [], options.deadLetters)
+    throwOnFailure(message.channel, result, [], options.deadLetters, false)
   }
 }
 

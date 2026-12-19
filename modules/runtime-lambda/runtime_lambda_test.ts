@@ -151,6 +151,23 @@ describe('lambdaSqsHandler', () => {
     expect(response.batchItemFailures.map((f) => f.itemIdentifier)).toEqual(['fault', 'error', 'bad'])
   })
 
+  it('removes a dead letter that onDeadLetter took, but still retries an invalid record', async () => {
+    const taken: string[] = []
+    const handler = lambdaSqsHandler<{ n: number }>(receiver, {
+      onDeadLetter: async ({ message }) => {
+        taken.push(message.messageId)
+      },
+    })
+    const event = sqsEvent('commands', [
+      { messageId: 'fault', body: { n: 2 } },
+      { messageId: 'error', body: { n: 3 } },
+      { messageId: 'bad', body: 'not json' },
+    ])
+    const response = await handler(event, context)
+    expect(taken).toEqual(['error'])
+    expect(response.batchItemFailures.map((f) => f.itemIdentifier)).toEqual(['fault', 'bad'])
+  })
+
   it('processes a FIFO queue in order, and stops at the first failure', async () => {
     const seen: number[] = []
     const handler = lambdaSqsHandler<{ n: number }>(async (message) => {
