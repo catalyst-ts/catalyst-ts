@@ -7,6 +7,7 @@ import {
   NotAcceptableError,
 } from '@catalyst-ts/http-api'
 import { getLibraryLogger, type Logger } from '@catalyst-ts/logger-api'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
 import { HttpError, problemResponse } from './problem.ts'
 
@@ -27,8 +28,9 @@ export interface ErrorFilterOptions {
  * - `NotAcceptableError` gives 406, and `ContentTooLargeError` gives 413.
  * - Any other error gives 500 with no detail, so no internal data goes to the client. The error is logged.
  *
- * Each problem gets a `requestId` extension, so a client can report it. The audit detail of an `AuditableError` is
- * copied to the response, so an audit filter in front of this filter records it.
+ * Each problem gets a `requestId` extension, and a `traceId` extension when there is a trace, so a client can
+ * report them. The audit detail of an `AuditableError` is copied to the response, so an audit filter in front of
+ * this filter records it.
  */
 export class ErrorFilter<Principal, Context>
   implements Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context>
@@ -66,7 +68,12 @@ export class ErrorFilter<Principal, Context>
     }
 
     const problem = httpError?.toProblem() ?? { title: 'Internal Server Error', status: 500 }
-    const response = problemResponse({ ...problem, requestId: request.requestId }, httpError?.headers)
+    // The trace id lets a client report the trace of a failed request. A child span has the trace id of its parent.
+    const traceId = (TraceContextAPI.active() ?? request.traceContext)?.traceId
+    const response = problemResponse(
+      { ...problem, requestId: request.requestId, ...(traceId === undefined ? {} : { traceId }) },
+      httpError?.headers,
+    )
     const detail = auditDetailOf(original)
     if (detail !== undefined) {
       response.addAuditDetail(detail)

@@ -38,6 +38,7 @@
     "@catalyst-ts/logger-api": "^0.1.0",
     "@catalyst-ts/registry": "^0.1.0",
     "@catalyst-ts/security-principal": "^0.1.0",
-    "@catalyst-ts/stereotypes": "^0.1.0"
+    "@catalyst-ts/stereotypes": "^0.1.0",
+    "@catalyst-ts/trace-context": "^0.1.0"
   }
 }

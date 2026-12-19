@@ -2,6 +2,7 @@ import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
 import { DefaultRegistry, Scope } from '@catalyst-ts/registry'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import {
   ComponentCatalog,
   defineComponent,
@@ -234,6 +235,21 @@ describe('ErrorFilter', () => {
     expect(response.headers.Allow).toEqual(['GET'])
     expect(json(response)).toEqual({ title: 'Method Not Allowed', status: 405, requestId: 'req-1' })
     expect(response.getAuditDetail()).toEqual({ tried: 'DELETE' })
+  })
+
+  it('adds the trace id of the active span, or of the request, to the problem details', async () => {
+    const traceId = '0af7651916cd43dd8448eb211c80319c'
+    TraceContextAPI.setGlobalProvider({ active: () => ({ traceId, spanId: 'b7ad6b7169203331', traceFlags: 1 }) })
+    try {
+      const response = await chain(new Error('x')).execute(request('GET', '/x'), undefined)
+      expect(json(response)).toEqual({ title: 'Internal Server Error', status: 500, requestId: 'req-1', traceId })
+    } finally {
+      TraceContextAPI.disable()
+    }
+
+    const traced = request('GET', '/x', { traceparent: ['00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'] })
+    const response = await chain(new Error('x')).execute(traced, undefined)
+    expect(json(response)).toMatchObject({ traceId: '4bf92f3577b34da6a3ce929d0e0e4736' })
   })
 
   it('hides the details of an unknown error', async () => {
