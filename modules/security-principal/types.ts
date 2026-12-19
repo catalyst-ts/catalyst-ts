@@ -8,11 +8,11 @@ export type IdentityType = 'User' | 'System' | 'Anonymous'
  * Represents the type of identity in the system.
  * Used to distinguish between different categories of principals.
  */
-export const IdentityType: Record<string, IdentityType> = {
+export const IdentityType = {
   User: 'User',
   System: 'System',
   Anonymous: 'Anonymous',
-}
+} as const satisfies Record<string, IdentityType>
 
 /**
  * Supported authentication methods for verifying identity.
@@ -24,7 +24,7 @@ export type AuthenticationMethod = 'Anonymous' | 'Basic' | 'IAM' | 'JWT' | 'OIDC
  * Supported authentication methods for verifying identity.
  * Each method implies different credential types and verification processes.
  */
-export const AuthenticationMethod: Record<string, AuthenticationMethod> = {
+export const AuthenticationMethod = {
   Anonymous: 'Anonymous',
   Basic: 'Basic',
   IAM: 'IAM',
@@ -32,7 +32,7 @@ export const AuthenticationMethod: Record<string, AuthenticationMethod> = {
   OIDC: 'OIDC',
   OTP: 'OTP',
   SAML: 'SAML',
-}
+} as const satisfies Record<string, AuthenticationMethod>
 
 /**
  * Extensible type for storing non-security-critical identity attributes.

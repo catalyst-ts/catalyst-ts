@@ -8,7 +8,7 @@ export type ProcessingStatus = 'Success' | 'Skipped' | 'Fault' | 'Error'
 /**
  * Indicates the processing status of a message.
  */
-export const ProcessingStatus: Record<string, ProcessingStatus> = {
+export const ProcessingStatus = {
   /**
    * Indicates the message was successfully processed.
    */
@@ -28,7 +28,7 @@ export const ProcessingStatus: Record<string, ProcessingStatus> = {
    * Indicates an error due to incorrect message format, business rule violation, or invalid data.
    */
   Error: 'Error',
-}
+} as const satisfies Record<string, ProcessingStatus>
 
 /**
  * A result of a message being processed by the receiver.

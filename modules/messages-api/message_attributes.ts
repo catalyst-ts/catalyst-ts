@@ -119,7 +119,7 @@ export type ExceptionType = 'Fault' | 'Error'
 /**
  * Exception types classified as either a 'Fault' or an 'Error'.
  */
-export const ExceptionType: Record<string, ExceptionType> = {
+export const ExceptionType = {
   /**
    * Indicates a system failure or technical issue in the receiver's system.
    */
@@ -129,7 +129,7 @@ export const ExceptionType: Record<string, ExceptionType> = {
    * Indicates an error due to incorrect message format, business rule violation, or invalid data.
    */
   Error: 'Error',
-}
+} as const satisfies Record<string, ExceptionType>
 
 /**
  * Attributes that identify the failure type encountered while processing a message.

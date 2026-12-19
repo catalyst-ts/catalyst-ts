@@ -40,6 +40,17 @@ describe('Types', () => {
       expect(Scope.Event).toBe('Event')
       expect(Scope.Prototype).toBe('Prototype')
     })
+
+    it('should only accept the defined keys', () => {
+      // `npm run typecheck` fails if an unknown key or an assignment compiles.
+      // @ts-expect-error unknown key
+      expect(Scope.Anything).toBeUndefined()
+      const check = () => {
+        // @ts-expect-error readonly property
+        Scope.Application = 'Event'
+      }
+      expect(check).toBeTypeOf('function')
+    })
   })
 
   describe('Tokens', () => {

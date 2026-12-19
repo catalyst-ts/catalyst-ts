@@ -6,7 +6,7 @@ export type Stereotype = 'Component' | 'Service' | 'Repository' | 'Controller'
 /**
  * Defines the different stereotypes that a class can have.
  */
-export const Stereotype: Record<string, Stereotype> = {
+export const Stereotype = {
   /**
    * The most basic building block of the application.
    */
@@ -26,7 +26,7 @@ export const Stereotype: Record<string, Stereotype> = {
    * Handles incoming requests and returns responses.
    */
   Controller: 'Controller',
-}
+} as const satisfies Record<string, Stereotype>
 
 /**
  * Validates whether a given stereotype name meets the naming requirements.

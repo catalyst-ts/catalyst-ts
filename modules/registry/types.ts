@@ -26,7 +26,7 @@ export type Scope = 'Application' | 'Event' | 'Prototype'
 /**
  * Defines the lifecycle scope of registered components.
  */
-export const Scope: Record<string, Scope> = {
+export const Scope = {
   /**
    * Single instance shared across all requests
    */
@@ -41,7 +41,7 @@ export const Scope: Record<string, Scope> = {
    * New instance created for each request
    */
   Prototype: 'Prototype',
-}
+} as const satisfies Record<string, Scope>
 
 /**
  * Base interface for all events in the system.
