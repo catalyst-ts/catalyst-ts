@@ -189,5 +189,3 @@ export interface LogicalIdAttributes {
    */
   readonly logicalId: string
 }
-
-// TODO: ROUTING SLIP ATTRIBUTES

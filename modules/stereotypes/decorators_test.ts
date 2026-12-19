@@ -546,32 +546,24 @@ describe('Stereotype Decorators', () => {
       }
     })
 
-    // TODO looks like deno does not implement this correctly yet, static and private are not set on method context
-    // it('should throw error when used on static or private methods', () => {
-    //   try {
-    //     @Controller()
-    //     class TestController {
-    //       @mapping('test')
-    //       private testMethod() {}
-    //     }
-    //     throw new Error('wrong error')
-    //   } catch (error) {
-    //     expect(error).toBeInstanceOf(Error)
-    //     expect((error as Error).message).toBe('Mapping decorator can only be used on public instance methods')
-    //   }
+    it('should throw error when used on static or private methods', () => {
+      // A TypeScript `private` method is public at run time; a JavaScript `#private` method is not
+      expect(() => {
+        @Controller()
+        class _TestController {
+          @mapping('test')
+          #testMethod() {}
+        }
+      }).toThrow('Mapping decorator can only be used on public instance methods')
 
-    //   try {
-    //     @Controller()
-    //     class TestController {
-    //       @mapping('test')
-    //       static testMethod() {}
-    //     }
-    //     throw new Error('wrong error')
-    //   } catch (error) {
-    //     expect(error).toBeInstanceOf(Error)
-    //     expect((error as Error).message).toBe('Mapping decorator can only be used on public instance methods')
-    //   }
-    // })
+      expect(() => {
+        @Controller()
+        class _TestController {
+          @mapping('test')
+          static testMethod() {}
+        }
+      }).toThrow('Mapping decorator can only be used on public instance methods')
+    })
 
     it('should allow multiple mappings in same controller', () => {
       @Controller()
