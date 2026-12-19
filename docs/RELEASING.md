@@ -99,12 +99,17 @@ can create, move or delete them. So a release tag cannot be pushed by mistake, a
 
 ## Set up trusted publishing (once for each package)
 
-A package must exist on npm before it can trust a workflow. For a new package, publish its first version from your
-computer:
+A package must exist on npm before it can trust a workflow. For a new package, publish only a **placeholder** from
+your computer: version `0.0.0-setup`, under the dist-tag `setup`, so it never becomes `latest`:
 
 ```sh
-npm publish --workspace modules/<name> --access public
+npm version 0.0.0-setup --workspace modules/<name> --no-git-tag-version
+npm publish --workspace modules/<name> --access public --tag setup
+git checkout modules/<name>/package.json package-lock.json
 ```
+
+Never publish a real version from your computer. A package built from `main` can need features of other packages
+that are not on npm yet: the release workflow publishes all packages of one commit together.
 
 Then on npmjs.com, open each package, **Settings → Trusted publishing**, and add a GitHub Actions publisher:
 
@@ -114,6 +119,9 @@ Then on npmjs.com, open each package, **Settings → Trusted publishing**, and a
 | Repository        | `catalyst-ts` |
 | Workflow filename | `release.yml` |
 | Environment       | `npm`         |
+
+Check **Allow `npm publish`** under _Allowed actions_: without it, the publisher can only stage a release, and the
+workflow fails with `403 OIDC permission denied`.
 
 After that, set **Publishing access** to "Require two-factor authentication and disallow tokens", so only the
 workflow can publish.

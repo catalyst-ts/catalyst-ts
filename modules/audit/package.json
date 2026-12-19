@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/audit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Audit records for requests and messages: auditor, buffered sink, audit filter, auditable errors",
   "license": "MIT",
   "type": "module",
@@ -32,8 +32,8 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/filters": "^0.2.0",
-    "@catalyst-ts/logger-api": "^0.2.0",
-    "@catalyst-ts/trace-context": "^0.2.0"
+    "@catalyst-ts/filters": "^0.3.0",
+    "@catalyst-ts/logger-api": "^0.3.0",
+    "@catalyst-ts/trace-context": "^0.3.0"
   }
 }

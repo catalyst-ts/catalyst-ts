@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/mcp-api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Model Context Protocol (MCP) types, controller interfaces and helpers",
   "license": "MIT",
   "type": "module",
@@ -32,6 +32,6 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/security-principal": "^0.2.0"
+    "@catalyst-ts/security-principal": "^0.3.0"
   }
 }

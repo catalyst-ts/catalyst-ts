@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/registry",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Dependency injection registry with scopes and decorators",
   "license": "MIT",
   "type": "module",
@@ -32,6 +32,6 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/logger-api": "^0.2.0"
+    "@catalyst-ts/logger-api": "^0.3.0"
   }
 }
