@@ -78,7 +78,7 @@ function validateContentType(value: string): string {
 
   // Validate that type and subtype do not contain invalid characters.
   // (This regex disallows characters like ?, #, <, >, :, [ , ] , \ and spaces.)
-  const invalidPattern = /^.*[?#<>:\[\]\\ ].*$/
+  const invalidPattern = /^.*[?#<>:[\]\\ ].*$/
 
   if (invalidPattern.test(type)) {
     throw new Error(`Invalid content type '${value}': invalid characters in the type`)
@@ -125,13 +125,13 @@ export function parseContentType(value: string): ContentType {
   }
 
   // Extract the 'profile' parameter (if any).
-  const profile = parameters['profile']
+  const profile = parameters.profile
 
   // Split the base content type into type and subtype.
   let [type, subtype] = contentType.split('/')
 
   // Extract the vendor type if a '+' suffix is present.
-  let vendorType: string | undefined = undefined
+  let vendorType: string | undefined
   if (subtype.indexOf('+') > 0) {
     const parts = subtype.split('+')
     const potentialVendorType = parts[0]

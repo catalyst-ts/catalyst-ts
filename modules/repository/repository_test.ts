@@ -167,7 +167,12 @@ describe('HealthCheckFilter', () => {
     const filter = new HealthCheckFilter<string, string, object>({
       check,
       now: () => 6000,
-      state: { getLastCheckTime: async () => last, setLastCheckTime: async (t) => void (last = t) },
+      state: {
+        getLastCheckTime: async () => last,
+        setLastCheckTime: async (t) => {
+          last = t
+        },
+      },
     })
     await filter.before('x', {})
     expect(check).not.toHaveBeenCalled()

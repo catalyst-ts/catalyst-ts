@@ -82,7 +82,7 @@ describe('HTTP Method', () => {
       const invalidInputs = [null, undefined, 123, true, false, {}, [], () => {}]
 
       invalidInputs.forEach((input) => {
-        // @ts-ignore: Testing invalid types
+        // @ts-expect-error: Testing invalid types
         expect(() => parseHttpMethod(input)).toThrow('Invalid HTTP method:')
       })
     })

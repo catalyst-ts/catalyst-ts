@@ -68,31 +68,31 @@ export class NoopLogger implements Logger {
     _diag.trace('NoopLogger::clearSpanContext')
   }
 
-  trace(message: any, details?: any, eventInfo?: EventInformation): void {
+  trace(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::trace', { message, details, eventInfo })
   }
 
-  debug(message: any, details?: any, eventInfo?: EventInformation): void {
+  debug(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::debug', { message, details, eventInfo })
   }
 
-  info(message: any, details?: any, eventInfo?: EventInformation): void {
+  info(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::info', { message, details, eventInfo })
   }
 
-  warn(message: any, details?: any, eventInfo?: EventInformation): void {
+  warn(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::warn', { message, details, eventInfo })
   }
 
-  error(message: any, details?: any, eventInfo?: EventInformation): void {
+  error(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::error', { message, details, eventInfo })
   }
 
-  fatal(message: any, details?: any, eventInfo?: EventInformation): void {
+  fatal(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::fatal', { message, details, eventInfo })
   }
 
-  write(severity: Severity, message: any, details?: any, eventInfo?: EventInformation): void {
+  write(severity: Severity, message: unknown, details?: unknown, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::write', { severity, message, details, eventInfo })
   }
 }

@@ -28,7 +28,7 @@ export interface RouteMatchResult {
  */
 export function normalizePath(path: string): string {
   // Ensure leading slash and remove trailing slash
-  path = '/' + path.replace(/^\/+|\/+$/g, '')
+  path = `/${path.replace(/^\/+|\/+$/g, '')}`
 
   // Check for consecutive slashes
   if (path.includes('//')) {
@@ -222,7 +222,7 @@ export class RegexRouteMatcher implements RouteMatcher {
    * ```
    */
   public match(path: string): RouteMatchResult | undefined {
-    let normalizedPath
+    let normalizedPath: string
     try {
       normalizedPath = normalizePath(path)
     } catch (_) {
@@ -321,7 +321,7 @@ export class TrieRouteMatcher implements RouteMatcher {
         if (node.greedy !== null) {
           throw new Error(`Duplicate route: '${route}' matches the same paths as '${node.greedy.route}'`)
         }
-        node.greedy = { route, paramNames: [...paramNames, segment.param!] }
+        node.greedy = { route, paramNames: [...paramNames, segment.param as string] }
         return
       }
       if (segment.param !== undefined) {
@@ -338,10 +338,12 @@ export class TrieRouteMatcher implements RouteMatcher {
         paramNames.push(segment.param)
       } else {
         // Literal segment: create or move to the child node keyed by the segment
-        if (!node.children.has(segment.prefix)) {
-          node.children.set(segment.prefix, new TrieNode())
+        let child = node.children.get(segment.prefix)
+        if (child === undefined) {
+          child = new TrieNode()
+          node.children.set(segment.prefix, child)
         }
-        node = node.children.get(segment.prefix)!
+        node = child
       }
     }
 
@@ -371,7 +373,7 @@ export class TrieRouteMatcher implements RouteMatcher {
    * ```
    */
   public match(path: string): RouteMatchResult | undefined {
-    let normalizedPath
+    let normalizedPath: string
     try {
       normalizedPath = normalizePath(path)
     } catch (_) {

@@ -1,4 +1,3 @@
-// deno-lint-ignore-file require-await
 import { describe, expect, it } from 'vitest'
 import { DynamicRouter, type DynamicRouterOptions, RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
@@ -262,6 +261,7 @@ describe('DynamicRouter', () => {
 
       // Verify 'user' is still cached
       let resolveCalls = 0
+      // biome-ignore lint/complexity/useLiteralKeys: the test changes a private field
       router['options'].resolve = async (route) => {
         resolveCalls++
         return targetMap.get(route) ?? defaultTarget

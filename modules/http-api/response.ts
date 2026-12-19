@@ -238,7 +238,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
     const traceContext = params.traceContext
     const body = 'body' in params ? params.body : undefined
     let contentType = 'contentType' in params ? params.contentType : undefined
-    let serializer: BodySerializer | undefined = undefined
+    let serializer: BodySerializer | undefined
 
     // An Accept header with no media ranges is the same as no Accept header: any type is acceptable.
     if (body !== undefined && accept !== undefined && accept.mediaRanges.length > 0) {

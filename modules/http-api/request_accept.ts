@@ -65,7 +65,7 @@ function validateMediaRange(value: string): string {
   }
 
   // Disallow certain characters in type and subtype (except "*" is allowed)
-  const invalidPattern = /^.*[?#<>:\[\]\\ ].*$/
+  const invalidPattern = /^.*[?#<>:[\]\\ ].*$/
 
   if (type !== '*' && invalidPattern.test(type)) {
     throw new Error(`Invalid media range '${value}': invalid characters in the type`)
@@ -92,7 +92,7 @@ function validateMediaRange(value: string): string {
  */
 function parseQuality(value: string): number {
   const q = parseFloat(value)
-  if (isNaN(q) || q < 0 || q > 1) {
+  if (Number.isNaN(q) || q < 0 || q > 1) {
     throw new Error(`Quality value must be between 0 and 1: '${value}'`)
   }
   // RFC specifies a maximum of 3 decimal digits.

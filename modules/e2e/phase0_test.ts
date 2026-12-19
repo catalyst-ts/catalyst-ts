@@ -285,7 +285,12 @@ describe('Phase 0 end to end', () => {
   it('places an order over HTTP, processes the command message, and reads the result', async () => {
     const { app, call } = setup()
     const seen: string[] = []
-    app.events.subscribe({ onMessage: async (event) => (seen.push(event.body.eventType), MessageResult.success()) })
+    app.events.subscribe({
+      onMessage: async (event) => {
+        seen.push(event.body.eventType)
+        return MessageResult.success()
+      },
+    })
 
     const placed = await call(post('/v1/orders', { item: 'book', quantity: 2 }, 'ann'))
     expect(placed.statusCode).toBe(202)
@@ -372,7 +377,12 @@ describe('Phase 0 end to end', () => {
       ['replies-a', new InMemoryChannel<RPCResultMessage>('replies-a', service)],
     ])
     const replies: RPCResultMessage[] = []
-    replyChannels.get('replies-a')?.addReceiver({ onMessage: async (m) => (replies.push(m), MessageResult.success()) })
+    replyChannels.get('replies-a')?.addReceiver({
+      onMessage: async (m) => {
+        replies.push(m)
+        return MessageResult.success()
+      },
+    })
 
     requests.addReceiver(
       RPCReceiver.toMessageReceiver<StatusRequest, RPCResultMessage>(

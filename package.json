@@ -28,7 +28,8 @@
     "test:watch": "vitest",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "check": "npm run format:check && npm run typecheck && npm test && npm run build"
+    "lint": "biome lint --error-on-warnings .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

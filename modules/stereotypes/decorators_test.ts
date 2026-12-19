@@ -354,6 +354,7 @@ describe('Stereotype Decorators', () => {
     it('should throw error when used on non-class', () => {
       try {
         class _Demo {
+          // @ts-expect-error: the type allows only classes, and the test checks the run-time check
           @Component()
           notAClass() {}
         }
@@ -534,7 +535,7 @@ describe('Stereotype Decorators', () => {
     it('should throw error when used on non-methods', () => {
       try {
         class _InvalidTest {
-          // @ts-ignore Testing runtime behavior
+          // @ts-expect-error: the type allows only methods, and the test checks the run-time check
           @mapping('test')
           testProperty = 'test'
         }

@@ -86,8 +86,9 @@ export class InMemoryCrudRepository<T extends object, ID> implements CrudReposit
     )
     matches.sort((a, b) => {
       for (const { field, asc } of order) {
-        const x = value(a, field) as any
-        const y = value(b, field) as any
+        // Fields to order by hold strings, numbers or booleans
+        const x = value(a, field) as string | number
+        const y = value(b, field) as string | number
         if (x !== y) {
           return (x < y ? -1 : 1) * (asc === false ? -1 : 1)
         }

@@ -136,7 +136,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  trace: (message: any, details?: any, eventInfo?: EventInformation) => void
+  trace: (message: unknown, details?: unknown, eventInfo?: EventInformation) => void
 
   /**
    * A debugging event.
@@ -145,7 +145,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  debug: (message: any, details?: any, eventInfo?: EventInformation) => void
+  debug: (message: unknown, details?: unknown, eventInfo?: EventInformation) => void
 
   /**
    * An informational event. Indicates that an event happened.
@@ -154,7 +154,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  info: (message: any, details?: any, eventInfo?: EventInformation) => void
+  info: (message: unknown, details?: unknown, eventInfo?: EventInformation) => void
 
   /**
    * A warning event. Not an error but is likely more important than an informational event.
@@ -163,7 +163,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  warn: (message: any, details?: any, eventInfo?: EventInformation) => void
+  warn: (message: unknown, details?: unknown, eventInfo?: EventInformation) => void
 
   /**
    * An error event. Something went wrong.
@@ -172,7 +172,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  error: (message: any, details?: any, eventInfo?: EventInformation) => void
+  error: (message: unknown, details?: unknown, eventInfo?: EventInformation) => void
 
   /**
    * A fatal error such as application or system crash.
@@ -181,7 +181,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  fatal: (message: any, details?: any, eventInfo?: EventInformation) => void
+  fatal: (message: unknown, details?: unknown, eventInfo?: EventInformation) => void
 
   /**
    * Write a log record with a specific severity.
@@ -191,7 +191,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  write: (severity: Severity, message: any, details?: any, eventInfo?: EventInformation) => void
+  write: (severity: Severity, message: unknown, details?: unknown, eventInfo?: EventInformation) => void
 }
 
 /**
@@ -237,7 +237,7 @@ export interface EventInformation {
  * LogAttributes are key-value pairs, can contain information about the request context (other
  * than Trace Context Fields).
  */
-export type EventAttributes = Record<string, any>
+export type EventAttributes = Record<string, unknown>
 
 /**
  * LogResource is a set of key-value pairs that represent the resource associated with the log record.

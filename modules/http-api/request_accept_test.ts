@@ -42,12 +42,12 @@ describe('Accept Header', () => {
       const json = result.mediaRanges[0]
       expect(json.mediaType).toBe('application/json')
       expect(json.quality).toBe(1.0)
-      expect(json.parameters['version']).toBe('2')
+      expect(json.parameters.version).toBe('2')
 
       const html = result.mediaRanges[1]
       expect(html.mediaType).toBe('text/html')
       expect(html.quality).toBe(0.7)
-      expect(html.parameters['level']).toBe('1')
+      expect(html.parameters.level).toBe('1')
     })
 
     it('should handle wildcards', () => {
@@ -62,7 +62,7 @@ describe('Accept Header', () => {
     it('should handle quoted strings in parameters', () => {
       const result = parseAccept(['text/html;foo="bar, baz";q=0.9'])
       expect(result.mediaRanges).toHaveLength(1)
-      expect(result.mediaRanges[0].parameters['foo']).toBe('bar, baz')
+      expect(result.mediaRanges[0].parameters.foo).toBe('bar, baz')
       expect(result.mediaRanges[0].quality).toBe(0.9)
     })
 
@@ -133,14 +133,14 @@ describe('Accept Header', () => {
       const result = parseAccept(['  text/html  ;  foo = bar  ; q = 0.9  '])
       expect(result.mediaRanges).toHaveLength(1)
       expect(result.mediaRanges[0].mediaType).toBe('text/html')
-      expect(result.mediaRanges[0].parameters['foo']).toBe('bar')
+      expect(result.mediaRanges[0].parameters.foo).toBe('bar')
       expect(result.mediaRanges[0].quality).toBe(0.9)
     })
 
     it('should support parameter values containing "=" characters', () => {
       const result = parseAccept(['text/html;foo=bar=baz'])
       expect(result.mediaRanges).toHaveLength(1)
-      expect(result.mediaRanges[0].parameters['foo']).toBe('bar=baz')
+      expect(result.mediaRanges[0].parameters.foo).toBe('bar=baz')
     })
 
     it('should combine multiple header lines correctly', () => {

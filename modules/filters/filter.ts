@@ -387,16 +387,15 @@ export class DefaultFilterChainBuilder<
     filter: Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
   ): FilterChainBuilder<Event, Result, Context, EventNext, ResultNext> {
     this.filters.push(filter as Filter<unknown, unknown, Context, unknown, unknown>)
-    // deno-lint-ignore no-explicit-any
-    return this as any
+    // The same builder continues with the types of the new filter
+    return this as unknown as FilterChainBuilder<Event, Result, Context, EventNext, ResultNext>
   }
 
   setTarget(
     target: FilterChainTarget<TargetEvent, TargetResult, Context>,
   ): FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult> {
     this.target = target
-    // deno-lint-ignore no-explicit-any
-    return this as any
+    return this as unknown as FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult>
   }
 
   build(): FilterChain<Event, Result, Context> {

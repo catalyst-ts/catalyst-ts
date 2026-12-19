@@ -162,7 +162,7 @@ export class HttpDispatcher<Principal = SecurityPrincipal> {
    * @param options - The path prefix
    */
   addController<T extends object>(
-    controller: new (...args: any[]) => T,
+    controller: abstract new (...args: never[]) => T,
     instance: (request: HttpApiRequest<unknown, Principal>) => T | Promise<T>,
     options: AddControllerOptions = {},
   ): this {

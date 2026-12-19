@@ -289,12 +289,12 @@ describe('Route Matchers', () => {
           // Create a route with many parameters
           const paramCount = 20
           const segments = Array.from({ length: paramCount }, (_, i) => `{param${i}}`)
-          const route = '/api/' + segments.join('/')
+          const route = `/api/${segments.join('/')}`
           const matcher = createMatcher([route])
 
           // Create a matching path
           const values = Array.from({ length: paramCount }, (_, i) => `value${i}`)
-          const path = '/api/' + values.join('/')
+          const path = `/api/${values.join('/')}`
 
           const result = matcher.match(path)
           expect(result).toBeDefined()
@@ -316,7 +316,7 @@ describe('Route Matchers', () => {
 
     it('should stay fast for a long path that almost matches', () => {
       const matcher = new RegexRouteMatcher(['/files/{name}.json'])
-      const path = '/files/' + '.'.repeat(50_000) + 'x'
+      const path = `/files/${'.'.repeat(50_000)}x`
 
       const start = performance.now()
       expect(matcher.match(path)).toBeUndefined()

@@ -72,7 +72,7 @@ describe('Content Type', () => {
       const input = 'APPLICATION/JSON; Charset=UTF-8'
       const result = parseContentType(input)
       expect(result.mediaType).toBe('application/json')
-      expect(result.parameters['charset']).toBe('utf-8')
+      expect(result.parameters.charset).toBe('utf-8')
     })
   })
 
@@ -132,7 +132,7 @@ describe('Content Type', () => {
     it('should lowercase profile parameter values', () => {
       const input = 'application/json; Profile="Value With UPPER Case"'
       const result = parseContentType(input)
-      expect(result.parameters['profile']).toBe('value with upper case')
+      expect(result.parameters.profile).toBe('value with upper case')
     })
   })
 
@@ -270,7 +270,7 @@ describe('Content Type', () => {
           expect(result.profile).toBe(profile)
         }
         if (version) {
-          expect(result.parameters['version']).toBe(version)
+          expect(result.parameters.version).toBe(version)
         }
       })
     })
@@ -279,8 +279,8 @@ describe('Content Type', () => {
       const input = 'application/json; charset=utf-8; version="2.0"; profile="https://example.com/schema"'
       const parsed = parseContentType(input)
       expect(parsed.mediaType).toBe('application/json')
-      expect(parsed.parameters['charset']).toBe('utf-8')
-      expect(parsed.parameters['version']).toBe('2.0')
+      expect(parsed.parameters.charset).toBe('utf-8')
+      expect(parsed.parameters.version).toBe('2.0')
       expect(parsed.profile).toBe('https://example.com/schema')
     })
   })

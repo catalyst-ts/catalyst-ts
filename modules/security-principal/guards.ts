@@ -61,7 +61,10 @@ export function isAnonymous(principal: SecurityPrincipal | undefined): boolean {
  */
 export function isDelegated(principal: SecurityPrincipal | undefined): boolean {
   const actor = principal?.actor
-  return actor !== undefined && (actor.id !== principal!.subject.id || actor.type !== principal!.subject.type)
+  if (principal === undefined || actor === undefined) {
+    return false
+  }
+  return actor.id !== principal.subject.id || actor.type !== principal.subject.type
 }
 
 /**

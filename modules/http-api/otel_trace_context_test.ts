@@ -134,9 +134,9 @@ describe('OpenTelemetry Trace Context', () => {
 
       const headers = traceContextToHeaders(context)
 
-      expect(headers['traceparent']).toBeDefined()
-      expect(headers['traceparent']).toBe('00-12345678901234567890123456789012-1234567890123456-01')
-      expect(headers['tracestate']).toBeUndefined()
+      expect(headers.traceparent).toBeDefined()
+      expect(headers.traceparent).toBe('00-12345678901234567890123456789012-1234567890123456-01')
+      expect(headers.tracestate).toBeUndefined()
     })
 
     it('should include tracestate when present', () => {
@@ -149,10 +149,10 @@ describe('OpenTelemetry Trace Context', () => {
 
       const headers = traceContextToHeaders(context)
 
-      expect(headers['traceparent']).toBeDefined()
-      expect(headers['traceparent']).toBe('00-12345678901234567890123456789012-1234567890123456-01')
-      expect(headers['tracestate']).toBeDefined()
-      expect(headers['tracestate']).toBe('vendor1=value1,vendor2=value2')
+      expect(headers.traceparent).toBeDefined()
+      expect(headers.traceparent).toBe('00-12345678901234567890123456789012-1234567890123456-01')
+      expect(headers.tracestate).toBeDefined()
+      expect(headers.tracestate).toBe('vendor1=value1,vendor2=value2')
     })
 
     it('should handle different trace flags', () => {
@@ -163,15 +163,15 @@ describe('OpenTelemetry Trace Context', () => {
       }
 
       const headers = traceContextToHeaders(context)
-      expect(headers['traceparent']).toBe('00-12345678901234567890123456789012-1234567890123456-00')
+      expect(headers.traceparent).toBe('00-12345678901234567890123456789012-1234567890123456-00')
     })
 
     it('should work with generated trace context', () => {
       const context = buildTraceContext()
       const headers = traceContextToHeaders(context)
 
-      expect(headers['traceparent']).toBeDefined()
-      expect(headers['traceparent']).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/)
+      expect(headers.traceparent).toBeDefined()
+      expect(headers.traceparent).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/)
     })
 
     it('should create headers that can be parsed back', () => {

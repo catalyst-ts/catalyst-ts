@@ -193,7 +193,12 @@ describe('processBatch', () => {
     const seen: string[] = []
     const result = await processBatch(
       batch,
-      { onMessage: async (m) => (seen.push(m.messageId), await receiver.onMessage(m)) },
+      {
+        onMessage: async (m) => {
+          seen.push(m.messageId)
+          return await receiver.onMessage(m)
+        },
+      },
       { ordered: true },
     )
     expect(seen).toEqual(['m0', 'm1'])
@@ -227,7 +232,10 @@ describe('MessageDispatcher', () => {
   it('routes by channel, resolves unknown routes, and gives an Error for a message with no receiver', async () => {
     const seen: string[] = []
     const record = (name: string): MessageReceiver<BasicMessage> => ({
-      onMessage: async () => (seen.push(name), MessageResult.success()),
+      onMessage: async () => {
+        seen.push(name)
+        return MessageResult.success()
+      },
     })
     const dispatcher = new MessageDispatcher<BasicMessage>({
       resolve: async (route) => (route === 'late' ? record('late') : undefined),
@@ -260,7 +268,12 @@ describe('InMemoryTopic', () => {
     const topic = new InMemoryTopic<EventMessage>('order-events', principal)
     const a: string[] = []
     const b: string[] = []
-    topic.subscribe({ onMessage: async (e) => (a.push(e.body.eventType), MessageResult.success()) })
+    topic.subscribe({
+      onMessage: async (e) => {
+        a.push(e.body.eventType)
+        return MessageResult.success()
+      },
+    })
     const unsubscribe = topic.subscribe({
       onMessage: async (e) => {
         b.push(e.body.eventType)

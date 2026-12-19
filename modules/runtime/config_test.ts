@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { defineConfig } from './config.ts'
-import { type Environment } from './environment.ts'
+import type { Environment } from './environment.ts'
 import { fakeConfig, fakeEnvironment, loadConfig } from './testing.ts'
 
 const load = (env: Environment) => ({ tableName: env.string('TABLE_NAME'), pageSize: env.int('PAGE_SIZE', 50) })

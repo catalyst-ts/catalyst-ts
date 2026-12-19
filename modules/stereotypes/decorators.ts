@@ -1,5 +1,5 @@
 import './symbol_metadata.ts'
-import { type ComponentKey, isValidComponentKey, type Registry, Scope } from '@catalyst-ts/registry'
+import { type ComponentKey, type EventContext, isValidComponentKey, type Registry, Scope } from '@catalyst-ts/registry'
 import {
   type ComponentDetails,
   type ComponentName,
@@ -15,23 +15,6 @@ import {
 
 const COMPONENT_DETAILS = Symbol('@catalyst-ts/stereotypes.decorators.COMPONENT_DETAILS')
 const MAPPING_DETAILS = Symbol('@catalyst-ts/stereotypes.decorators.MAPPING_DETAILS')
-
-interface ClassDecoratorContext {
-  readonly kind: 'class'
-  readonly name: string | undefined
-  readonly metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
-}
-
-interface MethodDecoratorContext {
-  readonly kind: 'method'
-  readonly name: string | symbol
-  readonly access: { get?: () => unknown; set?: (value: unknown) => void }
-  readonly static: boolean
-  readonly private: boolean
-  readonly metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
-}
 
 /**
  * The default namespace to use if one is not provided.
@@ -72,18 +55,50 @@ type Metadata = Record<string | number | symbol, unknown>
  * Returns the decorator metadata object of the class itself. A class without decorators gets a new one, which
  * inherits the metadata of its parent class, like the metadata object of a decorated class does.
  */
+/**
+ * A class, also an abstract class, with any constructor parameters.
+ */
+export type ClassType<T = unknown> = abstract new (...args: never[]) => T
+
+/**
+ * A stereotype class decorator, such as `@Component()` or `@Controller()`.
+ */
+export type StereotypeDecorator = <C extends ClassType>(target: C, context: ClassDecoratorContext<C>) => C
+
+/**
+ * The `@mapping()` method decorator.
+ */
+export type MappingDecorator = <This>(
+  target: (this: This, ...args: never[]) => unknown,
+  context: ClassMethodDecoratorContext<This>,
+) => void
+
+// The decorators check the kind of the target at run time, for code without type checks
+type DecoratorContext = ClassDecoratorContext | ClassMethodDecoratorContext | ClassFieldDecoratorContext
+
+/**
+ * Returns the decorator metadata object of a class (its own or inherited), or undefined.
+ */
+function metadataOf(target: unknown): Metadata | undefined {
+  if ((typeof target !== 'function' && typeof target !== 'object') || target === null) {
+    return undefined
+  }
+  const metadata: unknown = (target as { [Symbol.metadata]?: unknown })[Symbol.metadata]
+  return typeof metadata === 'object' && metadata !== null ? (metadata as Metadata) : undefined
+}
+
 function ownMetadata(target: object): Metadata {
-  const existing = Object.hasOwn(target, Symbol.metadata) ? (target as any)[Symbol.metadata] : undefined
-  if (typeof existing === 'object' && existing !== null) {
+  const existing = Object.hasOwn(target, Symbol.metadata) ? metadataOf(target) : undefined
+  if (existing !== undefined) {
     return existing
   }
-  const parent = (Object.getPrototypeOf(target) as any)?.[Symbol.metadata] ?? null
+  const parent = metadataOf(Object.getPrototypeOf(target)) ?? null
   const metadata = Object.create(parent)
   Object.defineProperty(target, Symbol.metadata, { value: metadata, configurable: true, writable: true })
   return metadata
 }
 
-function addComponent(target: Function, metadata: Metadata, options: ComponentOptions): void {
+function addComponent(target: ClassType, metadata: Metadata, options: ComponentOptions): void {
   // Validate name and namespace combination
   if (typeof options.name === 'symbol' && options.namespace !== undefined) {
     throw new Error('Cannot specify a namespace when using a symbol as a component name')
@@ -121,7 +136,10 @@ function addComponent(target: Function, metadata: Metadata, options: ComponentOp
     scope: options.scope,
   }
   metadata[COMPONENT_DETAILS] = details
-  ;(options.catalog ?? defaultComponentCatalog).add({ ...details, constructor: target as any })
+  ;(options.catalog ?? defaultComponentCatalog).add({
+    ...details,
+    constructor: target as new (...args: never[]) => unknown,
+  })
 }
 
 /**
@@ -141,7 +159,7 @@ function addComponent(target: Function, metadata: Metadata, options: ComponentOp
  * @param target - The component class
  * @param options - The stereotype, name, namespace, metadata, registry key and scope
  */
-export function defineComponent(target: new (...args: any[]) => unknown, options: ComponentOptions = {}): void {
+export function defineComponent(target: ClassType, options: ComponentOptions = {}): void {
   addComponent(target, ownMetadata(target), options)
 }
 
@@ -155,7 +173,7 @@ function addMapping(
     throw new Error(`Invalid mapping pattern: '${pattern}'`)
   }
   // A subclass gets its own map, so its mappings are not added to the parent class
-  const inherited: Map<string | symbol, MappingDetails> = (metadata[MAPPING_DETAILS] as any) ?? new Map()
+  const inherited = (metadata[MAPPING_DETAILS] as Map<string | symbol, MappingDetails> | undefined) ?? new Map()
   const own = Object.hasOwn(metadata, MAPPING_DETAILS) ? inherited : new Map(inherited)
   own.set(method, { pattern, metadata: mappingMetadata })
   metadata[MAPPING_DETAILS] = own
@@ -170,12 +188,12 @@ function addMapping(
  * @param metadata - Optional metadata for the mapping
  */
 export function defineMapping<T>(
-  target: new (...args: any[]) => T,
+  target: ClassType<T>,
   method: keyof T & (string | symbol),
   pattern: MappingPattern,
   metadata?: Record<string | number | symbol, unknown>,
 ): void {
-  if (typeof target.prototype?.[method] !== 'function') {
+  if (typeof (target.prototype as Record<PropertyKey, unknown> | undefined)?.[method] !== 'function') {
     throw new Error(`Mapping target '${String(method)}' is not a method of '${target.name}'`)
   }
   addMapping(ownMetadata(target), method, pattern, metadata)
@@ -192,7 +210,7 @@ export function defineMapping<T>(
  * @property {Function} constructor - The constructor function for the component
  */
 export interface ComponentRegistration<T = unknown> extends ComponentDetails {
-  constructor: new (...args: any[]) => T
+  constructor: new (...args: never[]) => T
 }
 
 /**
@@ -219,13 +237,16 @@ export interface ComponentRegistration<T = unknown> extends ComponentDetails {
  * class CustomComponent {}
  * ```
  */
-export function Component(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): any
-export function Component(options?: ComponentOptions): any
+export function Component(
+  name?: ComponentName,
+  metadata?: Record<string | number | symbol, unknown>,
+): StereotypeDecorator
+export function Component(options?: ComponentOptions): StereotypeDecorator
 export function Component(
   nameOrOptions?: ComponentName | ComponentOptions,
   maybeMetadata?: Record<string | number | symbol, unknown>,
-): any {
-  return function (target: Function, context: ClassDecoratorContext): any {
+): StereotypeDecorator {
+  const decorate = (target: ClassType, context: DecoratorContext) => {
     if (context.kind !== 'class') {
       throw new Error('Stereotype decorator can only be used on classes')
     }
@@ -238,6 +259,8 @@ export function Component(
 
     return target
   }
+  // The run-time checks accept more than the type allows, so the implementation type is wider
+  return decorate as unknown as StereotypeDecorator
 }
 
 /**
@@ -254,12 +277,12 @@ export function Component(
  * class AuthenticationService {}
  * ```
  */
-export function Service(options?: Omit<ComponentOptions, 'stereotype'>): any
-export function Service(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): any
+export function Service(options?: Omit<ComponentOptions, 'stereotype'>): StereotypeDecorator
+export function Service(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): StereotypeDecorator
 export function Service(
   nameOrOptions?: ComponentName | Omit<ComponentOptions, 'stereotype'>,
   maybeMetadata?: Record<string | number | symbol, unknown>,
-): any {
+): StereotypeDecorator {
   if (typeof nameOrOptions === 'object') {
     return Component({ stereotype: Stereotype.Service, ...nameOrOptions })
   }
@@ -284,12 +307,15 @@ export function Service(
  * class CustomRepository {}
  * ```
  */
-export function Repository(options?: Omit<ComponentOptions, 'stereotype'>): any
-export function Repository(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): any
+export function Repository(options?: Omit<ComponentOptions, 'stereotype'>): StereotypeDecorator
+export function Repository(
+  name?: ComponentName,
+  metadata?: Record<string | number | symbol, unknown>,
+): StereotypeDecorator
 export function Repository(
   nameOrOptions?: ComponentName | Omit<ComponentOptions, 'stereotype'>,
   maybeMetadata?: Record<string | number | symbol, unknown>,
-): any {
+): StereotypeDecorator {
   if (typeof nameOrOptions === 'object') {
     return Component({ stereotype: Stereotype.Repository, ...nameOrOptions })
   }
@@ -314,12 +340,15 @@ export function Repository(
  * class AuthController {}
  * ```
  */
-export function Controller(options?: Omit<ComponentOptions, 'stereotype'>): any
-export function Controller(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): any
+export function Controller(options?: Omit<ComponentOptions, 'stereotype'>): StereotypeDecorator
+export function Controller(
+  name?: ComponentName,
+  metadata?: Record<string | number | symbol, unknown>,
+): StereotypeDecorator
 export function Controller(
   nameOrOptions?: ComponentName | Omit<ComponentOptions, 'stereotype'>,
   maybeMetadata?: Record<string | number | symbol, unknown>,
-): any {
+): StereotypeDecorator {
   if (typeof nameOrOptions === 'object') {
     return Component({ stereotype: Stereotype.Controller, ...nameOrOptions })
   }
@@ -344,9 +373,9 @@ export function Controller(
  * // metadata = { kind: Stereotype.Component, name: 'myComponent' }
  * ```
  */
-export function getComponentDetails(target: any): ComponentDetails | undefined {
+export function getComponentDetails(target: unknown): ComponentDetails | undefined {
   try {
-    return target[Symbol.metadata]?.[COMPONENT_DETAILS]
+    return metadataOf(target)?.[COMPONENT_DETAILS] as ComponentDetails | undefined
   } catch {
     return undefined
   }
@@ -374,8 +403,11 @@ export function getComponentDetails(target: any): ComponentDetails | undefined {
  * }
  * ```
  */
-export function mapping(pattern: MappingPattern, metadata?: Record<string | number | symbol, unknown>): any {
-  return function (target: unknown, context: MethodDecoratorContext): any {
+export function mapping(
+  pattern: MappingPattern,
+  metadata?: Record<string | number | symbol, unknown>,
+): MappingDecorator {
+  const decorate = (target: unknown, context: DecoratorContext) => {
     if (context.kind !== 'method') {
       throw new Error('Mapping decorator can only be used on methods')
     }
@@ -386,6 +418,8 @@ export function mapping(pattern: MappingPattern, metadata?: Record<string | numb
 
     return target
   }
+  // The run-time checks accept more than the type allows, so the implementation type is wider
+  return decorate as unknown as MappingDecorator
 }
 
 /**
@@ -395,9 +429,9 @@ export function mapping(pattern: MappingPattern, metadata?: Record<string | numb
  * @param methodName - The name of the method
  * @returns The mapping details or undefined if not decorated
  */
-export function getMappingDetails(target: any, methodName: string | symbol): MappingDetails | undefined {
+export function getMappingDetails(target: unknown, methodName: string | symbol): MappingDetails | undefined {
   try {
-    return target[Symbol.metadata]?.[MAPPING_DETAILS]?.get(methodName)
+    return (metadataOf(target)?.[MAPPING_DETAILS] as Map<string | symbol, MappingDetails> | undefined)?.get(methodName)
   } catch {
     return undefined
   }
@@ -409,9 +443,9 @@ export function getMappingDetails(target: any, methodName: string | symbol): Map
  * @param target - The class to get the mapping details from
  * @returns A Map of method names to their mapping details
  */
-export function getAllMappingDetails(target: any): Map<string | symbol, MappingDetails> {
+export function getAllMappingDetails(target: unknown): Map<string | symbol, MappingDetails> {
   try {
-    return target[Symbol.metadata]?.[MAPPING_DETAILS] ?? new Map()
+    return (metadataOf(target)?.[MAPPING_DETAILS] as Map<string | symbol, MappingDetails> | undefined) ?? new Map()
   } catch {
     return new Map()
   }
@@ -562,7 +596,10 @@ export interface RegisterComponentsOptions {
  * @param options - The catalog, a query and override
  * @returns The registered keys
  */
-export function registerComponents(registry: Registry<any>, options: RegisterComponentsOptions = {}): ComponentKey[] {
+export function registerComponents<E extends EventContext>(
+  registry: Registry<E>,
+  options: RegisterComponentsOptions = {},
+): ComponentKey[] {
   const catalog = options.catalog ?? defaultComponentCatalog
   const keys: ComponentKey[] = []
   for (const component of catalog.query(options.query)) {

@@ -248,11 +248,21 @@ describe('Filter Chain', () => {
     it('should not change a chain that was already built when the builder changes', async () => {
       const calls: string[] = []
       const builder = new DefaultFilterChainBuilder<TestEvent, TestResult, TestContext>()
-        .addFilter({ before: async (event) => (calls.push('first'), event) })
+        .addFilter({
+          before: async (event) => {
+            calls.push('first')
+            return event
+          },
+        })
         .setTarget(async (event) => ({ value: event.value }))
       const chain = builder.build()
 
-      builder.addFilter({ before: async (event) => (calls.push('second'), event) })
+      builder.addFilter({
+        before: async (event) => {
+          calls.push('second')
+          return event
+        },
+      })
 
       await chain.execute({ value: 1 }, { multiplier: 1 })
       expect(calls).toEqual(['first'])

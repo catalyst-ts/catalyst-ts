@@ -61,8 +61,8 @@ export class DocumentSequence<Document = unknown> {
   private constructor(opts: CompleteSequenceOptions<Document> | SequenceSectionOptions<Document>) {
     this.sequenceId = opts.sequenceId
     this.documents = opts.documents ?? []
-    this.startIndex = (opts as any).startIndex
-    this.sequenceLength = (opts as any).sequenceLength
+    this.startIndex = 'startIndex' in opts ? opts.startIndex : undefined
+    this.sequenceLength = 'sequenceLength' in opts ? opts.sequenceLength : undefined
     this.getDocumentId = opts.getDocumentId
   }
 

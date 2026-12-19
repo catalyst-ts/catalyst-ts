@@ -39,6 +39,7 @@ describe('InMemoryChannel', () => {
 
     it('should use default buffer size if not specified', () => {
       const testChannel = new InMemoryChannel<TestMessage>('my-channel', 'test-user')
+      // biome-ignore lint/complexity/useLiteralKeys: the test reads a private field
       expect(testChannel['maxBufferSize']).toEqual(1)
     })
   })

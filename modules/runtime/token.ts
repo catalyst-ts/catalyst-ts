@@ -1,7 +1,7 @@
 /**
  * The brand of a token. A custom token class sets `readonly [ASYNC_TOKEN] = true`.
  */
-export const ASYNC_TOKEN: unique symbol = Symbol.for('@catalyst-ts/runtime.token.ASYNC_TOKEN') as any
+export const ASYNC_TOKEN: unique symbol = Symbol.for('@catalyst-ts/runtime.token.ASYNC_TOKEN')
 
 /**
  * A value that is loaded asynchronously when it is needed, for example a secret or a database password.

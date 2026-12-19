@@ -26,7 +26,7 @@ export function _parseLevel(value: string | undefined): number {
  */
 function _readLevel(): number {
   try {
-    return _parseLevel(process.env['CATALYST_LOGGER_LOG_LEVEL'])
+    return _parseLevel(process.env.CATALYST_LOGGER_LOG_LEVEL)
   } catch {
     return LEVELS[DEFAULT_LEVEL]
   }
@@ -34,7 +34,7 @@ function _readLevel(): number {
 
 const _LEVEL = _readLevel()
 
-function _entry(level: string, message: any, details?: Record<string, any>): any {
+function _entry(level: string, message: unknown, details?: Record<string, unknown>): Record<string, unknown> {
   return {
     timestamp: new Date().toISOString(),
     scope: '@catalyst-ts/logger-api',
@@ -44,20 +44,20 @@ function _entry(level: string, message: any, details?: Record<string, any>): any
   }
 }
 
-function _write(level: Exclude<Level, 'OFF'>, message: string, details?: Record<string, any>): void {
+function _write(level: Exclude<Level, 'OFF'>, message: string, details?: Record<string, unknown>): void {
   if (LEVELS[level] < _LEVEL) {
     return
   }
   const stream = LEVELS[level] >= LEVELS.ERROR ? process.stderr : process.stdout
-  stream.write(JSON.stringify(_entry(level, message, details)) + '\n')
+  stream.write(`${JSON.stringify(_entry(level, message, details))}\n`)
 }
 
-const trace = (message: string, details?: Record<string, any>): void => _write('TRACE', message, details)
-const debug = (message: string, details?: Record<string, any>): void => _write('DEBUG', message, details)
-const info = (message: string, details?: Record<string, any>): void => _write('INFO', message, details)
-const warn = (message: string, details?: Record<string, any>): void => _write('WARN', message, details)
-const error = (message: string, details?: Record<string, any>): void => _write('ERROR', message, details)
-const fatal = (message: string, details?: Record<string, any>): void => _write('FATAL', message, details)
+const trace = (message: string, details?: Record<string, unknown>): void => _write('TRACE', message, details)
+const debug = (message: string, details?: Record<string, unknown>): void => _write('DEBUG', message, details)
+const info = (message: string, details?: Record<string, unknown>): void => _write('INFO', message, details)
+const warn = (message: string, details?: Record<string, unknown>): void => _write('WARN', message, details)
+const error = (message: string, details?: Record<string, unknown>): void => _write('ERROR', message, details)
+const fatal = (message: string, details?: Record<string, unknown>): void => _write('FATAL', message, details)
 
 /**
  * Only use these internal diagnostic logging functions in this library code.

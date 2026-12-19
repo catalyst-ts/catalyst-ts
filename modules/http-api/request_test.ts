@@ -89,18 +89,19 @@ describe('HttpApiRequest', () => {
       const request = createTestRequest({
         url: 'https://example.com/api/search?q=hello%2520world&plus=%2B&space=a%20b&tag=x&tag=y',
       })
-      expect(request.queryParameters['q']).toEqual(['hello%20world'])
-      expect(request.queryParameters['plus']).toEqual(['+'])
-      expect(request.queryParameters['space']).toEqual(['a b'])
-      expect(request.queryParameters['tag']).toEqual(['x', 'y'])
+      expect(request.queryParameters.q).toEqual(['hello%20world'])
+      expect(request.queryParameters.plus).toEqual(['+'])
+      expect(request.queryParameters.space).toEqual(['a b'])
+      expect(request.queryParameters.tag).toEqual(['x', 'y'])
     })
 
     it('should store a query parameter named __proto__ as data', () => {
       const request = createTestRequest({ url: 'https://example.com/api?a=1&__proto__=x&constructor=y' })
       expect(Object.hasOwn(request.queryParameters, '__proto__')).toBe(true)
-      expect(request.queryParameters['__proto__']).toEqual(['x'])
-      expect(request.queryParameters['constructor']).toEqual(['y'])
-      expect(request.queryParameters['a']).toEqual(['1'])
+      // biome-ignore lint/suspicious/noProto: the test checks that a parameter named __proto__ is a plain field
+      expect(request.queryParameters.__proto__).toEqual(['x'])
+      expect(request.queryParameters.constructor).toEqual(['y'])
+      expect(request.queryParameters.a).toEqual(['1'])
     })
 
     it('should handle route matching', () => {
