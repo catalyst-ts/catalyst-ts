@@ -2,7 +2,7 @@ import type { ExceptionMessage } from './exception.ts'
 import type { MessageReceiver } from './message_receiver.ts'
 import { MessageResult, ProcessingStatus } from './message_result.ts'
 import type { MessageSender, MessageSenderInput } from './message_sender.ts'
-import type { RPCMessage, RPCResultMessage } from './rfc_pattern.ts'
+import type { RPCMessage, RPCResultMessage } from './rpc_pattern.ts'
 
 /**
  * A technology agnostic controller to receive an RPC request on a channel and reply
