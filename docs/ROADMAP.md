@@ -26,17 +26,19 @@ catalyst should have three layers:
 
 ## Phase 0: finish the core (small modules, everything depends on them)
 
-| Module                           | Content                                                                                                                                                        | Size |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| registry + stereotypes (changes) | `has`/`list`/metadata, creation watchdog, `{ override }`, stereotype → registry bridge with scope, `ScopeCleanupFilter`                                        | S    |
-| `filters` (changes)              | short-circuit from `before`, `PredicateFilter`, `unwrap()` for chain errors                                                                                    | S    |
-| `logger-api` (changes)           | lazy library logger; use it in the registry, filters and `LoggingFilter`                                                                                       | S    |
-| `runtime`                        | `startup()` (deferred-once init), `Config`, typed env getters, `AsyncToken`/`CachedToken` for lazy secrets                                                     | S    |
-| `http-controller`                | dispatcher (`@Controller` + `@mapping` → route matcher → method, 404/405 + `Allow`), RFC 9457 error model, error/CORS/health/metadata filters, versioning      | M    |
-| `messages-api` (changes)         | result semantics (Fault=retry, Error=DLQ, Skipped=ack), channel → receiver dispatcher, exception replies to `returnAddress`, typed sender options, `Publisher` | M    |
-| `cache`                          | `ObjectCache<T>` (get/set/delete), `InMemoryObjectCache` with TTL                                                                                              | S    |
-| `repository`                     | `ConnectionTemplate<C>` (lazy init, execute), `HealthCheckable`, `Cleanable`, `SqlTemplate`, `CrudRepository<T, ID>`, `aggregateHealth(registry)`              | S–M  |
-| `audit`                          | `Auditor`, `AuditEntry`, `BufferedAuditor`, `AuditSink`, `createAuditFilter()`. Use generic resource attributes                                                | M    |
+| Module                           | Content                                                                                                                                                                                                                                                                | Size |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| registry + stereotypes (changes) | `has`/`list`/metadata, creation watchdog, `{ override }`, stereotype → registry bridge with scope, `ScopeCleanupFilter`, component catalog instance (#23), `_diag` debug logs                                                                                          | S    |
+| `filters` (changes)              | short-circuit from `before`, `PredicateFilter`, `unwrap()` for chain errors, registry resolver for `DynamicRouter` (#24, #25)                                                                                                                                          | S    |
+| `logger-api` (changes)           | lazy library logger; use it in the registry, filters and `LoggingFilter`                                                                                                                                                                                               | S    |
+| `runtime`                        | `startup()` (deferred-once init), `Config`, typed env getters, `AsyncToken`/`CachedToken` for lazy secrets                                                                                                                                                             | S    |
+| `http-controller`                | dispatcher (`@Controller` + `@mapping` → route matcher → method, 404/405 + `Allow`), RFC 9457 error model, error/CORS/health/metadata filters, versioning                                                                                                              | M    |
+| `http-api` (changes)             | Trie matcher: greedy `{proxy+}` segments, specificity ranking, backtracking; `requestId`/`correlationId` on the request; private `auditDetail` on the response; Accept wildcards + 406, parse body once, form-urlencoded parser (#17–#19)                              | S–M  |
+| `messages-api` (changes)         | result semantics (Fault=retry, Error=DLQ, Skipped=ack), partial-batch failure, channel → receiver dispatcher, exception replies to `returnAddress`, typed sender options, `Publisher`, Notify/Ack rename (#20–#22)                                                     | M    |
+| `security-principal` (changes)   | type guards, `IdentityType`, `ServiceInfo` (`kind:namespace/name`), log-safe principal view, `parsePrincipal` from claims, user-info enrichment with a cache, generic login-policy filter; `http-api`/`messages-api` default the principal type to `SecurityPrincipal` | S–M  |
+| `cache`                          | `ObjectCache<T>` (get/set/delete), `InMemoryObjectCache` with TTL                                                                                                                                                                                                      | S    |
+| `repository`                     | `ConnectionTemplate<C>` (lazy init, execute), `HealthCheckable`, `Cleanable`, `SqlTemplate`, `CrudRepository<T, ID>`, `aggregateHealth(registry)`                                                                                                                      | S–M  |
+| `audit`                          | `Auditor`, `AuditEntry`, `BufferedAuditor`, `AuditSink`, `createAuditFilter()`. Use generic resource attributes                                                                                                                                                        | M    |
 
 Exit criteria: an HTTP controller and a message receiver run end to end against `InMemoryChannel` and a plain
 `Request → Response` function, in tests only.
@@ -84,7 +86,7 @@ durable tasks (Lambda durable functions, Cloudflare Workflows, Temporal) is size
 ## Keep out of core
 
 - Organisation-specific identity: service catalogue models, deployment stage properties, named identity providers. Core
-  gets a generic claims mapper. Each organisation adds its own mapping.
+  gets the generic principal helpers from Phase 0 and a claims mapper. Each organisation adds its own mapping.
 - Organisation-specific domains, API connection wiring and infrastructure-as-code wiring.
 - Vendor API templates and telemetry providers for one organisation.
 - Compatibility shims and debug helpers.
@@ -93,6 +95,7 @@ durable tasks (Lambda durable functions, Cloudflare Workflows, Temporal) is size
 
 - Lint: the Biome linter is off. Turn it on, fix the findings (most are `any` and `async` functions without `await`),
   then add it to CI.
-- Open findings from the code review are tracked as [GitHub issues](https://github.com/catalyst-ts/catalyst-ts/issues).
+- Open code review findings and small items from this roadmap are tracked as
+  [GitHub issues](https://github.com/catalyst-ts/catalyst-ts/issues).
 - README: getting started, one example for each module.
 - Publishing: publish 0.1.0 under the `@catalyst-ts` npm scope, then set up trusted publishing from GitHub Actions.
