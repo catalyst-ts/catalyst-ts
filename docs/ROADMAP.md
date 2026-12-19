@@ -120,6 +120,8 @@ own part of JSON-RPC (error codes, `_meta`), so it does not use `json-rpc`.
 - Other connectors on demand: mysql, ldap, smtp, sftp. Oracle comes last, because its native module does not run on
   Cloudflare Workers.
 - Testing: local API Gateway / server mocks.
+- `messages-api`: Routing Slip attributes ([EIP](https://www.enterpriseintegrationpatterns.com/patterns/messaging/RoutingTable.html)),
+  so a message carries the list of steps it goes through.
 
 ## Keep out of core
 
@@ -131,9 +133,9 @@ own part of JSON-RPC (error codes, `_meta`), so it does not use `json-rpc`.
 
 ## Housekeeping
 
-- Lint: the Biome linter is off. Turn it on, fix the findings (most are `any` and `async` functions without `await`),
-  then add it to CI.
 - Open code review findings and small items from this roadmap are tracked as
   [GitHub issues](https://github.com/catalyst-ts/catalyst-ts/issues).
-- README: getting started, one example for each module.
-- Publishing: publish 0.1.0 under the `@catalyst-ts` npm scope, then set up trusted publishing from GitHub Actions.
+- README: the root README has a getting started example, and each package has a README with an example.
+  `npm run check:readmes` type checks and runs them, also in CI.
+- Publishing: 0.1.0 is on npm. Later versions are published by the release workflow, with npm trusted publishing
+  (see [RELEASING.md](RELEASING.md)).
