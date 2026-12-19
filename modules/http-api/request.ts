@@ -55,15 +55,33 @@ BodyParser.register([MediaType.Json], (body, _contentType) => {
 })
 
 /**
- * Register a body parser for the form-urlencoded media type.
+ * Register a body parser for the form-urlencoded media type. The body has the same shape as
+ * `queryParameters`: each name maps to all of its values, in order.
  */
 BodyParser.register([MediaType.FormUrlEncoded], (body, _contentType) => {
-  // TODO: Implement form-urlencoded parsing.
   if (typeof body !== 'string') {
     throw new Error('Unable to parse a non-string request body.')
   }
-  return new URLSearchParams(body)
+  return searchParamsToRecord(new URLSearchParams(body))
 })
+
+/**
+ * Groups URL search parameters by name. URLSearchParams already decodes names and values
+ * (including '+' as a space); decoding again corrupts values such as '%2520'.
+ * Object.fromEntries defines own properties, so a name like '__proto__' is stored as data.
+ */
+function searchParamsToRecord(params: URLSearchParams): Record<string, string[]> {
+  const grouped = new Map<string, string[]>()
+  params.forEach((value, name) => {
+    const values = grouped.get(name)
+    if (values === undefined) {
+      grouped.set(name, [value])
+    } else {
+      values.push(value)
+    }
+  })
+  return Object.fromEntries(grouped)
+}
 
 /**
  * A low-level representation of an HTTP request.
@@ -208,12 +226,7 @@ export function parseRawHttpRequest<T = unknown, Principal = unknown>(
     pathParameters = {}
   }
 
-  const queryParameters: Record<string, string[]> = {}
-  url.searchParams.forEach((value, name) => {
-    queryParameters[name] ??= []
-    // URLSearchParams already decodes values; decoding again corrupts values such as '%2520'
-    queryParameters[name].push(value)
-  })
+  const queryParameters = searchParamsToRecord(url.searchParams)
 
   // Headers and derived properties
   const headers = parseRequestHeaders(params.raw.headers)

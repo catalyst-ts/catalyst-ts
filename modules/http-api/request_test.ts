@@ -82,6 +82,14 @@ describe('HttpApiRequest', () => {
       expect(request.queryParameters['tag']).toEqual(['x', 'y'])
     })
 
+    it('should store a query parameter named __proto__ as data', () => {
+      const request = createTestRequest({ url: 'https://example.com/api?a=1&__proto__=x&constructor=y' })
+      expect(Object.hasOwn(request.queryParameters, '__proto__')).toBe(true)
+      expect(request.queryParameters['__proto__']).toEqual(['x'])
+      expect(request.queryParameters['constructor']).toEqual(['y'])
+      expect(request.queryParameters['a']).toEqual(['1'])
+    })
+
     it('should handle route matching', () => {
       const matchRoute = (path: string): RouteMatchResult | undefined => {
         if (path === '/api/users/123') {
@@ -247,10 +255,35 @@ describe('HttpApiRequest', () => {
         body: 'key=value&other=123',
       })
 
-      const body = request.body as URLSearchParams
-      expect(body instanceof URLSearchParams).toBe(true)
-      expect(body.get('key')).toBe('value')
-      expect(body.get('other')).toBe('123')
+      expect(request.body).toEqual({ key: ['value'], other: ['123'] })
+    })
+
+    it('should keep repeated form fields and decode names and values', () => {
+      const request = createTestRequest({
+        headers: {
+          'Content-Type': ['application/x-www-form-urlencoded; charset=utf-8'],
+        },
+        body: 'tag=a&tag=b&full+name=Jane+Doe&note=50%25+off&empty=&__proto__=x',
+      })
+
+      const body = request.body as Record<string, string[]>
+      expect(body).toEqual({
+        tag: ['a', 'b'],
+        'full name': ['Jane Doe'],
+        note: ['50% off'],
+        empty: [''],
+        ['__proto__']: ['x'],
+      })
+      expect(Object.hasOwn(body, '__proto__')).toBe(true)
+      expect(Object.getPrototypeOf(body)).toBe(Object.prototype)
+    })
+
+    it('should parse an empty form body', () => {
+      const request = createTestRequest({
+        headers: { 'Content-Type': ['application/x-www-form-urlencoded'] },
+        body: '',
+      })
+      expect(request.body).toEqual({})
     })
 
     it('should handle custom body parser', () => {
