@@ -217,6 +217,55 @@ describe('Route Matchers', () => {
         })
       })
 
+      describe('Route Pattern Validation', () => {
+        it('should keep parameter names per route at a shared position', () => {
+          const matcher = createMatcher(['/users/{userId}', '/users/{personId}/posts'])
+
+          expect(matcher.match('/users/1')?.parameters).toEqual({ userId: '1' })
+          expect(matcher.match('/users/2/posts')?.parameters).toEqual({ personId: '2' })
+        })
+
+        it('should keep parameter names per route at several positions', () => {
+          const matcher = createMatcher(['/orgs/{org}/repos/{repo}', '/orgs/{owner}/repos/{name}/issues'])
+
+          expect(matcher.match('/orgs/a/repos/b')?.parameters).toEqual({ org: 'a', repo: 'b' })
+          expect(matcher.match('/orgs/a/repos/b/issues')?.parameters).toEqual({ owner: 'a', name: 'b' })
+        })
+
+        it('should reject routes that match the same paths', () => {
+          expect(() => createMatcher(['/users/{a}', '/users/{b}'])).toThrow(
+            "Duplicate route: '/users/{b}' matches the same paths as '/users/{a}'",
+          )
+          expect(() => createMatcher(['/users', '/users/'])).toThrow('Duplicate route')
+        })
+
+        it('should reject malformed placeholders', () => {
+          expect(() => createMatcher(['/users/{user-id}'])).toThrow("'user-id' is not a valid parameter name")
+          expect(() => createMatcher(['/users/{1st}'])).toThrow("'1st' is not a valid parameter name")
+          expect(() => createMatcher(['/users/{}'])).toThrow("'' is not a valid parameter name")
+          expect(() => createMatcher(['/users/{id'])).toThrow("unmatched '{'")
+          expect(() => createMatcher(['/users/id}'])).toThrow("unmatched '}'")
+        })
+
+        it('should reject more than one placeholder in a segment', () => {
+          expect(() => createMatcher(['/files/{name}.{ext}'])).toThrow('can have only one placeholder')
+          expect(() => createMatcher(['/files/{a}{b}'])).toThrow('can have only one placeholder')
+        })
+
+        it('should reject a parameter name that is used twice', () => {
+          expect(() => createMatcher(['/a/{id}/b/{id}'])).toThrow("parameter 'id' is used more than once")
+        })
+
+        it('should match regex characters in literal segments only literally', () => {
+          const matcher = createMatcher(['/v1.0/items', '/a+b/(c)'])
+
+          expect(matcher.match('/v1.0/items')?.route).toBe('/v1.0/items')
+          expect(matcher.match('/v1X0/items')).toBeUndefined()
+          expect(matcher.match('/a+b/(c)')?.route).toBe('/a+b/(c)')
+          expect(matcher.match('/aab/c')).toBeUndefined()
+        })
+      })
+
       describe('Performance Characteristics', () => {
         it('should handle large number of routes efficiently', () => {
           // Create a large number of routes
@@ -252,6 +301,34 @@ describe('Route Matchers', () => {
           expect(Object.keys(result!.parameters)).toHaveLength(paramCount)
         })
       })
+    })
+  })
+
+  describe('RegexRouteMatcher placeholders inside a segment', () => {
+    it('should match a placeholder with literal text around it', () => {
+      const matcher = new RegexRouteMatcher(['/files/{name}.json', '/v{version}/items'])
+
+      expect(matcher.match('/files/report.json')?.parameters).toEqual({ name: 'report' })
+      expect(matcher.match('/files/a.b.json')?.parameters).toEqual({ name: 'a.b' })
+      expect(matcher.match('/files/report.xml')).toBeUndefined()
+      expect(matcher.match('/v2/items')?.parameters).toEqual({ version: '2' })
+    })
+
+    it('should stay fast for a long path that almost matches', () => {
+      const matcher = new RegexRouteMatcher(['/files/{name}.json'])
+      const path = '/files/' + '.'.repeat(50_000) + 'x'
+
+      const start = performance.now()
+      expect(matcher.match(path)).toBeUndefined()
+      expect(performance.now() - start).toBeLessThan(100)
+    })
+  })
+
+  describe('TrieRouteMatcher placeholders inside a segment', () => {
+    it('should reject them', () => {
+      expect(() => new TrieRouteMatcher(['/files/{name}.json'])).toThrow(
+        'TrieRouteMatcher supports only whole-segment placeholders',
+      )
     })
   })
 })

@@ -39,6 +39,70 @@ export function normalizePath(path: string): string {
 }
 
 /**
+ * One path segment of a route pattern: literal text with at most one `{name}` placeholder.
+ * For example `users` gives `{ prefix: 'users' }` and `{name}.json` gives `{ prefix: '', param: 'name', suffix: '.json' }`.
+ */
+interface RouteSegment {
+  readonly prefix: string
+  readonly param?: string
+  readonly suffix?: string
+}
+
+const PARAM_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
+
+/**
+ * Splits a normalized route pattern into segments and validates it.
+ *
+ * @throws Error if a placeholder is malformed, a segment has more than one placeholder,
+ * or a parameter name is used twice.
+ */
+function parseRoutePattern(route: string): RouteSegment[] {
+  const names = new Set<string>()
+  return route
+    .split('/')
+    .filter((segment) => segment.length > 0)
+    .map((segment) => {
+      const open = segment.indexOf('{')
+      if (open === -1) {
+        if (segment.includes('}')) {
+          throw new Error(`Invalid route '${route}': unmatched '}' in segment '${segment}'`)
+        }
+        return { prefix: segment }
+      }
+      const close = segment.indexOf('}', open)
+      if (close === -1) {
+        throw new Error(`Invalid route '${route}': unmatched '{' in segment '${segment}'`)
+      }
+      const prefix = segment.slice(0, open)
+      const param = segment.slice(open + 1, close)
+      const suffix = segment.slice(close + 1)
+      if (prefix.includes('}') || suffix.includes('{') || suffix.includes('}')) {
+        throw new Error(`Invalid route '${route}': segment '${segment}' can have only one placeholder`)
+      }
+      if (!PARAM_NAME.test(param)) {
+        throw new Error(`Invalid route '${route}': '${param}' is not a valid parameter name`)
+      }
+      if (names.has(param)) {
+        throw new Error(`Invalid route '${route}': parameter '${param}' is used more than once`)
+      }
+      names.add(param)
+      return { prefix, param, suffix }
+    })
+}
+
+/**
+ * Returns the route with its parameter names removed, for example `/users/{}`.
+ * Two routes with the same shape match the same paths.
+ */
+function routeShape(segments: RouteSegment[]): string {
+  return '/' + segments.map((s) => (s.param === undefined ? s.prefix : `${s.prefix}{}${s.suffix}`)).join('/')
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
  * Interface for route matching implementations.
  * Different implementations can use different algorithms (regex, trie, etc.)
  * while maintaining the same interface.
@@ -89,14 +153,30 @@ export class RegexRouteMatcher implements RouteMatcher {
    * ```
    */
   constructor(routes: string[]) {
+    const shapes = new Map<string, string>()
     routes.forEach((route) => {
-      // Normalize the route pattern
+      // Normalize and validate the route pattern
       route = normalizePath(route)
-      // Replace placeholders like {user_id} with a named capture group regex
-      // The pattern [^/]+ matches one or more characters that are not a forward slash
-      const pattern = route.replace(/{(\w+)}/g, '(?<$1>[^/]+)')
+      const segments = parseRoutePattern(route)
+      const shape = routeShape(segments)
+      const existing = shapes.get(shape)
+      if (existing !== undefined) {
+        throw new Error(`Duplicate route: '${route}' matches the same paths as '${existing}'`)
+      }
+      shapes.set(shape, route)
+
+      // Literal text is escaped, so it matches only itself. A placeholder like {user_id} becomes a
+      // named capture group; [^/]+ matches one or more characters that are not a forward slash.
+      // With at most one placeholder per segment, matching time stays linear in the path length.
+      const pattern = segments
+        .map((s) =>
+          s.param === undefined
+            ? escapeRegExp(s.prefix)
+            : `${escapeRegExp(s.prefix)}(?<${s.param}>[^/]+)${escapeRegExp(s.suffix ?? '')}`,
+        )
+        .join('/')
       // Create a regex that matches the entire path from start (^) to finish ($)
-      const regex = new RegExp(`^${pattern}$`)
+      const regex = new RegExp(`^/${pattern}$`)
       this.routes.push({ route, regex })
     })
   }
@@ -146,10 +226,13 @@ class TrieNode {
   children: Map<string, TrieNode> = new Map()
   /** A wildcard child for dynamic segments (e.g., {user_id}) */
   wildcard: TrieNode | null = null
-  /** If this node represents a dynamic segment, store the parameter name */
-  paramName: string | null = null
   /** If this node is the terminal for a route, store the original route string */
   route: string | null = null
+  /**
+   * If this node is the terminal for a route, the parameter names of that route in path order.
+   * Names are stored per route, so routes that share a wildcard node can use different names.
+   */
+  paramNames: string[] = []
 }
 
 /**
@@ -201,32 +284,37 @@ export class TrieRouteMatcher implements RouteMatcher {
    * @param route The route pattern to insert
    */
   private insertRoute(route: string): void {
-    // Split the route into segments and filter out empty strings (due to leading/trailing slashes)
-    const segments = route.split('/').filter((segment) => segment.length > 0)
     let node = this.root
+    const paramNames: string[] = []
 
-    for (const segment of segments) {
-      // Check if the segment is a dynamic parameter (e.g., "{user_id}")
-      if (segment.startsWith('{') && segment.endsWith('}')) {
-        // Extract the parameter name by stripping off the braces
-        const paramName = segment.slice(1, -1)
-        // If no wildcard child exists, create one with the parameter name
+    for (const segment of parseRoutePattern(route)) {
+      if (segment.param !== undefined) {
+        if (segment.prefix !== '' || segment.suffix !== '') {
+          throw new Error(
+            `Invalid route '${route}': TrieRouteMatcher supports only whole-segment placeholders like '{${segment.param}}'`,
+          )
+        }
+        // All parameters at this position share one wildcard node; the name is stored per route.
         if (node.wildcard === null) {
           node.wildcard = new TrieNode()
-          node.wildcard.paramName = paramName
         }
-        // If a wildcard already exists, we assume it corresponds to the same parameter name
         node = node.wildcard
+        paramNames.push(segment.param)
       } else {
         // Literal segment: create or move to the child node keyed by the segment
-        if (!node.children.has(segment)) {
-          node.children.set(segment, new TrieNode())
+        if (!node.children.has(segment.prefix)) {
+          node.children.set(segment.prefix, new TrieNode())
         }
-        node = node.children.get(segment)!
+        node = node.children.get(segment.prefix)!
       }
     }
-    // At the end of the path, mark the node with the route (resource)
+
+    if (node.route !== null) {
+      throw new Error(`Duplicate route: '${route}' matches the same paths as '${node.route}'`)
+    }
+    // At the end of the path, mark the node with the route (resource) and its parameter names
     node.route = route
+    node.paramNames = paramNames
   }
 
   /**
@@ -257,22 +345,24 @@ export class TrieRouteMatcher implements RouteMatcher {
     // Split the incoming path into segments
     const segments = normalizedPath.split('/').filter((segment) => segment.length > 0)
     let node = this.root
-    const params: { [key: string]: string } = {}
+    const values: string[] = []
 
     for (const segment of segments) {
       if (node.children.has(segment)) {
         node = node.children.get(segment)!
       } else if (node.wildcard) {
         node = node.wildcard
-        if (node.paramName) {
-          params[node.paramName] = segment
-        }
+        values.push(segment)
       } else {
         return undefined
       }
     }
 
     if (node.route) {
+      const params: { [key: string]: string } = {}
+      node.paramNames.forEach((name, i) => {
+        params[name] = values[i]
+      })
       return { route: node.route, path: normalizedPath, parameters: params }
     }
     return undefined
