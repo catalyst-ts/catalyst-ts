@@ -88,6 +88,8 @@ npm test             # tests only (Vitest)
 npm run build        # tsc -b, writes modules/*/dist
 npm run format       # Biome
 npm run check:readmes  # type checks and runs the TypeScript examples of the READMEs
+npm run check:packages # builds, then checks each package with publint and arethetypeswrong
+npm run test:coverage  # tests with a coverage report in coverage/
 ```
 
 Error messages use one style: sentence case, no final period, and the value that failed in single quotes, for

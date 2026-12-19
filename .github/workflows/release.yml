@@ -30,5 +30,7 @@ jobs:
         run: node scripts/set-version.mjs --check "${GITHUB_REF_NAME#v}"
       - name: Check
         run: npm run check
+      - name: Check the packages
+        run: node scripts/check-packages.mjs
       - name: Publish
         run: node scripts/publish.mjs

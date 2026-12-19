@@ -33,5 +33,13 @@ export default defineConfig({
   ssr: { resolve: { conditions: ['catalyst-source'] } },
   test: {
     include: ['modules/*/*_test.ts'],
+    // npm run test:coverage. A report only: there is no minimum.
+    coverage: {
+      provider: 'v8',
+      include: ['modules/*/*.ts'],
+      exclude: ['modules/*/*_test.ts', 'modules/e2e/**'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+      reportsDirectory: 'coverage',
+    },
   },
 })

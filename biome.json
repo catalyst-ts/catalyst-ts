@@ -24,7 +24,7 @@
     }
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules", "!package-lock.json"]
+    "includes": ["**", "!**/dist", "!**/node_modules", "!package-lock.json", "!coverage"]
   },
   "overrides": [
     {
