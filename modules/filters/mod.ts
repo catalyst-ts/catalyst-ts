@@ -91,6 +91,8 @@ export { ContentBasedRouter, RouteCalculationError } from './content_based_route
 export type { DynamicRouterOptions, ResolveTargetFn, Route, RouterCacheOptions } from './dynamic_router.ts'
 export { DynamicRouter, RouteResolutionError } from './dynamic_router.ts'
 
+export { getErrorRoute } from './route_errors.ts'
+
 export type { LoggingFilterOptions } from './logging_filter.ts'
 export { LoggingFilter } from './logging_filter.ts'
 

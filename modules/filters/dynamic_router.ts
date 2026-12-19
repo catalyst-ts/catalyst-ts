@@ -1,5 +1,6 @@
 import { type CalculateRouteFn, RouteCalculationError } from './content_based_router.ts'
 import type { ExecuteTarget, FilterChainTarget } from './filter.ts'
+import { routeTargetError } from './route_errors.ts'
 
 /**
  * Error thrown when route resolution fails.
@@ -253,10 +254,8 @@ export class DynamicRouter<Event, Result, Context> implements ExecuteTarget<Even
       }
       return await target.execute(event, context)
     } catch (error) {
-      // Preserve the original error but add context
-      throw error instanceof Error
-        ? Object.assign(error, { route })
-        : new Error(`Target execution failed for route: ${route}`, { cause: error })
+      // Do not change the error: record its route, see getErrorRoute
+      throw routeTargetError(error, route)
     }
   }
 }

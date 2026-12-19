@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ContentBasedRouter, type ContentBasedRouterOptions, RouteCalculationError } from './content_based_router.ts'
 import { RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
+import { getErrorRoute } from './route_errors.ts'
 
 // Test interfaces
 interface TestEvent {
@@ -150,7 +151,8 @@ describe('ContentBasedRouter', () => {
         throw new Error('Should have thrown')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error & { route?: string }).route).toBe('test')
+        expect(getErrorRoute(error)).toBe('test')
+        expect(Object.hasOwn(error as object, 'route')).toBe(false)
       }
     })
   })

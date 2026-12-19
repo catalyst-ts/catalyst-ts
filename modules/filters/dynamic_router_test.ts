@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DynamicRouter, type DynamicRouterOptions, RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
 import { RouteCalculationError } from './content_based_router.ts'
+import { getErrorRoute } from './route_errors.ts'
 
 // Test interfaces
 interface TestEvent {
@@ -143,9 +144,9 @@ describe('DynamicRouter', () => {
         await router.execute({ type: 'testy', value: 1 }, { userId: '123' })
         expect(false).toBe(true)
       } catch (error) {
-        console.log('error is', error)
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error & { route?: string }).route).toBe('testy')
+        expect(getErrorRoute(error)).toBe('testy')
+        expect(Object.hasOwn(error as object, 'route')).toBe(false)
       }
     })
   })
