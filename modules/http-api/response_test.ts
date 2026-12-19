@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { BodySerializer, HttpApiResponse, type HttpApiResponseInput, NotAcceptableError } from './response.ts'
+import {
+  BodySerializerRegistry,
+  defaultBodySerializers,
+  HttpApiResponse,
+  type HttpApiResponseInput,
+  NotAcceptableError,
+} from './response.ts'
 import { parseAccept } from './request_accept.ts'
 import { HttpStatusCode } from './http_status_code.ts'
 import { HttpResponseHeaders } from './http_headers.ts'
@@ -182,35 +188,35 @@ describe('HttpApiResponse', () => {
       expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('3')
     })
 
-    it('should handle custom serializer', () => {
-      // Register a custom serializer for test
-      const originalSerializers = { ...BodySerializer['serializers'] }
-      BodySerializer.register(['text/csv'], (body: unknown, _contentType) => {
+    it('should use the serializers of the response', () => {
+      const serializers = new BodySerializerRegistry(defaultBodySerializers).register(['text/csv'], (body: unknown) => {
         if (!Array.isArray(body)) {
           throw new Error('Expected array for CSV serialization')
         }
         return body.join(',')
       })
+      const csv = { contentType: 'text/csv', mediaType: 'text/csv', parameters: {} }
 
-      try {
-        const response = HttpApiResponse.of({
-          statusCode: HttpStatusCode.Ok,
-          headers: {},
-          contentType: {
-            contentType: 'text/csv',
-            mediaType: 'text/csv',
-            parameters: {},
-          },
-          body: ['a', 'b', 'c'],
-        })
+      const response = HttpApiResponse.of(
+        { statusCode: HttpStatusCode.Ok, headers: {}, contentType: csv, body: ['a', 'b', 'c'] },
+        { serializers },
+      )
+      expect(response.body).toEqual(['a', 'b', 'c'])
+      expect(response.rawBody).toBe('a,b,c')
+      expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('5')
 
-        expect(response.body).toEqual(['a', 'b', 'c'])
-        expect(response.rawBody).toBe('a,b,c')
-        expect(response.getHeader(HttpResponseHeaders.Content_Length)).toBe('5')
-      } finally {
-        // Restore original serializers
-        BodySerializer['serializers'] = originalSerializers
-      }
+      // Content negotiation chooses from the serializers of the response
+      const negotiated = HttpApiResponse.of(
+        { statusCode: HttpStatusCode.Ok, headers: {}, body: ['a'], accept: parseAccept(['text/csv']) },
+        { serializers },
+      )
+      expect(negotiated.rawBody).toBe('a')
+
+      // The default registry does not see the serializer
+      expect(defaultBodySerializers.getSerializer('text/csv')).toBeUndefined()
+      expect(() =>
+        HttpApiResponse.of({ statusCode: HttpStatusCode.Ok, headers: {}, contentType: csv, body: ['a'] }),
+      ).toThrow('No serializer found for content type: text/csv')
     })
   })
 

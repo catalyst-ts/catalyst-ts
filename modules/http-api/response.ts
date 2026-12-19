@@ -16,25 +16,33 @@ export type HttpResponseBody = string | Uint8Array
 export type BodySerializer = (body: unknown, contentType: ContentType) => HttpResponseBody
 
 /**
- * A registry of body serializers.
+ * A registry of body serializers, by media type.
  */
 export class BodySerializerRegistry {
-  private serializers: Record<string, BodySerializer> = {}
+  private readonly serializers: Map<string, BodySerializer>
+
+  /**
+   * @param base a registry to copy the serializers from, for example `defaultBodySerializers`
+   */
+  constructor(base?: BodySerializerRegistry) {
+    this.serializers = new Map(base?.serializers)
+  }
 
   /**
    * Register a body serializer for the given media types.
    */
-  register(mediaTypes: string[], serializer: BodySerializer) {
+  register(mediaTypes: string[], serializer: BodySerializer): this {
     for (const mediaType of mediaTypes) {
-      this.serializers[mediaType] = serializer
+      this.serializers.set(mediaType, serializer)
     }
+    return this
   }
 
   /**
    * Get the body serializer for the given media type.
    */
   getSerializer(mediaType: string): BodySerializer | undefined {
-    return this.serializers[mediaType] as BodySerializer | undefined
+    return this.serializers.get(mediaType)
   }
 
   /**
@@ -42,13 +50,10 @@ export class BodySerializerRegistry {
    * Content negotiation uses this order to break ties, so the first registered type is the default.
    */
   mediaTypes(): string[] {
-    return Object.keys(this.serializers)
+    return [...this.serializers.keys()]
   }
 }
 
-/**
- * A registry of body serializers.
- */
 /**
  * Thrown when a response cannot be produced in any media type that the request's Accept header allows.
  * Map it to `406 Not Acceptable`.
@@ -95,12 +100,17 @@ function acceptQuality(accept: Accept, mediaType: string): number {
   return matchMediaRange(accept, mediaType)?.quality ?? 0
 }
 
-export const BodySerializer: BodySerializerRegistry = new BodySerializerRegistry()
+/**
+ * The default body serializers, for JSON and binary bodies. A response uses them when it has no registry of its own.
+ * A serializer registered here affects every response in the process: to add a serializer for some responses only,
+ * give those responses their own registry, for example `new BodySerializerRegistry(defaultBodySerializers)`.
+ */
+export const defaultBodySerializers: BodySerializerRegistry = new BodySerializerRegistry()
 
 /**
  * Register a body serializer for the JSON media type.
  */
-BodySerializer.register([MediaType.Json], (body, _contentType) => {
+defaultBodySerializers.register([MediaType.Json], (body, _contentType) => {
   // JSON.stringify without an indent is already compact. Do not strip whitespace: it is part of string values.
   return JSON.stringify(body)
 })
@@ -108,7 +118,7 @@ BodySerializer.register([MediaType.Json], (body, _contentType) => {
 /**
  * Register a body serializer for binary data.
  */
-BodySerializer.register([MediaType.Binary], (body, _contentType) => {
+defaultBodySerializers.register([MediaType.Binary], (body, _contentType) => {
   if (body instanceof Uint8Array) {
     return body
   }
@@ -178,6 +188,21 @@ export type HttpApiResponseInput<T = unknown> = Omit<HttpApiResponseType<T>, 'ra
 export interface HttpApiResponseParams<T = unknown> {
   readonly response: HttpApiResponseInput<T>
   readonly serializer?: BodySerializer
+  /**
+   * The body serializers. The default is `defaultBodySerializers`.
+   */
+  readonly serializers?: BodySerializerRegistry
+}
+
+/**
+ * Options for building a response.
+ */
+export interface HttpApiResponseOptions {
+  /**
+   * The body serializers, which also give the media types for content negotiation. The default is
+   * `defaultBodySerializers`.
+   */
+  readonly serializers?: BodySerializerRegistry
 }
 
 /**
@@ -191,7 +216,8 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
   readonly rawBody?: HttpResponseBody
   readonly body?: T
 
-  static of(params: HttpApiResponseInput): HttpApiResponse {
+  static of(params: HttpApiResponseInput, options: HttpApiResponseOptions = {}): HttpApiResponse {
+    const serializers = options.serializers ?? defaultBodySerializers
     const accept = 'accept' in params ? params.accept : undefined
     const statusCode = params.statusCode
     const headers = params.headers
@@ -213,16 +239,16 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
       } else {
         // Choose the registered media type with the highest quality. Ties go to the first registered type.
         let chosen: { mediaType: string; quality: number; range: MediaRange } | undefined
-        for (const mediaType of BodySerializer.mediaTypes()) {
+        for (const mediaType of serializers.mediaTypes()) {
           const range = matchMediaRange(accept, mediaType)
           if (range !== undefined && range.quality > 0 && (chosen === undefined || range.quality > chosen.quality)) {
             chosen = { mediaType, quality: range.quality, range }
           }
         }
         if (chosen === undefined) {
-          throw new NotAcceptableError(BodySerializer.mediaTypes())
+          throw new NotAcceptableError(serializers.mediaTypes())
         }
-        serializer = BodySerializer.getSerializer(chosen.mediaType)
+        serializer = serializers.getSerializer(chosen.mediaType)
         contentType = {
           contentType: chosen.mediaType,
           mediaType: chosen.mediaType,
@@ -241,6 +267,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
         contentType,
       },
       serializer,
+      serializers,
     })
   }
 
@@ -273,7 +300,8 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
     if (response.body !== undefined && contentType !== undefined) {
       this.body = response.body
 
-      const serializer = params.serializer ?? BodySerializer.getSerializer(contentType.mediaType)
+      const serializer =
+        params.serializer ?? (params.serializers ?? defaultBodySerializers).getSerializer(contentType.mediaType)
       if (serializer === undefined) {
         throw new Error(`No serializer found for content type: ${contentType.mediaType}`)
       }

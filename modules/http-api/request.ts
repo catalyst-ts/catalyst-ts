@@ -17,37 +17,125 @@ export type HttpRequestBody = string | Uint8Array
 export type BodyParser<T = unknown> = (body: HttpRequestBody, contentType: ContentType) => T
 
 /**
- * A registry of body parsers.
+ * A registry of body parsers, by media type.
  */
 export class BodyParserRegistry {
-  private parsers: Record<string, BodyParser> = {}
+  private readonly parsers: Map<string, BodyParser>
+
+  /**
+   * @param base a registry to copy the parsers from, for example `defaultBodyParsers`
+   */
+  constructor(base?: BodyParserRegistry) {
+    this.parsers = new Map(base?.parsers)
+  }
 
   /**
    * Register a body parser for the given media types.
    */
-  register(mediaTypes: string[], parser: BodyParser) {
+  register(mediaTypes: string[], parser: BodyParser): this {
     for (const mediaType of mediaTypes) {
-      this.parsers[mediaType] = parser
+      this.parsers.set(mediaType, parser)
     }
+    return this
   }
 
   /**
    * Get the body parser for the given media type.
    */
   getParser<T = unknown>(mediaType: string): BodyParser<T> | undefined {
-    return this.parsers[mediaType] as BodyParser<T> | undefined
+    return this.parsers.get(mediaType) as BodyParser<T> | undefined
   }
 }
 
 /**
- * A registry of body parsers.
+ * The default body parsers, for JSON and form-urlencoded bodies. A request uses them when it has no registry of its
+ * own. A parser registered here affects every request in the process: to add a parser for some requests only, give
+ * those requests their own registry, for example `new BodyParserRegistry(defaultBodyParsers)`.
  */
-export const BodyParser: BodyParserRegistry = new BodyParserRegistry()
+export const defaultBodyParsers: BodyParserRegistry = new BodyParserRegistry()
+
+/**
+ * The default maximum size of a request body that `body` parses, in bytes: 4.5 MB. This is the lowest request
+ * limit of the common function-as-a-service platforms (Vercel Functions; AWS Lambda allows 6 MB for the whole event,
+ * which leaves about 4.5 MB for a base64-encoded binary body).
+ */
+export const DEFAULT_MAX_BODY_SIZE = 4_500_000
+
+/**
+ * Thrown when a request body is larger than the maximum size. Map it to `413 Content Too Large`.
+ */
+export class ContentTooLargeError extends Error {
+  readonly statusCode = 413
+  /** The maximum size in bytes. */
+  readonly maxBodySize: number
+
+  constructor(maxBodySize: number, options?: ErrorOptions) {
+    super(`Request body is larger than the maximum of ${maxBodySize} bytes`, options)
+    this.name = 'ContentTooLargeError'
+    this.maxBodySize = maxBodySize
+  }
+}
+
+/**
+ * Returns true when the body is larger than `max` bytes. A string is measured in UTF-8 bytes, without encoding it.
+ */
+function isLargerThan(body: HttpRequestBody, max: number): boolean {
+  if (typeof body !== 'string') {
+    return body.byteLength > max
+  }
+  // Each UTF-16 code unit is 1 to 3 UTF-8 bytes
+  if (body.length > max) {
+    return true
+  }
+  if (body.length * 3 <= max) {
+    return false
+  }
+  let bytes = 0
+  for (let i = 0; i < body.length; i++) {
+    const code = body.charCodeAt(i)
+    if (code < 0x80) {
+      bytes += 1
+    } else if (code < 0x800) {
+      bytes += 2
+    } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < body.length) {
+      // A surrogate pair is one code point of 4 bytes
+      const next = body.charCodeAt(i + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4
+        i++
+      } else {
+        bytes += 3
+      }
+    } else {
+      bytes += 3
+    }
+    if (bytes > max) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * Options for parsing the body of a request.
+ */
+export interface HttpApiRequestOptions {
+  /**
+   * The body parsers. The default is `defaultBodyParsers`.
+   */
+  readonly bodyParsers?: BodyParserRegistry
+
+  /**
+   * The maximum size of a body that `body` parses, in bytes. The default is `DEFAULT_MAX_BODY_SIZE`. Use `Infinity`
+   * for no limit. This limit protects the parser only: the runtime must limit how much of the body it reads.
+   */
+  readonly maxBodySize?: number
+}
 
 /**
  * Register body parsers for the default media types.
  */
-BodyParser.register([MediaType.Json], (body, _contentType) => {
+defaultBodyParsers.register([MediaType.Json], (body, _contentType) => {
   if (typeof body !== 'string') {
     throw new Error('Unable to parse a non-string request body.')
   }
@@ -58,7 +146,7 @@ BodyParser.register([MediaType.Json], (body, _contentType) => {
  * Register a body parser for the form-urlencoded media type. The body has the same shape as
  * `queryParameters`: each name maps to all of its values, in order.
  */
-BodyParser.register([MediaType.FormUrlEncoded], (body, _contentType) => {
+defaultBodyParsers.register([MediaType.FormUrlEncoded], (body, _contentType) => {
   if (typeof body !== 'string') {
     throw new Error('Unable to parse a non-string request body.')
   }
@@ -277,29 +365,50 @@ export class HttpApiRequest<T = unknown, Principal = unknown> implements HttpApi
   readonly accept?: Accept
   readonly rawBody?: HttpRequestBody
 
+  readonly #bodyParsers: BodyParserRegistry
+  readonly #maxBodySize: number
+  #parsed = false
+  #body?: T
+
   /**
-   * Returns the body of the request as a JSON object, parsed from the raw
-   * body, using the registered body parser for the Content-Type header.
+   * Returns the body of the request, parsed from the raw body with the body parser for the Content-Type header. The
+   * body is parsed once, on the first read, so later reads return the same object.
+   *
+   * @throws ContentTooLargeError when the raw body is larger than the maximum body size
+   * @throws when there is no Content-Type header, no parser for it, or the parser fails
    */
   get body(): T | undefined {
+    if (this.#parsed) {
+      return this.#body
+    }
     if (this.rawBody === undefined) {
       return undefined
     }
     if (this.contentType === undefined) {
       throw new Error('Unable to parse request body without a Content-Type header.')
     }
+    if (isLargerThan(this.rawBody, this.#maxBodySize)) {
+      throw new ContentTooLargeError(this.#maxBodySize)
+    }
 
-    const parser = BodyParser.getParser<T>(this.contentType.mediaType)
+    const parser = this.#bodyParsers.getParser<T>(this.contentType.mediaType)
     if (parser === undefined) {
       throw new Error(`No body parser registered for media type: ${this.contentType.mediaType}`)
     }
 
-    return parser(this.rawBody, this.contentType)
+    this.#body = parser(this.rawBody, this.contentType)
+    this.#parsed = true
+    return this.#body
   }
 
-  constructor(request: HttpApiRequestType<T, Principal>)
-  constructor(params: ParseRawHttpRequestParams<Principal>)
-  constructor(requestOrParams: HttpApiRequestType<T, Principal> | ParseRawHttpRequestParams<Principal>) {
+  constructor(request: HttpApiRequestType<T, Principal>, options?: HttpApiRequestOptions)
+  constructor(params: ParseRawHttpRequestParams<Principal>, options?: HttpApiRequestOptions)
+  constructor(
+    requestOrParams: HttpApiRequestType<T, Principal> | ParseRawHttpRequestParams<Principal>,
+    options: HttpApiRequestOptions = {},
+  ) {
+    this.#bodyParsers = options.bodyParsers ?? defaultBodyParsers
+    this.#maxBodySize = options.maxBodySize ?? DEFAULT_MAX_BODY_SIZE
     const parsed = 'raw' in requestOrParams ? parseRawHttpRequest(requestOrParams) : requestOrParams
     this.method = parsed.method
     this.url = parsed.url

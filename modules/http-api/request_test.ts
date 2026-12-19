@@ -4,7 +4,16 @@ import { HttpRequestHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
 import { HttpMethod } from './http_methods.ts'
 import type { RouteMatchResult } from './request_routes.ts'
-import { BodyParser, HttpApiRequest, type HttpRequestBody, type RawHttpRequest } from './request.ts'
+import {
+  BodyParserRegistry,
+  ContentTooLargeError,
+  DEFAULT_MAX_BODY_SIZE,
+  defaultBodyParsers,
+  HttpApiRequest,
+  type HttpApiRequestOptions,
+  type HttpRequestBody,
+  type RawHttpRequest,
+} from './request.ts'
 
 interface TestClaims {
   id: string
@@ -26,6 +35,7 @@ function createTestRequest(
     matchRoute?: (path: string) => RouteMatchResult | undefined
     parsePrincipal?: (headers: Record<string, string[]>) => unknown
   } = {},
+  requestOptions?: HttpApiRequestOptions,
 ): HttpApiRequest {
   const raw: RawHttpRequest = {
     method: options.method ?? 'GET',
@@ -33,11 +43,14 @@ function createTestRequest(
     headers: options.headers ?? {},
     body: options.body,
   }
-  return new HttpApiRequest({
-    raw,
-    matchRoute: options.matchRoute,
-    parsePrincipal: options.parsePrincipal,
-  })
+  return new HttpApiRequest(
+    {
+      raw,
+      matchRoute: options.matchRoute,
+      parsePrincipal: options.parsePrincipal,
+    },
+    requestOptions,
+  )
 }
 
 describe('HttpApiRequest', () => {
@@ -286,30 +299,28 @@ describe('HttpApiRequest', () => {
       expect(request.body).toEqual({})
     })
 
-    it('should handle custom body parser', () => {
-      // Register a custom parser for test
-      const originalParsers = { ...BodyParser['parsers'] }
-      BodyParser.register(['text/csv'], (body: HttpRequestBody, _contentType) => {
+    it('should use the body parsers of the request', () => {
+      const bodyParsers = new BodyParserRegistry(defaultBodyParsers).register(['text/csv'], (body: HttpRequestBody) => {
         if (typeof body !== 'string') {
           throw new Error('Unable to parse a non-string request body.')
         }
         return body.split(',')
       })
 
-      try {
-        const request = createTestRequest({
-          headers: {
-            'Content-Type': ['text/csv'],
-          },
-          body: 'a,b,c',
-        })
+      const csv = createTestRequest({ headers: { 'Content-Type': ['text/csv'] }, body: 'a,b,c' }, { bodyParsers })
+      expect(csv.body).toEqual(['a', 'b', 'c'])
 
-        const body = request.body as string[]
-        expect(body).toEqual(['a', 'b', 'c'])
-      } finally {
-        // Restore original parsers
-        BodyParser['parsers'] = originalParsers
-      }
+      // The copied default parsers still work
+      const json = createTestRequest(
+        { headers: { 'Content-Type': ['application/json'] }, body: '{"a":1}' },
+        { bodyParsers },
+      )
+      expect(json.body).toEqual({ a: 1 })
+
+      // Other requests and the default registry do not see the parser
+      expect(defaultBodyParsers.getParser('text/csv')).toBeUndefined()
+      const other = createTestRequest({ headers: { 'Content-Type': ['text/csv'] }, body: 'a,b,c' })
+      expect(() => other.body).toThrow('No body parser registered for media type: text/csv')
     })
 
     it('should throw when parsing body without content type', () => {
@@ -441,5 +452,78 @@ describe('HttpApiRequest trace context', () => {
       traceFlags: 1,
       traceState: 'congo=t61rcWkgMzE,rojo=00f067aa0ba902b7',
     })
+  })
+})
+
+describe('HttpApiRequest body', () => {
+  const json = { 'Content-Type': ['application/json'] }
+
+  it('parses the body once and returns the same object', () => {
+    let calls = 0
+    const bodyParsers = new BodyParserRegistry().register(['application/json'], (body) => {
+      calls++
+      return JSON.parse(body as string)
+    })
+    const request = createTestRequest({ headers: json, body: '{"a":1}' }, { bodyParsers })
+    const body = request.body as { a: number }
+    body.a = 2
+    expect(request.body).toBe(body)
+    expect(request.body).toEqual({ a: 2 })
+    expect(calls).toBe(1)
+  })
+
+  it('parses again after a failure', () => {
+    let calls = 0
+    const bodyParsers = new BodyParserRegistry().register(['application/json'], () => {
+      calls++
+      throw new Error('bad')
+    })
+    const request = createTestRequest({ headers: json, body: '{' }, { bodyParsers })
+    expect(() => request.body).toThrow('bad')
+    expect(() => request.body).toThrow('bad')
+    expect(calls).toBe(2)
+  })
+
+  it('defaults the maximum body size to 4.5 MB', () => {
+    expect(DEFAULT_MAX_BODY_SIZE).toBe(4_500_000)
+    const atLimit = `"${'a'.repeat(DEFAULT_MAX_BODY_SIZE - 2)}"`
+    expect((createTestRequest({ headers: json, body: atLimit }).body as string).length).toBe(DEFAULT_MAX_BODY_SIZE - 2)
+    const overLimit = `"${'a'.repeat(DEFAULT_MAX_BODY_SIZE - 1)}"`
+    expect(() => createTestRequest({ headers: json, body: overLimit }).body).toThrow(ContentTooLargeError)
+  })
+
+  it('measures a string body in UTF-8 bytes', () => {
+    // 'é' is 2 bytes, '€' is 3 bytes, '😀' (a surrogate pair) is 4 bytes
+    for (const [body, bytes] of [
+      ['"é"', 4],
+      ['"€"', 5],
+      ['"😀"', 6],
+    ] as const) {
+      expect(createTestRequest({ headers: json, body }, { maxBodySize: bytes }).body).toBeDefined()
+      expect(() => createTestRequest({ headers: json, body }, { maxBodySize: bytes - 1 }).body).toThrow(
+        'Request body is larger than the maximum of',
+      )
+    }
+  })
+
+  it('measures a binary body in bytes', () => {
+    const bodyParsers = new BodyParserRegistry().register(['application/octet-stream'], (body) => body)
+    const headers = { 'Content-Type': ['application/octet-stream'] }
+    const body = new Uint8Array(10)
+    expect(createTestRequest({ headers, body }, { bodyParsers, maxBodySize: 10 }).body).toBe(body)
+    const error = (() => {
+      try {
+        return createTestRequest({ headers, body }, { bodyParsers, maxBodySize: 9 }).body
+      } catch (e) {
+        return e
+      }
+    })()
+    expect(error).toBeInstanceOf(ContentTooLargeError)
+    expect(error).toMatchObject({ statusCode: 413, maxBodySize: 9, name: 'ContentTooLargeError' })
+  })
+
+  it('has no limit with Infinity', () => {
+    const body = `"${'a'.repeat(DEFAULT_MAX_BODY_SIZE)}"`
+    expect(createTestRequest({ headers: json, body }, { maxBodySize: Infinity }).body).toBeDefined()
   })
 })
