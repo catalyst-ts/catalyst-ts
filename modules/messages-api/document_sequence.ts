@@ -14,6 +14,10 @@ export type DocumentSequenceMessageAttributes = BasicMessageAttributes &
 /**
  * When a large number of documents need to sent over a channel as a collection, it is common
  * to send them as a sequence.
+ *
+ * This is the Message Sequence pattern from Enterprise Integration Patterns, for Document Messages.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageSequence.html
  */
 export interface DocumentSequenceMessage<Body = DocumentEnvelope, Principal = unknown>
   extends BasicMessage<Body, Principal, DocumentSequenceMessageAttributes> {}

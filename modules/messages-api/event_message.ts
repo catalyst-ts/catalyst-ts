@@ -45,6 +45,10 @@ export type EventMessageAttributes = BasicMessageAttributes & Partial<MessageExp
  *
  * Unlike command or document messages, guaranteed delivery is less critical, and best-effort delivery
  * may be acceptable.
+ *
+ * This is the Event Message pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html
  */
 export interface EventMessage<Body = Event, Principal = unknown>
   extends BasicMessage<Body, Principal, EventMessageAttributes> {}

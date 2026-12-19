@@ -4,6 +4,11 @@ import type { MessageResult } from './message_result.ts'
 /**
  * A technology agnostic controller to receive messages on a channel. The channel may be a
  * point-to-point channel, publish-subscribe channel or an event-bus.
+ *
+ * This is the Event-Driven Consumer pattern from Enterprise Integration Patterns: the messaging system calls
+ * `onMessage` when a message arrives.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html
  */
 export interface MessageReceiver<Message extends BasicMessage = BasicMessage> {
   /**

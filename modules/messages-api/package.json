@@ -1,7 +1,7 @@
 {
   "name": "@catalyst-ts/messages-api",
   "version": "0.1.0",
-  "description": "Messaging patterns: commands, events, documents, RPC, queries and sequences",
+  "description": "Messaging types that follow Enterprise Integration Patterns: commands, events, documents, request-reply and sequences",
   "license": "MIT",
   "type": "module",
   "exports": {

@@ -68,6 +68,10 @@ export type DocumentMessageAttributes = BasicMessageAttributes &
  * Guaranteed delivery is important for document messages, because the sender expects the receiver
  * to receive the content. Less frequently, it may have expiry times, because the document may not be
  * relevant after a certain time.
+ *
+ * This is the Document Message pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/DocumentMessage.html
  */
 export interface DocumentMessage<Body = DocumentEnvelope, Principal = unknown>
   extends BasicMessage<Body, Principal, DocumentMessageAttributes> {}

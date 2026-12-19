@@ -7,6 +7,10 @@ import type { RPCMessage, RPCResultMessage } from './rpc_pattern.ts'
 /**
  * A technology agnostic controller to receive an RPC request on a channel and reply
  * with a result or exception message.
+ *
+ * This is the replier of the Messaging RPC type of Request-Reply, from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
 export interface RPCReceiver<
   Request extends RPCMessage = RPCMessage,

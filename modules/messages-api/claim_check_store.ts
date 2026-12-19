@@ -14,6 +14,10 @@ export interface ClaimCheck {
  * Handles storing and retrieving message bodies using the claim check pattern.
  * This pattern is useful when dealing with large messages that shouldn't be
  * passed directly through message channels.
+ *
+ * This is the store of the Claim Check pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/StoreInLibrary.html
  */
 export interface ClaimCheckStore {
   /**

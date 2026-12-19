@@ -33,6 +33,10 @@ export type CommandMessageAttributes = BasicMessageAttributes & Partial<MessageE
  * Guaranteed delivery is important for command messages, because the sender expects the receiver
  * to do something with the message. However, it may have expiry times, because the sender may
  * not want the receiver to act on a message after a certain time.
+ *
+ * This is the Command Message pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html
  */
 export interface CommandMessage<Body = Command, Principal = unknown>
   extends BasicMessage<Body, Principal, CommandMessageAttributes> {}

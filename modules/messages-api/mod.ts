@@ -1,3 +1,30 @@
+/**
+ * @module messages-api
+ *
+ * Technology-neutral messaging types that follow the patterns of Enterprise Integration Patterns (Gregor Hohpe and
+ * Bobby Woolf, https://www.enterpriseintegrationpatterns.com). The names in this module use the names in the book.
+ *
+ * | Enterprise Integration Pattern    | catalyst                                                           |
+ * | --------------------------------- | ------------------------------------------------------------------ |
+ * | Command Message                   | `CommandMessage`                                                   |
+ * | Document Message                  | `DocumentMessage`                                                  |
+ * | Event Message                     | `EventMessage`                                                     |
+ * | Request-Reply, Messaging RPC      | `RPCMessage` → `RPCResultMessage`, `RPCReceiver`                   |
+ * | Request-Reply, Messaging Query    | `RemoteQueryMessage` → `QueryResultMessage`, `RemoteQueryReceiver` |
+ * | Request-Reply, Notify/Acknowledge | `NotifyMessage` → `AcknowledgementMessage`, `NotifyReceiver`       |
+ * | Return Address                    | `ReturnAddressAttributes`                                          |
+ * | Correlation Identifier            | `CorrelationIdentifierAttributes`                                  |
+ * | Message Sequence                  | `MessageSequenceAttributes`, `DocumentSequence`                    |
+ * | Message Expiration                | `MessageExpiryAttributes`                                          |
+ * | Format Indicator                  | `FormatIndicatorAttributes`                                        |
+ * | Claim Check                       | `ClaimCheckStore`                                                  |
+ * | Event-Driven Consumer             | `MessageReceiver`                                                  |
+ *
+ * A request of a Request-Reply type goes to one replier. The replier sends the reply, or an `ExceptionMessage`, to the
+ * Return Address, with the Correlation Identifier of the request. To inform many receivers without a reply, send an
+ * `EventMessage` on a publish-subscribe channel.
+ */
+
 export * from './basic_message.ts'
 export * from './claim_check_store.ts'
 export * from './command_message.ts'
@@ -12,6 +39,9 @@ export * from './message_attributes.ts'
 export * from './message_receiver.ts'
 export * from './message_sender.ts'
 export * from './message_result.ts'
-export * from './notification_pattern.ts'
+export * from './notify_pattern.ts'
+export * from './notify_receiver.ts'
 export * from './remote_query_pattern.ts'
+export * from './remote_query_receiver.ts'
 export * from './rpc_pattern.ts'
+export * from './rpc_receiver.ts'

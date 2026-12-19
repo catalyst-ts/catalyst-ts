@@ -36,12 +36,17 @@ export type RemoteQueryMessageAttributes = CommandMessageAttributes &
  * of processing the query. Guaranteed delivery is important because the sender relies on the receiver to
  * execute the query and provide the results.
  *
- * The `RemoteQueryRequest` includes a return address in the header, indicating where the receiver should
+ * The `RemoteQueryMessage` includes a return address in the header, indicating where the receiver should
  * send the reply. A correlation identifier is used to match the reply with the original request, allowing
  * the sender to associate responses with their corresponding queries.
  *
  * The message may have an expiration time if the query results are only relevant within a certain timeframe.
  * The sender may not want the receiver to execute the query after the expiration time has passed.
+ *
+ * This is the request of the Messaging Query type of Request-Reply, from Enterprise Integration Patterns.
+ * See also `RPCMessage` (Messaging RPC) and `NotifyMessage` (Notify/Acknowledge).
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
 export interface RemoteQueryMessage<Body = RemoteQuery, Principal = unknown>
   extends BasicMessage<Body, Principal, RemoteQueryMessageAttributes> {}
@@ -54,7 +59,7 @@ export interface RemoteQueryMessage<Body = RemoteQuery, Principal = unknown>
 export type QueryResultMessageAttributes = DocumentMessageAttributes & CorrelationIdentifierAttributes
 
 /**
- * A Remote Query Reply Message contains the results of executing a query requested by a `RemoteQueryRequest`.
+ * A Remote Query Reply Message contains the results of executing a query requested by a `RemoteQueryMessage`.
  * It is sent by the receiver back to the sender, providing the data retrieved by the query. The reply could
  * be a single document or a sequence of documents, depending on the query results.
  *
@@ -65,6 +70,11 @@ export type QueryResultMessageAttributes = DocumentMessageAttributes & Correlati
  * Guaranteed delivery of the reply message is important because the sender relies on receiving the query results
  * to proceed with its processing. The reply may include data sets, status information, or other relevant details
  * obtained from the query execution.
+ *
+ * This is the reply of the Messaging Query type of Request-Reply, from Enterprise Integration Patterns: a
+ * Document Message.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
 export interface QueryResultMessage<Body = DocumentEnvelope, Principal = unknown>
   extends BasicMessage<Body, Principal, QueryResultMessageAttributes> {}

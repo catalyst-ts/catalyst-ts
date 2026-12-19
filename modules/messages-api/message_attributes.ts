@@ -46,12 +46,20 @@ export interface MimeTypeAttributes {
  * An alternative method to share the schema is to embed it in the body of the message,
  * @see DocumentBodyWithSchema. Since this increases the size of each of the messages,
  * it is only desirable when it is not practical to use one of the methods included here.
+ *
+ * This is the Format Indicator pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/FormatIndicator.html
  */
 export type FormatIndicatorAttributes = SchemaVersionAttributes | SchemaForeignKeyAttributes | MimeTypeAttributes
 
 /**
  * Attributes used to set an expiration time on a message.
  * Useful when messages become irrelevant after a certain time.
+ *
+ * This is the Message Expiration pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageExpiration.html
  */
 export interface MessageExpiryAttributes {
   /**
@@ -71,6 +79,10 @@ export interface MessageExpiryAttributes {
  *
  * The alternative is to use a 'claim check' pattern, where the message contains a reference to
  * the data in a shared repository, rather than the data itself.
+ *
+ * This is the Message Sequence pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageSequence.html
  */
 export interface MessageSequenceAttributes {
   /**
@@ -93,6 +105,10 @@ export interface MessageSequenceAttributes {
  * Used in the request-reply pattern to correlate a reply message with the original request message.
  * In the request message, the correlationId is optional; if not set, the messageId of the request message is used.
  * In the reply message, the correlationId is required.
+ *
+ * This is the Correlation Identifier pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html
  */
 export interface CorrelationIdentifierAttributes {
   /**
@@ -103,6 +119,10 @@ export interface CorrelationIdentifierAttributes {
 
 /**
  * Specifies where a reply message should be sent in the request-reply pattern.
+ *
+ * This is the Return Address pattern from Enterprise Integration Patterns.
+ *
+ * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/ReturnAddress.html
  */
 export interface ReturnAddressAttributes {
   /**
