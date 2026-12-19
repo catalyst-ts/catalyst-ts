@@ -2,6 +2,7 @@
   "name": "@catalyst-ts/http-api",
   "version": "0.1.0",
   "description": "HTTP request and response model, routing and content negotiation",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

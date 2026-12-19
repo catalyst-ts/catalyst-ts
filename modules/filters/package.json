@@ -2,6 +2,7 @@
   "name": "@catalyst-ts/filters",
   "version": "0.1.0",
   "description": "Type-safe filter chains and routers",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

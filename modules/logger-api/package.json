@@ -2,6 +2,7 @@
   "name": "@catalyst-ts/logger-api",
   "version": "0.1.0",
   "description": "Logging API with a no-op default provider",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

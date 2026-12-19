@@ -2,6 +2,7 @@
   "name": "@catalyst-ts/stereotypes",
   "version": "0.1.0",
   "description": "Component stereotype decorators and component catalog",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {
