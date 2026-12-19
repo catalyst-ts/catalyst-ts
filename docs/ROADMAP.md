@@ -93,6 +93,6 @@ durable tasks (Lambda durable functions, Cloudflare Workflows, Temporal) is size
 
 - Lint: the Biome linter is off. Turn it on, fix the findings (most are `any` and `async` functions without `await`),
   then add it to CI.
-- Open items from `CODE_REVIEW.md`: #5, #7, #12, #14–#25.
+- Open findings from the code review are tracked as [GitHub issues](https://github.com/catalyst-ts/catalyst-ts/issues).
 - README: getting started, one example for each module.
-- Publishing: register the `@catalyst` npm scope, publish 0.1.0, then set up trusted publishing from GitHub Actions.
+- Publishing: publish 0.1.0 under the `@catalyst-ts` npm scope, then set up trusted publishing from GitHub Actions.
