@@ -163,4 +163,12 @@ describe('HTTP Status', () => {
       })
     })
   })
+  describe('constants', () => {
+    it('have literal types, so a typo does not compile', () => {
+      const ok: 200 = HttpStatusCode.Ok
+      expect(ok).toBe(200)
+      // @ts-expect-error there is no such status code name
+      expect(HttpStatusCode.Okk).toBeUndefined()
+    })
+  })
 })

@@ -1,12 +1,13 @@
 /**
- * HTTP status codes.
+ * An HTTP status code. It is any number, so that codes that are not in the `HttpStatusCode` list (for example 299
+ * or 599) are allowed: RFC 9110 allows any code from 100 to 599. `parseHttpStatusCode` checks the range.
  */
 export type HttpStatusCode = number
 
 /**
  * HTTP status codes.
  */
-export const HttpStatusCode: Record<string, number> = {
+export const HttpStatusCode = {
   Continue: 100,
   SwitchingProtocols: 101,
   Processing: 102,
@@ -71,7 +72,7 @@ export const HttpStatusCode: Record<string, number> = {
   BandwidthLimitExceeded: 509,
   NotExtended: 510,
   NetworkAuthenticationRequired: 511,
-}
+} as const satisfies Record<string, HttpStatusCode>
 
 export function parseHttpStatusCode(status: number): HttpStatusCode {
   if (status < 100 || status > 599) {
