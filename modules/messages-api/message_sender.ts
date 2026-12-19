@@ -55,7 +55,7 @@ export function checkSenderOptions(options: MessageSenderOptions | undefined, ma
  */
 export type MessageSenderSuccessOutput<Message extends BasicMessage<unknown, unknown> = BasicMessage> = Pick<
   Message,
-  'messageId' | 'channel' | 'principal' | 'sentAt' | 'attributes' | 'traceContext'
+  'messageId' | 'channel' | 'principal' | 'sentAt' | 'attributes' | 'traceContext' | 'propagation'
 >
 
 /**

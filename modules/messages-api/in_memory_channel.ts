@@ -11,6 +11,7 @@ import type {
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 
 import { MessageDisposition, MessageResult } from './message_result.ts'
+import { withMessageTraceContext } from './trace_propagation.ts'
 
 const logger = getLibraryLogger('@catalyst-ts/messages-api')
 
@@ -94,7 +95,7 @@ export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = Ba
       sentAt: new Date().toISOString(),
       channel: this.name,
       principal: this.principal,
-      ...input,
+      ...withMessageTraceContext(input),
     }
 
     this.messages.push(message as Message)

@@ -102,9 +102,18 @@ export interface BasicMessage<Body = unknown, Principal = SecurityPrincipal, Att
   readonly attributes?: Attributes
 
   /**
-   * The trace context of the message.
+   * The trace context of the sender: the span that sent the message. A receiver continues the trace from it. Use
+   * {@link traceContextOf} to read it from this field or from the `propagation` carrier.
    */
   readonly traceContext?: TraceContext
+
+  /**
+   * A text-map carrier for context propagation, for example `traceparent`, `tracestate` and `baggage`, or the fields
+   * of another propagator. An OpenTelemetry propagator writes it on send and reads it on receive. A transport keeps it
+   * with the message, for example as message attributes. Senders fill it from the active trace context when the
+   * message has no trace fields (see {@link withMessageTraceContext}).
+   */
+  readonly propagation?: Readonly<Record<string, string>>
 
   /**
    * The body of the message containing the payload.

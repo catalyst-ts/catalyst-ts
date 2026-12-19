@@ -42,6 +42,7 @@ function recordingSender(sent: Sent, fail = false): MessageSender<any> {
         sentAt: '',
         attributes: undefined,
         traceContext: undefined,
+        propagation: undefined,
       }
     },
     sendMessageBatch: async () => ({ results: [] }),

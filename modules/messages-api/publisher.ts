@@ -7,6 +7,7 @@ import type {
   MessageSenderOptions,
   MessageSenderSuccessOutput,
 } from './message_sender.ts'
+import { withMessageTraceContext } from './trace_propagation.ts'
 
 /**
  * Publishes Event Messages to a topic: a Publish-Subscribe Channel that delivers a copy of each event to every
@@ -68,7 +69,7 @@ export class InMemoryTopic<Event extends EventMessage<unknown, unknown> = EventM
       sentAt: new Date().toISOString(),
       channel: this.name,
       principal: this.#principal,
-      ...event,
+      ...withMessageTraceContext(event),
     } as Event
     for (const [subscriber, receiver] of this.#subscribers.entries()) {
       if (receiver === undefined) continue
