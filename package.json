@@ -30,8 +30,9 @@
     "test:coverage": "vitest run --coverage",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "lint": "biome lint --error-on-warnings .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:readmes",
+    "lint": "biome lint --error-on-warnings . && oxlint --type-aware --deny-warnings modules",
+    "knip": "knip",
+    "check": "npm run format:check && npm run lint && npm run knip && npm run typecheck && npm test && npm run build && npm run check:readmes",
     "check:readmes": "node scripts/check-readmes.mjs",
     "check:packages": "npm run build && node scripts/check-packages.mjs"
   },
@@ -41,6 +42,9 @@
     "@types/node": "^22.20.8",
     "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
+    "knip": "^6.57.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "publint": "^0.3.25",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

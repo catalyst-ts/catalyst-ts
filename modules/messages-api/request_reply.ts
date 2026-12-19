@@ -59,7 +59,7 @@ export function _requestReplyReceiver<
         reply = {
           ...value,
           attributes: { ...(value.attributes as object), correlationId },
-        } as MessageSenderInput<Reply>
+        }
         result = MessageResult.success()
       } catch (error: unknown) {
         result = MessageResult.fromError(error)

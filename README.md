@@ -87,6 +87,8 @@ npm run check        # format and lint check, type check, tests, build and the R
 npm test             # tests only (Vitest)
 npm run build        # tsc -b, writes modules/*/dist
 npm run format       # Biome
+npm run lint         # Biome, and Oxlint with the type-aware rules in .oxlintrc.json
+npm run knip         # unused files, exports and dependencies, and dependencies that are not listed
 npm run check:readmes  # type checks and runs the TypeScript examples of the READMEs
 npm run check:packages # builds, then checks each package with publint and arethetypeswrong
 npm run test:coverage  # tests with a coverage report in coverage/

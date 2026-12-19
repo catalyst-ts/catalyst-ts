@@ -81,5 +81,5 @@ export function parseHttpStatusCode(status: number): HttpStatusCode {
   if (status % 1 !== 0) {
     throw new Error(`Invalid HTTP status code: ${status}`)
   }
-  return status as HttpStatusCode
+  return status
 }

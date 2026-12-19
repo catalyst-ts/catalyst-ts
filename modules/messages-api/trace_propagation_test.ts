@@ -61,7 +61,7 @@ describe('message trace propagation', () => {
     const topic = new InMemoryTopic<EventMessage<string, string>>('events', 'test-user')
     TraceContextAPI.setGlobalProvider({ active: () => active })
 
-    const output = await topic.publish({ body: 'created' } as never)
+    const output = await topic.publish({ body: 'created' })
     expect(output.traceContext).toEqual(active)
     expect(output.propagation).toEqual({ traceparent })
   })

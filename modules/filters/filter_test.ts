@@ -136,7 +136,7 @@ describe('Filter Chain', () => {
       const chain = new DefaultFilterChainBuilder<TestEvent, TestResult, TestContext>()
         .addFilter(phaseFilter(multiplyFilter))
         .addFilter(phaseFilter(Object.assign(errorFilter, { before: undefined })))
-        .setTarget(testTarget as any)
+        .setTarget(testTarget)
         .build()
 
       await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(FilterOperationError)

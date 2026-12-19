@@ -117,13 +117,13 @@ describe('DefaultRegistry', () => {
       it('should throw when registering with undefined scope', () => {
         const factory = async () => ({})
         expect(() => {
-          registry.add('test-service', undefined as any, factory)
+          registry.add('test-service', undefined, factory)
         }).toThrow('Scope and provider must be provided')
       })
 
       it('should throw when registering with undefined provider', () => {
         expect(() => {
-          registry.add('test-service', Scope.Application, undefined as any)
+          registry.add('test-service', Scope.Application, undefined)
         }).toThrow('Scope and provider must be provided')
       })
 
@@ -132,7 +132,7 @@ describe('DefaultRegistry', () => {
           registry.add({
             key: 'test-service',
             scope: Scope.Application,
-          } as any)
+          })
         }).toThrow("Registration 'test-service' needs exactly one of a factory, a builder or a component")
       })
     })

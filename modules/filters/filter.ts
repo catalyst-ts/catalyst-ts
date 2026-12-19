@@ -191,7 +191,7 @@ export function phaseFilter<Event, Result, Context, TargetEvent = Event, TargetR
     async around(event, context, next) {
       const forward = handlers.before === undefined ? event : await handlers.before(event, context)
       if (isShortCircuit(forward)) {
-        return forward.result as Result
+        return forward.result
       }
       let result: TargetResult
       try {
@@ -455,7 +455,7 @@ export class DefaultFilterChainBuilder<
     target: FilterChainTarget<TargetEvent, TargetResult, Context>,
   ): FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult> {
     this.target = target
-    return this as unknown as FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult>
+    return this
   }
 
   build(): FilterChain<Event, Result, Context> {

@@ -30,7 +30,7 @@ export function isAsyncToken(value: unknown): value is AsyncToken<unknown> {
  * Returns the value of a token, or the value itself when it is not a token.
  */
 export async function resolveToken<T>(value: TypeOrToken<T>): Promise<T> {
-  return isAsyncToken(value) ? await (value as AsyncToken<T>).get() : (value as T)
+  return isAsyncToken(value) ? await value.get() : value
 }
 
 /**

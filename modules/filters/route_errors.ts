@@ -9,7 +9,7 @@ const errorRoutes = new WeakMap<object, string>()
  * route is the one of the router nearest to the target.
  * @internal
  */
-export function setErrorRoute(error: object, route: string): void {
+function setErrorRoute(error: object, route: string): void {
   if (!errorRoutes.has(error)) {
     errorRoutes.set(error, route)
   }

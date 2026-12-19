@@ -77,11 +77,16 @@ export class InMemoryCrudRepository<T extends object, ID> implements CrudReposit
 
   async queryAll(filters: readonly FieldFilter[], order: readonly FieldOrder[], page: PageRequest): Promise<T[]> {
     const value = (entity: T, field: string): unknown => (entity as Record<string, unknown>)[field]
+    // `contains` matches the text of a string, number or boolean field. Other values do not match.
+    const text = (entity: T, field: string): string | undefined => {
+      const v = value(entity, field)
+      return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v) : undefined
+    }
     const matches = [...this.#entities.values()].filter((entity) =>
       filters.every(
         (filter) =>
           (filter.eq === undefined || value(entity, filter.field) === filter.eq) &&
-          (filter.contains === undefined || String(value(entity, filter.field) ?? '').includes(filter.contains)),
+          (filter.contains === undefined || (text(entity, filter.field)?.includes(filter.contains) ?? false)),
       ),
     )
     matches.sort((a, b) => {

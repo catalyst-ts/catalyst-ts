@@ -21,7 +21,6 @@ import {
   type EventContext,
   type LateBindingFn,
   type LifecycleManager,
-  type LifecycleManagerCtor,
   type Registry,
   Scope,
 } from './types.ts'
@@ -499,7 +498,7 @@ describe('Decorators', () => {
         @Builder({
           key: 'test-service',
           scope: Scope.Application,
-          lifecycle: CustomLifecycle as LifecycleManagerCtor<unknown>,
+          lifecycle: CustomLifecycle,
         })
         class TestBuilder implements ComponentBuilder<unknown> {
           async build() {

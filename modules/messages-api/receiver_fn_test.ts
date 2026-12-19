@@ -59,7 +59,7 @@ describe('receiver functions', () => {
       seen.push(`topic:${m.body}`)
       return MessageResult.success()
     })
-    await topic.publish({ body: 'y' } as never)
+    await topic.publish({ body: 'y' })
 
     expect(seen).toEqual(['channel:x', 'topic:y'])
   })

@@ -607,7 +607,7 @@ export function registerComponents<E extends EventContext>(
     registry.add({
       key,
       scope: component.scope ?? Scope.Application,
-      component: component.constructor as new () => unknown,
+      component: component.constructor,
       metadata: {
         stereotype: component.stereotype,
         name: component.name,
