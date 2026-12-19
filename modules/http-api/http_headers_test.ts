@@ -152,6 +152,26 @@ describe('HTTP Headers', () => {
 
       expect(parseRequestHeaders(input)).toEqual(expected)
     })
+
+    it('should join the values of names that differ only in case', () => {
+      expect(parseRequestHeaders({ 'X-Foo': ['a'], 'x-foo': ['b'], ACCEPT: ['text/html'], accept: ['*/*'] })).toEqual({
+        'x-foo': ['a', 'b'],
+        Accept: ['text/html', '*/*'],
+      })
+    })
+
+    it('should store a header named __proto__ as data', () => {
+      const headers = parseRequestHeaders(JSON.parse('{"__proto__": ["x"], "accept": ["*/*"]}'))
+      expect(Object.hasOwn(headers, '__proto__')).toBe(true)
+      expect(Object.getPrototypeOf(headers)).toBe(Object.prototype)
+      expect(headers.Accept).toEqual(['*/*'])
+    })
+
+    it('should not share the value arrays with the input', () => {
+      const input = { accept: ['*/*'] }
+      parseRequestHeaders(input).Accept.push('text/html')
+      expect(input.accept).toEqual(['*/*'])
+    })
   })
 
   describe('normalizeResponseHeaders', () => {
@@ -185,6 +205,12 @@ describe('HTTP Headers', () => {
       }
 
       expect(parseResponseHeaders(input)).toEqual(expected)
+    })
+
+    it('should join the values of names that differ only in case', () => {
+      expect(parseResponseHeaders({ 'Set-Cookie': ['a=1'], 'set-cookie': ['b=2'] })).toEqual({
+        'Set-Cookie': ['a=1', 'b=2'],
+      })
     })
   })
 })

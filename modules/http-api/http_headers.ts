@@ -730,18 +730,11 @@ export function normalizeRequestHeader(headerName: string): string {
 }
 
 /**
- * Ensures the header names are formatted according to it's canonical form.
- *
- * @param headers
- * @returns
+ * Normalizes the header names to their canonical form. Names that differ only in case are the same header, so their
+ * values are joined in order.
  */
 export function parseRequestHeaders(headers: Record<string, string[]>): Record<string, string[]> {
-  return Object.assign(
-    {},
-    ...Object.entries(headers).map(([header, value]) => ({
-      [normalizeRequestHeader(header)]: value,
-    })),
-  )
+  return groupHeaders(headers, normalizeRequestHeader)
 }
 
 /**
@@ -760,16 +753,26 @@ export function normalizeResponseHeader(headerName: string): string {
 }
 
 /**
- * Ensures the header names are formatted according to it's canonical form.
- *
- * @param headers
- * @returns
+ * Normalizes the header names to their canonical form. Names that differ only in case are the same header, so their
+ * values are joined in order.
  */
 export function parseResponseHeaders(headers: Record<string, string[]>): Record<string, string[]> {
-  return Object.assign(
-    {},
-    ...Object.entries(headers).map(([header, value]) => ({
-      [normalizeResponseHeader(header)]: value,
-    })),
-  )
+  return groupHeaders(headers, normalizeResponseHeader)
+}
+
+/**
+ * Groups header values by normalized name. Object.fromEntries defines own properties, so a header named '__proto__'
+ * is stored as data.
+ */
+function groupHeaders(
+  headers: Record<string, string[]>,
+  normalize: (name: string) => string,
+): Record<string, string[]> {
+  const grouped = new Map<string, string[]>()
+  for (const [header, values] of Object.entries(headers)) {
+    const name = normalize(header)
+    const existing = grouped.get(name)
+    grouped.set(name, existing === undefined ? [...values] : [...existing, ...values])
+  }
+  return Object.fromEntries(grouped)
 }
