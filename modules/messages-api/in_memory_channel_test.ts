@@ -5,7 +5,6 @@ import type { BasicMessage } from './basic_message.ts'
 import type { MessageReceiver } from './message_receiver.ts'
 import type { MessageSenderSuccessOutput } from './message_sender.ts'
 import { ProcessingStatus } from './message_result.ts'
-import { _diag } from '@catalyst-ts/logger-api/internal'
 
 interface TestMessageBody {
   text: string
@@ -152,16 +151,18 @@ describe('InMemoryChannel', () => {
       }
       channel.addReceiver(errorReceiver)
 
-      const diagSpy = vi.spyOn(_diag, 'error')
       const message = { body: { text: 'test message' } }
-      const result = await channel._queueMessage(message)
+      await channel._queueMessage(message)
       await channel.flush()
 
-      expect(diagSpy).toHaveBeenCalledTimes(1)
-      const errorCall = diagSpy.mock.calls[0]
-      expect(errorCall[0]).toEqual('Failed to deliver message to receiver')
-      expect(errorCall[1]?.error).toEqual('Receiver error')
-      diagSpy.mockRestore()
+      // A thrown error is a Fault: it is retried, and after the last attempt the message is a dead letter
+      expect(errorReceiver.onMessage).toHaveBeenCalledTimes(3)
+      expect(channel.deadLetters).toHaveLength(1)
+      expect(channel.deadLetters[0]).toMatchObject({
+        receiver: 1,
+        attempts: 3,
+        result: { status: 'Fault', details: { message: 'Receiver error' } },
+      })
     })
   })
 })
@@ -289,7 +290,6 @@ describe('InMemoryChannel Integration', () => {
     }
 
     channel.addReceiver(receiver)
-    const diagSpy = vi.spyOn(_diag, 'error')
 
     // Send mix of successful and failing messages
     await sender.sendMessage({ body: { text: 'success' } })
@@ -299,9 +299,8 @@ describe('InMemoryChannel Integration', () => {
     await sender.sendMessage({ body: { text: 'success' } })
     await channel.flush()
 
-    expect(errorCount).toEqual(1)
-    expect(diagSpy).toHaveBeenCalledTimes(1)
-    diagSpy.mockRestore()
+    expect(errorCount).toEqual(3)
+    expect(channel.deadLetters.map((letter) => letter.message.body.text)).toEqual(['fail'])
   })
 })
 

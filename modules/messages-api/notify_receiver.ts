@@ -1,7 +1,6 @@
-import type { ExceptionMessage } from './exception.ts'
 import type { MessageReceiver } from './message_receiver.ts'
-import { MessageResult, ProcessingStatus } from './message_result.ts'
-import type { MessageSender, MessageSenderInput } from './message_sender.ts'
+import type { MessageSenderInput } from './message_sender.ts'
+import { _requestReplyReceiver, type ReplySender } from './request_reply.ts'
 import type { AcknowledgementMessage, NotifyMessage } from './notify_pattern.ts'
 
 /**
@@ -26,53 +25,21 @@ export interface NotifyReceiver<
 }
 
 /**
- * Wrap the receiver and map to the notification handling methods.
+ * Wrap the receiver as a message receiver that sends the reply, or an exception message, to the Return Address
+ * with the Correlation Identifier of the request. See {@link ReplySender}.
  *
- * @param receiver
- * @returns
+ * @param receiver - The notify receiver
+ * @param sender - The reply sender, or a function that gives the sender for the return address
+ * @returns The message receiver
  */
 function toMessageReceiver<
   Notify extends NotifyMessage = NotifyMessage,
   Acknowledgement extends AcknowledgementMessage = AcknowledgementMessage,
->(
-  receiver: NotifyReceiver<Notify, Acknowledgement>,
-  sender: MessageSender<Acknowledgement | ExceptionMessage>,
-): MessageReceiver<Notify> {
-  return new (class implements MessageReceiver<Notify> {
-    async onMessage(message: Notify): Promise<MessageResult> {
-      let acknowledgement: MessageSenderInput<Acknowledgement> | undefined
-      let exception: MessageSenderInput<ExceptionMessage> | undefined
-      let result: MessageResult
-
-      // Receive the acknowledgement
-      try {
-        acknowledgement = await receiver.onNotify(message)
-        result = { status: ProcessingStatus.Success }
-      } catch (error: unknown) {
-        exception = {
-          body: {
-            code: 'NotifyReceiverError',
-            message: 'An error occurred while processing the notification',
-          },
-        }
-        result = MessageResult.fromError(error)
-      }
-
-      // Send the acknowledgement or exception
-      try {
-        if (result.status === ProcessingStatus.Success) {
-          await sender.sendMessage(acknowledgement!)
-        } else {
-          await sender.sendMessage(exception!)
-        }
-      } catch (error: unknown) {
-        result = MessageResult.fromError(error)
-      }
-
-      // Return the result
-      return result
-    }
-  })()
+>(receiver: NotifyReceiver<Notify, Acknowledgement>, sender: ReplySender<Acknowledgement>): MessageReceiver<Notify> {
+  return _requestReplyReceiver<Notify, Acknowledgement>(async (message) => await receiver.onNotify(message), sender, {
+    code: 'NotifyReceiverError',
+    message: 'An error occurred while processing the notification',
+  })
 }
 
 export const NotifyReceiver = { toMessageReceiver }

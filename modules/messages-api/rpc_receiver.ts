@@ -1,7 +1,6 @@
-import type { ExceptionMessage } from './exception.ts'
 import type { MessageReceiver } from './message_receiver.ts'
-import { MessageResult, ProcessingStatus } from './message_result.ts'
-import type { MessageSender, MessageSenderInput } from './message_sender.ts'
+import type { MessageSenderInput } from './message_sender.ts'
+import { _requestReplyReceiver, type ReplySender } from './request_reply.ts'
 import type { RPCMessage, RPCResultMessage } from './rpc_pattern.ts'
 
 /**
@@ -26,50 +25,21 @@ export interface RPCReceiver<
 }
 
 /**
- * Wrap the receiver and map to the RPC handling methods.
+ * Wrap the receiver as a message receiver that sends the reply, or an exception message, to the Return Address
+ * with the Correlation Identifier of the request. See {@link ReplySender}.
  *
- * @param receiver
- * @returns
+ * @param receiver - The RPC receiver
+ * @param sender - The reply sender, or a function that gives the sender for the return address
+ * @returns The message receiver
  */
 function toMessageReceiver<Request extends RPCMessage = RPCMessage, Result extends RPCResultMessage = RPCResultMessage>(
   receiver: RPCReceiver<Request, Result>,
-  sender: MessageSender<Result | ExceptionMessage>,
+  sender: ReplySender<Result>,
 ): MessageReceiver<Request> {
-  return new (class implements MessageReceiver<Request> {
-    async onMessage(message: Request): Promise<MessageResult> {
-      let result: MessageResult
-      let rpcResult: MessageSenderInput<Result> | undefined
-      let exception: MessageSenderInput<ExceptionMessage> | undefined
-
-      // Execute the RPC and get the result
-      try {
-        rpcResult = await receiver.onProcedure(message)
-        result = { status: ProcessingStatus.Success }
-      } catch (error: unknown) {
-        exception = {
-          body: {
-            code: 'RPCReceiverError',
-            message: 'An error occurred while processing the RPC request',
-          },
-        }
-        result = MessageResult.fromError(error)
-      }
-
-      // Send the RPC result or exception
-      try {
-        if (result.status === ProcessingStatus.Success) {
-          await sender.sendMessage(rpcResult!)
-        } else {
-          await sender.sendMessage(exception!)
-        }
-      } catch (error: unknown) {
-        result = MessageResult.fromError(error)
-      }
-
-      // Return the result
-      return result
-    }
-  })()
+  return _requestReplyReceiver<Request, Result>(async (message) => await receiver.onProcedure(message), sender, {
+    code: 'RPCReceiverError',
+    message: 'An error occurred while processing the RPC request',
+  })
 }
 
 export const RPCReceiver = { toMessageReceiver }

@@ -11,10 +11,44 @@ export type MessageSenderInput<Message extends BasicMessage<unknown, unknown> = 
 >
 
 /**
- * Arbitrary options that can be provided to the underlying messaging system. This ensures a consistent API
- * without tieing the API to a specific messaging system.
+ * The send options that most messaging systems support. A sender that cannot apply an option ignores it, or throws
+ * when ignoring it would be wrong (for example a group id on a channel without ordering).
  */
-export type MessageSenderOptions = Record<string, string | boolean | number>
+export interface StandardSenderOptions {
+  /** Delay the delivery by this many seconds, for example SQS `DelaySeconds` (0 to 900). */
+  readonly delaySeconds?: number
+  /** The group that keeps the order of messages, for example the SQS FIFO `MessageGroupId`. */
+  readonly groupId?: string
+  /** The id that removes duplicates of a message, for example the SQS FIFO `MessageDeduplicationId`. */
+  readonly deduplicationId?: string
+}
+
+/**
+ * Options that can be provided to the underlying messaging system: the {@link StandardSenderOptions}, and other
+ * options of a specific messaging system. This ensures a consistent API without tieing the API to a specific
+ * messaging system.
+ */
+export type MessageSenderOptions = StandardSenderOptions &
+  Readonly<Record<string, string | boolean | number | undefined>>
+
+/**
+ * Checks the standard send options, and throws for a value that no messaging system accepts.
+ *
+ * @param options - The send options
+ * @param maxDelaySeconds - The largest delay. The default is 900 seconds, the SQS limit.
+ */
+export function checkSenderOptions(options: MessageSenderOptions | undefined, maxDelaySeconds = 900): void {
+  const delay = options?.delaySeconds
+  if (delay !== undefined && (!Number.isInteger(delay) || delay < 0 || delay > maxDelaySeconds)) {
+    throw new Error(`Invalid delay: '${delay}' (allowed: 0 to ${maxDelaySeconds} seconds)`)
+  }
+  for (const name of ['groupId', 'deduplicationId'] as const) {
+    const value = options?.[name]
+    if (value !== undefined && (typeof value !== 'string' || value.length === 0 || value.length > 128)) {
+      throw new Error(`Invalid ${name}: '${String(value)}' (1 to 128 characters)`)
+    }
+  }
+}
 
 /**
  * Response from calling `sendMessage` or `sendMessageBatch`

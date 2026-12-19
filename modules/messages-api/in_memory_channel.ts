@@ -8,7 +8,30 @@ import type {
   MessageSenderOptions,
   MessageSenderSuccessOutput,
 } from './message_sender.ts'
-import { _diag } from '@catalyst-ts/logger-api/internal'
+import { getLibraryLogger } from '@catalyst-ts/logger-api'
+
+import { MessageDisposition, MessageResult } from './message_result.ts'
+
+const logger = getLibraryLogger('@catalyst-ts/messages-api')
+
+/**
+ * A message that an {@link InMemoryChannel} could not deliver: the last result was Error, or Fault after the last
+ * attempt.
+ */
+export interface DeadLetter<Message> {
+  readonly message: Message
+  readonly receiver: number
+  readonly attempts: number
+  readonly result: MessageResult
+}
+
+/**
+ * Options for {@link InMemoryChannel}.
+ */
+export interface InMemoryChannelOptions {
+  /** The number of deliveries to a receiver for a message with a Fault result. The default is 3. */
+  readonly maxAttempts?: number
+}
 
 /**
  * An in-memory channel for testing and development purposes.
@@ -25,8 +48,24 @@ export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = Ba
   private readonly name: string
   private readonly principal: Message['principal']
   private readonly maxBufferSize: number
+  private readonly maxAttempts: number
 
-  constructor(name: string, principal: Message['principal'], maxBufferSize: number = 1) {
+  /**
+   * The messages that could not be delivered, like the dead letter channel of a real messaging system.
+   */
+  readonly deadLetters: DeadLetter<Message>[] = []
+
+  constructor(
+    name: string,
+    principal: Message['principal'],
+    maxBufferSize: number = 1,
+    options: InMemoryChannelOptions = {},
+  ) {
+    const maxAttempts = options.maxAttempts ?? 3
+    if (!Number.isSafeInteger(maxAttempts) || maxAttempts < 1) {
+      throw new Error(`Invalid maximum attempts: '${maxAttempts}'`)
+    }
+    this.maxAttempts = maxAttempts
     this.name = name
     this.principal = principal
     this.maxBufferSize = maxBufferSize
@@ -85,17 +124,28 @@ export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = Ba
    * @param message
    */
   async _deliverMessage(message: Message): Promise<void> {
-    for (const receiver of this.receivers) {
-      try {
-        const _ = await receiver.onMessage(message)
-        // TODO print. Discarding the result, there is no dead letter queue.
-      } catch (e: unknown) {
-        _diag.error('Failed to deliver message to receiver', {
-          error: e instanceof Error ? e.message : String(e),
+    for (const [index, receiver] of this.receivers.entries()) {
+      let attempts = 0
+      let result: MessageResult
+      let disposition: MessageDisposition
+      do {
+        attempts++
+        try {
+          result = await receiver.onMessage(message)
+        } catch (e: unknown) {
+          result = MessageResult.fromError(e)
+        }
+        disposition = MessageResult.dispositionOf(result)
+      } while (disposition === MessageDisposition.Retry && attempts < this.maxAttempts)
+
+      if (disposition !== MessageDisposition.Acknowledge) {
+        logger.error('Failed to deliver message to receiver', {
           messageId: message.messageId,
           channel: message.channel,
+          attempts,
+          result,
         })
-        // TODO print. Discarding the result, there is no dead letter queue.
+        this.deadLetters.push({ message, receiver: index, attempts, result })
       }
     }
   }
