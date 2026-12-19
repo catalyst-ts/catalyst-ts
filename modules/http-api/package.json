@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/http-api",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "HTTP request and response model, routing and content negotiation",
   "license": "MIT",
   "type": "module",
@@ -32,7 +32,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/security-principal": "^0.1.0",
-    "@catalyst-ts/trace-context": "^0.1.0"
+    "@catalyst-ts/security-principal": "^0.2.0",
+    "@catalyst-ts/trace-context": "^0.2.0"
   }
 }

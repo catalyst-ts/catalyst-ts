@@ -8,6 +8,8 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
 ### Added
 
 - `@catalyst-ts/trace-context`, a package with no dependencies: the W3C trace context (`TraceContext`,
@@ -75,5 +77,6 @@ version. Breaking changes start with **Breaking:**.
 - `@catalyst-ts/security-principal`: security principal, identity and authentication types.
 - `@catalyst-ts/stereotypes`: component stereotype decorators and component catalog.
 
-[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/catalyst-ts/catalyst-ts/releases/tag/v0.1.0

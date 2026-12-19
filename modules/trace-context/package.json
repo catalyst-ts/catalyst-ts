@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/trace-context",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "W3C Trace Context and a provider for the active trace context, with no dependencies",
   "license": "MIT",
   "type": "module",
