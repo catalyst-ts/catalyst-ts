@@ -2,11 +2,13 @@ import './symbol_metadata.ts'
 import {
   type ComponentKey,
   type EventContext,
+  isValidComponentKey,
   type KeyParameters,
   type LateBindingFn,
   type LifecycleManagerCtor,
   OPTIONAL_TOKEN,
   type Registry,
+  type RegistrationMetadata,
   REQUIRED_TOKEN,
   type Scope,
 } from './types.ts'
@@ -78,6 +80,106 @@ export interface _LocateFieldMetadata {
   readonly field: string | symbol
   readonly key: ComponentKey
   readonly parameters?: KeyParameters
+  readonly optional?: boolean
+}
+
+/**
+ * Returns the decorator metadata object of the class itself. A class without decorators gets a new one, which
+ * inherits the metadata of its parent class, like the metadata object of a decorated class does.
+ */
+function ownMetadata(target: object): Record<PropertyKey, unknown> {
+  const existing = Object.hasOwn(target, Symbol.metadata) ? (target as any)[Symbol.metadata] : undefined
+  if (typeof existing === 'object' && existing !== null) {
+    return existing
+  }
+  const parent = (Object.getPrototypeOf(target) as any)?.[Symbol.metadata] ?? null
+  const metadata = Object.create(parent)
+  Object.defineProperty(target, Symbol.metadata, { value: metadata, configurable: true, writable: true })
+  return metadata
+}
+
+/**
+ * Adds a located field. A subclass gets its own list, so its fields are not added to the parent class.
+ */
+function addLocateField(metadata: Record<PropertyKey, unknown>, field: _LocateFieldMetadata): void {
+  const inherited = (metadata[LOCATE_FIELD_METADATA] as _LocateFieldMetadata[] | undefined) ?? []
+  const own = Object.hasOwn(metadata, LOCATE_FIELD_METADATA) ? inherited : [...inherited]
+  const index = own.findIndex((existing) => existing.field === field.field)
+  if (index >= 0) {
+    own[index] = field
+  } else {
+    own.push(field)
+  }
+  metadata[LOCATE_FIELD_METADATA] = own
+}
+
+/**
+ * A dependency that the registry locates and assigns to a field.
+ */
+export interface LocateInjection {
+  /** The key of the dependency */
+  readonly key: ComponentKey
+  /** The path parameters of the key */
+  readonly parameters?: KeyParameters
+  /** No error when the key has no registration: the field gets undefined */
+  readonly optional?: boolean
+}
+
+/**
+ * The fields that the registry assigns when it creates a builder or a component. It is the function form of the
+ * `@key`, `@parameters`, `@registry`, `@event` and `@locate` decorators.
+ */
+export interface Injections {
+  /** The field that gets the component key */
+  readonly key?: string | symbol
+  /** The field that gets the key parameters */
+  readonly parameters?: string | symbol
+  /** The field that gets the registry */
+  readonly registry?: string | symbol
+  /** The field that gets the event */
+  readonly event?: string | symbol
+  /** The fields that get dependencies, by field name. A key alone is a required dependency. */
+  readonly locate?: Readonly<Record<string | symbol, ComponentKey | LocateInjection>>
+}
+
+/**
+ * Defines the fields that the registry assigns when it creates instances of a builder or component class, without
+ * decorators. Use it when your build tool does not support TC39 decorators. It writes the same metadata as the
+ * decorators, so the two forms can be mixed, also in subclasses.
+ *
+ * @example
+ * ```typescript
+ * class UserServiceBuilder {
+ *   repository = $required<UserRepository>()
+ *   cache = $optional<Cache>()
+ *   async build() {
+ *     return new UserService(this.repository, this.cache)
+ *   }
+ * }
+ * defineInjections(UserServiceBuilder, {
+ *   locate: { repository: 'user-repository', cache: { key: 'cache', optional: true } },
+ * })
+ * registry.add({ key: 'user-service', scope: Scope.Application, builder: UserServiceBuilder })
+ * ```
+ *
+ * @param target - The builder or component class
+ * @param injections - The fields to assign
+ */
+export function defineInjections(target: abstract new (...args: any[]) => unknown, injections: Injections): void {
+  const metadata = ownMetadata(target)
+  if (injections.key !== undefined) metadata[KEY_FIELD_NAME] = injections.key
+  if (injections.parameters !== undefined) metadata[OPTIONS_FIELD_NAME] = injections.parameters
+  if (injections.registry !== undefined) metadata[REGISTRY_FIELD_NAME] = injections.registry
+  if (injections.event !== undefined) metadata[EVENT_FIELD_NAME] = injections.event
+  const locate = injections.locate ?? {}
+  for (const field of Reflect.ownKeys(locate)) {
+    const value = locate[field]
+    const injection: LocateInjection = typeof value === 'object' ? value : { key: value }
+    if (!isValidComponentKey(injection.key)) {
+      throw new Error(`Invalid key for field '${String(field)}': '${String(injection.key)}'`)
+    }
+    addLocateField(metadata, { field, ...injection })
+  }
 }
 
 /**
@@ -88,6 +190,8 @@ export interface BuilderOptions<T, E extends EventContext = EventContext, R exte
   readonly scope: Scope
   readonly binding?: LateBindingFn<T, E, R>
   readonly lifecycle?: LifecycleManagerCtor<T>
+  readonly metadata?: RegistrationMetadata
+  readonly override?: boolean
   readonly registry?: R
 }
 
@@ -247,9 +351,7 @@ export function locate(key: string, parameters?: KeyParameters): any {
       throw new Error('@locate can only be used on class instance fields')
     }
 
-    const temp: _LocateFieldMetadata[] = (context.metadata[LOCATE_FIELD_METADATA] as _LocateFieldMetadata[]) ?? []
-    temp.push({ field: context.name, key, parameters: parameters })
-    context.metadata[LOCATE_FIELD_METADATA] = temp
+    addLocateField(context.metadata, { field: context.name, key, parameters: parameters })
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
@@ -331,6 +433,8 @@ export function Builder<T, E extends EventContext = EventContext, R extends Regi
       lifecycle: options.lifecycle,
       binding: options.binding as any,
       builder: target as any,
+      metadata: options.metadata,
+      override: options.override,
     })
 
     return target

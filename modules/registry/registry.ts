@@ -1,8 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
+import { getLibraryLogger } from '@catalyst-ts/logger-api'
+
 import {
   type BuilderConstructor,
   type ComponentBuilder,
+  type ComponentConstructor,
   type ComponentKey,
   type EventContext,
   type FactoryFn,
@@ -13,6 +16,7 @@ import {
   type LocateOptions,
   OPTIONAL_TOKEN,
   type Provider,
+  type RegistrationMetadata,
   type RegistrationOptions,
   type Registry,
   Scope,
@@ -30,11 +34,48 @@ interface Registration<T, E extends EventContext = EventContext, R extends Regis
   readonly scope: Scope
   readonly factory?: FactoryFn<T, E, R>
   readonly builder?: BuilderConstructor<T>
+  readonly component?: ComponentConstructor<T>
   readonly lifecycle?: new (instance: T) => LifecycleManager<T>
   readonly binding?: LateBindingFn<T, E, R>
+  readonly metadata?: RegistrationMetadata
 }
 
 const GLOBAL_CONTEXT_ID = Symbol('@catalyst-ts/registry.registry.GLOBAL_CONTEXT_ID')
+
+const logger = getLibraryLogger('@catalyst-ts/registry')
+
+/**
+ * The default time that a creation of an Application- or Event-scoped component can take.
+ */
+export const DEFAULT_CREATION_TIMEOUT_MS = 20_000
+
+/**
+ * Options for the {@link DefaultRegistry}.
+ */
+export interface DefaultRegistryOptions {
+  /**
+   * The time in milliseconds that a creation of an Application- or Event-scoped component (the factory or builder,
+   * and `init()`) can take. When it takes longer, for example because a connection never answers, the callers get
+   * an error and the next `locate()` tries again. An instance that is created after the timeout is not used: its
+   * lifecycle is destroyed. Use 0 to turn the watchdog off. The default is {@link DEFAULT_CREATION_TIMEOUT_MS}.
+   */
+  readonly creationTimeoutMs?: number
+}
+
+/**
+ * The error that callers get when the creation of a component takes longer than the creation timeout.
+ */
+export class CreationTimeoutError extends Error {
+  override readonly name = 'CreationTimeoutError'
+  readonly key: ComponentKey
+  readonly timeoutMs: number
+
+  constructor(key: ComponentKey, timeoutMs: number) {
+    super(`Creation of component '${String(key)}' did not finish in ${timeoutMs} ms`)
+    this.key = key
+    this.timeoutMs = timeoutMs
+  }
+}
 
 /**
  * Default implementation of the Registry interface.
@@ -75,6 +116,17 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
   private readonly resolutionChain: AsyncLocalStorage<readonly ComponentKey[]> = new AsyncLocalStorage()
   /** Instances being created, so concurrent locate() calls for the same key share one creation. */
   private readonly pending: Map<string | symbol, Map<ComponentKey, Promise<any>>> = new Map()
+  /** The registration key of each cached instance, by event id and resolved key. */
+  private readonly owners: Map<string | symbol, Map<ComponentKey, ComponentKey>> = new Map()
+  private readonly creationTimeoutMs: number
+
+  constructor(options: DefaultRegistryOptions = {}) {
+    const timeout = options.creationTimeoutMs ?? DEFAULT_CREATION_TIMEOUT_MS
+    if (!Number.isFinite(timeout) || timeout < 0) {
+      throw new Error(`Invalid creation timeout: '${timeout}'`)
+    }
+    this.creationTimeoutMs = timeout
+  }
 
   add<T>(keyOrOptions: ComponentKey | RegistrationOptions<T>, scope?: Scope, provider?: Provider<T>): void {
     if (!this.isRegisterOpts(keyOrOptions)) {
@@ -93,23 +145,77 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       throw new Error(`Invalid key: '${String(keyOrOptions.key)}'`)
     }
 
-    if (this.registrations.has(keyOrOptions.key) || this.aliases.has(keyOrOptions.key)) {
-      throw new Error(`Key already in use: '${String(keyOrOptions.key)}'`)
+    const key = keyOrOptions.key
+    if (this.aliases.has(key)) {
+      throw new Error(`Key already in use: '${String(key)}'`)
+    }
+    const previous = this.registrations.get(key)
+    if (previous !== undefined) {
+      if (keyOrOptions.override !== true) {
+        throw new Error(`Key already in use: '${String(key)}'`)
+      }
+      if (this.hasInstances(key)) {
+        throw new Error(`Key '${String(key)}' has instances: call destroy() before you override it`)
+      }
     }
 
-    if (keyOrOptions.factory === undefined && keyOrOptions.builder === undefined) {
-      throw new Error(`Registration '${String(keyOrOptions.key)}' needs a factory or a builder`)
+    const providers = [keyOrOptions.factory, keyOrOptions.builder, keyOrOptions.component].filter(
+      (provider) => provider !== undefined,
+    )
+    if (providers.length !== 1) {
+      throw new Error(`Registration '${String(key)}' needs exactly one of a factory, a builder or a component`)
     }
 
     const registration: Registration<T> = {
       scope: keyOrOptions.scope,
       factory: keyOrOptions.factory,
       builder: keyOrOptions.builder,
+      component: keyOrOptions.component,
       lifecycle: keyOrOptions.lifecycle,
       binding: keyOrOptions.binding,
+      metadata: keyOrOptions.metadata === undefined ? undefined : Object.freeze({ ...keyOrOptions.metadata }),
     }
-    this.registrations.set(keyOrOptions.key, registration)
-    this.detectCircularDependencyWithMetadata(keyOrOptions.key)
+    this.registrations.set(key, registration)
+    try {
+      this.detectCircularDependencyWithMetadata(key)
+    } catch (error) {
+      if (previous === undefined) {
+        this.registrations.delete(key)
+      } else {
+        this.registrations.set(key, previous)
+      }
+      throw error
+    }
+    logger.debug(previous === undefined ? 'Component added' : 'Component overridden', {
+      key: String(key),
+      scope: registration.scope,
+    })
+  }
+
+  list(prefix?: string): ComponentKey[] {
+    const keys = [...this.registrations.keys()]
+    if (prefix === undefined) {
+      return keys
+    }
+    return keys.filter((key) => typeof key === 'string' && key.startsWith(prefix))
+  }
+
+  getMetadata(key: ComponentKey): RegistrationMetadata | undefined {
+    return this.registrations.get(this.resolveAlias(key))?.metadata
+  }
+
+  /**
+   * Returns true when an instance of the registration of the key is cached, in any event.
+   */
+  private hasInstances(key: ComponentKey): boolean {
+    for (const owners of this.owners.values()) {
+      for (const owner of owners.values()) {
+        if (owner === key) {
+          return true
+        }
+      }
+    }
+    return false
   }
 
   alias(alias: ComponentKey, target: ComponentKey): void {
@@ -279,18 +385,25 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     if (event === undefined) {
       // Clean up singleton instances
       const singletons = this.lifecycles.get(GLOBAL_CONTEXT_ID)
+      this.instances.delete(GLOBAL_CONTEXT_ID)
+      this.owners.delete(GLOBAL_CONTEXT_ID)
+      this.lifecycles.delete(GLOBAL_CONTEXT_ID)
+      logger.debug('Destroying the Application-scoped instances', { lifecycles: singletons?.size ?? 0 })
       if (singletons !== undefined) {
         await Promise.all(Array.from(singletons.values()).map(async (lifecycle) => await lifecycle.destroy()))
-        this.lifecycles.delete(GLOBAL_CONTEXT_ID)
-        this.instances.delete(GLOBAL_CONTEXT_ID)
       }
     } else {
       // Clean up event-scoped instances
       const eventLifecycles = this.lifecycles.get(event.eventId)
+      this.instances.delete(event.eventId)
+      this.owners.delete(event.eventId)
+      this.lifecycles.delete(event.eventId)
+      logger.debug('Destroying the Event-scoped instances', {
+        eventId: event.eventId,
+        lifecycles: eventLifecycles?.size ?? 0,
+      })
       if (eventLifecycles !== undefined) {
         await Promise.all(Array.from(eventLifecycles.values()).map(async (lifecycle) => await lifecycle.destroy()))
-        this.lifecycles.delete(event.eventId)
-        this.instances.delete(event.eventId)
       }
     }
   }
@@ -326,16 +439,16 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
   ): Promise<T> {
     let instance: T
 
-    if (registration.builder !== undefined) {
+    if (registration.builder !== undefined || registration.component !== undefined) {
       // Get the target scope from the registration
       const targetRegistration = this.registrations.get(targetKey)
       if (targetRegistration === undefined) {
         throw new Error(`Target service not found: '${String(targetKey)}'`)
       }
 
-      // Create builder instance with resolved dependencies
-      const Ctor = registration.builder
-      const builder = new Ctor()
+      // Create the builder or component instance with resolved dependencies
+      const Ctor: new () => unknown = (registration.builder ?? registration.component)!
+      const builder: unknown = new Ctor()
 
       // Handle key injection
       const keyField = _getKeyFieldName(Ctor)
@@ -367,31 +480,36 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       // Handle locate field injections
       const locateFields: _LocateFieldMetadata[] = _getLocateFieldMetadata(Ctor)
       for (const meta of locateFields) {
-        const dependencyKey = this.aliases.get(meta.key) ?? meta.key
+        const dependencyKey = this.resolveAlias(meta.key)
         const dependencyReg = this.registrations.get(dependencyKey)
+        const token = _get(builder, meta.field)
+        const optional = meta.optional === true || token === OPTIONAL_TOKEN
         if (dependencyReg === undefined) {
+          if (optional) {
+            _set(builder, meta.field, undefined)
+            continue
+          }
           throw new Error(`No registration found for dependency: '${String(dependencyKey)}'`)
         }
 
         // Validate dependency scope
         this.validateScopeDependency(targetRegistration.scope, dependencyReg.scope, String(dependencyKey))
 
-        const token = _get(builder, meta.field)
         const dependency = await this.locate({
           key: meta.key,
           event,
           parameters: meta.parameters,
-          optional: token === OPTIONAL_TOKEN,
+          optional,
         })
         _set(builder, meta.field, dependency)
       }
 
-      instance = await builder.build()
+      instance = registration.builder !== undefined ? await (builder as ComponentBuilder<T>).build() : (builder as T)
     } else if (registration.factory !== undefined) {
       // Handle function-based factory
       instance = await registration.factory(this as any, event, parameters)
     } else {
-      throw new Error('Registration must have either a builder or factory')
+      throw new Error('Registration must have a factory, a builder or a component')
     }
 
     // Handle late binding if specified
@@ -463,7 +581,9 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       return await inFlight
     }
 
+    let abandoned = false
     const creation = (async (): Promise<T> => {
+      logger.debug('Creating a component', { key: String(resolvedKey), scope: registration.scope })
       const instance = await this.createInstance(
         targetKey,
         registration,
@@ -473,25 +593,83 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
 
       // Create and initialize lifecycle manager if specified. Cache the instance only after
       // init() succeeds, so a failed init is retried on the next locate().
+      let lifecycle: LifecycleManager<T> | undefined
       if (registration.lifecycle !== undefined) {
         const Ctor = registration.lifecycle
-        const lifecycle = new Ctor(instance)
+        lifecycle = new Ctor(instance)
         await lifecycle.init()
+      }
+      if (abandoned) {
+        // The watchdog gave up on this creation, and a later locate() may have created another instance
+        logger.warn('A component was created after the creation timeout, and is not used', {
+          key: String(resolvedKey),
+        })
+        await lifecycle?.destroy()
+        return instance
+      }
+      if (lifecycle !== undefined) {
         lifecycleMap.set(resolvedKey, lifecycle)
       }
       eventMap.set(resolvedKey, instance)
+      this.ownersOf(eventId).set(resolvedKey, targetKey)
       return instance
     })()
 
-    pendingMap.set(resolvedKey, creation)
-    try {
-      return await creation
-    } finally {
-      pendingMap.delete(resolvedKey)
-      if (pendingMap.size === 0) {
-        this.pending.delete(eventId)
+    const removePending = (): void => {
+      if (pendingMap.get(resolvedKey) === guarded) {
+        pendingMap.delete(resolvedKey)
+        if (pendingMap.size === 0 && this.pending.get(eventId) === pendingMap) {
+          this.pending.delete(eventId)
+        }
       }
     }
+    const guarded = this.withWatchdog(creation, resolvedKey, () => {
+      abandoned = true
+      removePending()
+    })
+    pendingMap.set(resolvedKey, guarded)
+    try {
+      return await guarded
+    } finally {
+      removePending()
+    }
+  }
+
+  private ownersOf(eventId: string | symbol): Map<ComponentKey, ComponentKey> {
+    let owners = this.owners.get(eventId)
+    if (owners === undefined) {
+      owners = new Map()
+      this.owners.set(eventId, owners)
+    }
+    return owners
+  }
+
+  /**
+   * Rejects with a {@link CreationTimeoutError} when the creation takes longer than the creation timeout.
+   */
+  private withWatchdog<T>(creation: Promise<T>, key: ComponentKey, onTimeout: () => void): Promise<T> {
+    if (this.creationTimeoutMs === 0) {
+      return creation
+    }
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        onTimeout()
+        logger.warn('A component creation timed out', { key: String(key), timeoutMs: this.creationTimeoutMs })
+        reject(new CreationTimeoutError(key, this.creationTimeoutMs))
+      }, this.creationTimeoutMs)
+      // Do not keep the process alive only for the watchdog
+      ;(timer as { unref?: () => void }).unref?.()
+      creation.then(
+        (value) => {
+          clearTimeout(timer)
+          resolve(value)
+        },
+        (error: unknown) => {
+          clearTimeout(timer)
+          reject(error)
+        },
+      )
+    })
   }
 
   /**
@@ -517,8 +695,8 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     }
 
     const registration = this.registrations.get(key)
-    const provider = registration?.builder
-    if (provider === undefined || !this.isBuilderCtor(provider)) {
+    const provider = registration?.builder ?? registration?.component
+    if (provider === undefined) {
       return
     }
 

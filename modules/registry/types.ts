@@ -11,11 +11,11 @@ export type ComponentKey = string | symbol
  * @returns boolean - True if the key is either a symbol or matches the allowed string pattern
  * @description Valid string keys must:
  *  - Start with a letter
- *  - Can contain letters, numbers, hyphens, colons, forward slashes, dots, and curly braces
+ *  - Can contain letters, numbers, underscores, hyphens, colons, forward slashes, dots, and curly braces
  */
 export function isValidComponentKey(key: string | symbol): boolean {
   if (typeof key === 'symbol') return true
-  return /^[a-zA-Z][a-zA-Z0-9\-:/.{}]*$/.test(key)
+  return /^[a-zA-Z][a-zA-Z0-9_\-:/.{}]*$/.test(key)
 }
 
 /**
@@ -91,6 +91,20 @@ export interface ComponentBuilder<T = unknown> {
 export type BuilderConstructor<T = unknown> = new (...args: any[]) => ComponentBuilder<T>
 
 /**
+ * Constructor type for a component class. The registry creates the component with `new`, injects its fields
+ * (`@locate`, `@registry` and the others, or {@link defineInjections}), and returns the component itself.
+ *
+ * @template T - The type of the component
+ */
+export type ComponentConstructor<T = unknown> = new () => T
+
+/**
+ * Metadata of a registration, for discovery without creating the component, for example the stereotype or the
+ * route of a controller.
+ */
+export type RegistrationMetadata = Readonly<Record<string, unknown>>
+
+/**
  * Union type representing ways to provide instance creation logic.
  * Can be either a factory function or a builder constructor.
  *
@@ -149,6 +163,9 @@ export type LateBindingFn<T = unknown, E extends EventContext = EventContext, R 
  * @property {LateBindingFn<T>} [binding] - Optional late binding function
  * @property {BuilderCtor<T>} [builder] - Optional builder constructor
  * @property {LifecycleManagerCtor<T>} [lifecycle] - Optional lifecycle manager
+ * @property {ComponentConstructor<T>} [component] - Optional component class
+ * @property {RegistrationMetadata} [metadata] - Optional metadata for discovery
+ * @property {boolean} [override] - Replace an existing registration of the key
  */
 export interface RegistrationOptions<
   T = unknown,
@@ -160,7 +177,14 @@ export interface RegistrationOptions<
   readonly factory?: FactoryFn<T, E, R>
   readonly binding?: LateBindingFn<T, E, R>
   readonly builder?: BuilderConstructor<T>
+  readonly component?: ComponentConstructor<T>
   readonly lifecycle?: LifecycleManagerCtor<T>
+  readonly metadata?: RegistrationMetadata
+  /**
+   * Replace an existing registration of the key, for example with a mock in a test. Without it, a key that is in
+   * use is an error. The key must not have instances: call `destroy()` first.
+   */
+  readonly override?: boolean
 }
 
 /**
@@ -232,6 +256,16 @@ export interface Registry<E extends EventContext = EventContext> {
    * @param key - The key or alias to look up
    */
   scopeOf: (key: ComponentKey) => Scope | undefined
+  /**
+   * Returns the keys of the registrations, in the order they were added. Aliases are not included.
+   * @param prefix - Only return string keys that start with this prefix
+   */
+  list: (prefix?: string) => ComponentKey[]
+  /**
+   * Returns the metadata of the registration of the key, or the alias, or undefined when there is none.
+   * @param key - The key or alias to look up
+   */
+  getMetadata: (key: ComponentKey) => RegistrationMetadata | undefined
   /**
    * Locates and returns an instance from the registry.
    * @template T - The type of instance to locate

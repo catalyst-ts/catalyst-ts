@@ -447,6 +447,8 @@ describe('Decorators', () => {
           alias: () => {},
           has: () => false,
           scopeOf: () => undefined,
+          list: () => [],
+          getMetadata: () => undefined,
           locate: async () => ({}) as any,
           destroy: async () => {},
         }

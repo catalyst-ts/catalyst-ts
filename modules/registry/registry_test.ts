@@ -133,7 +133,7 @@ describe('DefaultRegistry', () => {
             key: 'test-service',
             scope: Scope.Application,
           } as any)
-        }).toThrow("Registration 'test-service' needs a factory or a builder")
+        }).toThrow("Registration 'test-service' needs exactly one of a factory, a builder or a component")
       })
     })
 
