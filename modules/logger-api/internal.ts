@@ -1,15 +1,34 @@
 import process from 'node:process'
 
 /**
- * Reads the diagnostic log level. A library must not fail at import time when the
- * runtime does not allow env access (for example Deno without --allow-env), so
- * fall back to the default level in that case.
+ * Diagnostic levels in order. A message is written when its level is at or above the configured level.
+ * `OFF` is above every level, so it turns diagnostics off.
  */
-function _readLevel(): string {
+const LEVELS = { TRACE: 0, DEBUG: 1, INFO: 2, WARN: 3, ERROR: 4, FATAL: 5, OFF: 6 } as const
+
+type Level = keyof typeof LEVELS
+
+const DEFAULT_LEVEL: Level = 'WARN'
+
+/**
+ * Converts a level name to its number. Names are case-insensitive. A missing or unknown name gives the
+ * default level (WARN), so a typo does not hide warnings.
+ */
+export function _parseLevel(value: string | undefined): number {
+  const name = value?.trim().toUpperCase()
+  return name !== undefined && Object.hasOwn(LEVELS, name) ? LEVELS[name as Level] : LEVELS[DEFAULT_LEVEL]
+}
+
+/**
+ * Reads the diagnostic log level from CATALYST_LOGGER_LOG_LEVEL. A library must not fail at import time
+ * when the runtime does not allow env access (for example Deno without --allow-env), so fall back to the
+ * default level in that case.
+ */
+function _readLevel(): number {
   try {
-    return process.env['CATALYST_LOGGER_LOG_LEVEL'] ?? 'WARN'
+    return _parseLevel(process.env['CATALYST_LOGGER_LOG_LEVEL'])
   } catch {
-    return 'WARN'
+    return LEVELS[DEFAULT_LEVEL]
   }
 }
 
@@ -25,48 +44,20 @@ function _entry(level: string, message: any, details?: Record<string, any>): any
   }
 }
 
-function trace(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('TRACE', message, details)) + '\n')
+function _write(level: Exclude<Level, 'OFF'>, message: string, details?: Record<string, any>): void {
+  if (LEVELS[level] < _LEVEL) {
+    return
   }
+  const stream = LEVELS[level] >= LEVELS.ERROR ? process.stderr : process.stdout
+  stream.write(JSON.stringify(_entry(level, message, details)) + '\n')
 }
 
-function debug(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('DEBUG', message, details)) + '\n')
-  }
-}
-
-function info(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('INFO', message, details)) + '\n')
-  }
-}
-
-function warn(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(JSON.stringify(_entry('WARN', message, details)) + '\n')
-  }
-}
-
-function error(message: string, details?: Record<string, any>): void {
-  if (_LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stderr.write(JSON.stringify(_entry('ERROR', message, details)) + '\n')
-  }
-}
-
-function fatal(message: string, details?: Record<string, any>): void {
-  if (
-    _LEVEL === 'FATAL' ||
-    _LEVEL === 'ERROR' ||
-    _LEVEL === 'WARN' ||
-    _LEVEL === 'INFO' ||
-    _LEVEL === 'DEBUG' ||
-    _LEVEL === 'TRACE'
-  ) {
-    process.stderr.write(JSON.stringify(_entry('FATAL', message, details)) + '\n')
-  }
-}
+const trace = (message: string, details?: Record<string, any>): void => _write('TRACE', message, details)
+const debug = (message: string, details?: Record<string, any>): void => _write('DEBUG', message, details)
+const info = (message: string, details?: Record<string, any>): void => _write('INFO', message, details)
+const warn = (message: string, details?: Record<string, any>): void => _write('WARN', message, details)
+const error = (message: string, details?: Record<string, any>): void => _write('ERROR', message, details)
+const fatal = (message: string, details?: Record<string, any>): void => _write('FATAL', message, details)
 
 /**
  * Only use these internal diagnostic logging functions in this library code.
