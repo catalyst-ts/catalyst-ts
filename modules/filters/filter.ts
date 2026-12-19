@@ -1,3 +1,40 @@
+const SHORT_CIRCUIT = Symbol('@catalyst-ts/filters.filter.SHORT_CIRCUIT')
+
+/**
+ * The value that a `before` handler returns to stop the chain early with a result. Make it with
+ * {@link shortCircuit}.
+ *
+ * @template Result - The result type of the filter that stops the chain
+ */
+export interface ShortCircuit<Result> {
+  readonly [SHORT_CIRCUIT]: true
+  readonly result: Result
+}
+
+/**
+ * Stops the chain early with a result. Return it from a `before` handler.
+ *
+ * @example
+ * ```typescript
+ * const auth: Filter<Request, Response, Context> = {
+ *   before: async (request) => (isAllowed(request) ? request : shortCircuit(Response.forbidden())),
+ * }
+ * ```
+ *
+ * @param result - The result of the filter that stops the chain
+ * @returns The value to return from `before`
+ */
+export function shortCircuit<Result>(result: Result): ShortCircuit<Result> {
+  return Object.freeze({ [SHORT_CIRCUIT]: true as const, result })
+}
+
+/**
+ * Returns true when the value is a short circuit from {@link shortCircuit}.
+ */
+export function isShortCircuit(value: unknown): value is ShortCircuit<unknown> {
+  return typeof value === 'object' && value !== null && (value as Record<symbol, unknown>)[SHORT_CIRCUIT] === true
+}
+
 /**
  * A Filter represents a processing unit in a filter chain that can intercept and transform events
  * before they reach a target, and process or transform results after the target execution.
@@ -23,11 +60,15 @@ export interface Filter<Event, Result, Context, TargetEvent = Event, TargetResul
    * - Adding context or metadata
    * - Logging or monitoring
    *
+   * To stop the chain early, return {@link shortCircuit}(result), for example for an auth reject or a cache hit.
+   * Then the next filters and the target do not run, the `success` handler of this filter does not run, and the
+   * outer filters get the result in their `success` handlers.
+   *
    * @param event - The input event to transform
    * @param context - Shared context object for the entire filter chain
-   * @returns A promise resolving to the transformed event
+   * @returns A promise resolving to the transformed event, or to a short circuit with the result
    */
-  before?(event: Event, context: Context): Promise<TargetEvent>
+  before?(event: Event, context: Context): Promise<TargetEvent | ShortCircuit<Result>>
 
   /**
    * The success handler processes the result after successful target execution.
@@ -73,7 +114,11 @@ export type FilterPhase = 'before' | 'target' | 'after'
  * Base error class for all filter chain errors.
  * Provides context about where in the chain the error occurred.
  */
-abstract class FilterChainError extends Error {
+/**
+ * The base class of the errors that a filter chain throws. The value that a filter or the target threw is the
+ * `cause`. Use {@link unwrap} to get it.
+ */
+export abstract class FilterChainError extends Error {
   readonly phase: FilterPhase
   readonly filterIndex?: number
 
@@ -251,6 +296,7 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
 
     // Step forward through the before filters
     let depth = 0
+    let stopped = false
     for (; depth < this.filters.length; depth++) {
       const filter = this.filters[depth]
       let forward: unknown = events[depth]
@@ -261,6 +307,13 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
       } catch (e: unknown) {
         error = new FilterOperationError(`Filter ${depth} before operation failed`, 'before', depth, e)
       }
+      if (error === undefined && isShortCircuit(forward)) {
+        // The result of this filter: its own success handler does not run, the outer filters get the result
+        results[depth] = forward.result
+        stopped = true
+        depth--
+        break
+      }
       events[depth + 1] = forward
       results[depth + 1] = undefined
       if (error !== undefined) {
@@ -268,8 +321,8 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
       }
     }
 
-    // Execute the target if there was no error during the before filters
-    if (error === undefined) {
+    // Execute the target if there was no error or short circuit during the before filters
+    if (error === undefined && !stopped) {
       try {
         if (typeof this.target === 'function') {
           results[depth] = await this.target(events[depth], context)
@@ -350,4 +403,30 @@ export class DefaultFilterChainBuilder<
     // Copy the filters so that later changes to the builder do not change chains already built
     return new DefaultFilterChain([...this.filters], this.target as FilterChainTarget<unknown, unknown, Context>)
   }
+}
+
+/**
+ * Returns the value that a filter or the target threw. A filter chain wraps that value in a
+ * {@link FilterChainError} (`FilterOperationError` or `TargetExecutionError`), and a nested chain wraps it again.
+ * This function follows the `cause` of those errors. Other values are returned as they are.
+ *
+ * @example
+ * ```typescript
+ * failure: async (event, error) => {
+ *   if (unwrap(error) instanceof NotFoundError) {
+ *     return Response.notFound()
+ *   }
+ *   throw error
+ * }
+ * ```
+ *
+ * @param error - The value that a chain or a failure handler got
+ * @returns The original value
+ */
+export function unwrap(error: unknown): unknown {
+  let current = error
+  while (current instanceof FilterChainError) {
+    current = current.cause
+  }
+  return current
 }

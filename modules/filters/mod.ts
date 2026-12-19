@@ -75,15 +75,30 @@
 import type { FilterChainBuilder } from './filter.ts'
 import { DefaultFilterChainBuilder } from './filter.ts'
 
-export type { ExecuteFn, ExecuteTarget, Filter, FilterChain, FilterChainBuilder } from './filter.ts'
+export type {
+  ExecuteFn,
+  ExecuteTarget,
+  Filter,
+  FilterChain,
+  FilterChainBuilder,
+  FilterPhase,
+  ShortCircuit,
+} from './filter.ts'
 
 export {
   DefaultFilterChain,
   DefaultFilterChainBuilder,
   FilterChainConfigError,
+  FilterChainError,
   FilterOperationError,
+  isShortCircuit,
+  shortCircuit,
   TargetExecutionError,
+  unwrap,
 } from './filter.ts'
+
+export type { FilterPredicate, PredicateFilterOptions } from './predicate_filter.ts'
+export { PredicateFilter } from './predicate_filter.ts'
 
 export type { CalculateRouteFn, ContentBasedRouterOptions } from './content_based_router.ts'
 export { ContentBasedRouter, RouteCalculationError } from './content_based_router.ts'
