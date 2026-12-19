@@ -1,4 +1,5 @@
 import './symbol_metadata.ts'
+import { type ComponentKey, isValidComponentKey, type Registry, Scope } from '@catalyst-ts/registry'
 import {
   type ComponentDetails,
   type ComponentName,
@@ -52,9 +53,132 @@ export interface ComponentOptions {
   readonly namespace?: string
   readonly metadata?: Record<string | number | symbol, unknown>
   /**
+   * The registry key. The default is `<namespace>/<name>`, or the name when there is no namespace.
+   */
+  readonly key?: ComponentKey
+  /**
+   * The registry scope. The default is Application.
+   */
+  readonly scope?: Scope
+  /**
    * The catalog to add the component to. The default is `defaultComponentCatalog`.
    */
   readonly catalog?: ComponentCatalog
+}
+
+type Metadata = Record<string | number | symbol, unknown>
+
+/**
+ * Returns the decorator metadata object of the class itself. A class without decorators gets a new one, which
+ * inherits the metadata of its parent class, like the metadata object of a decorated class does.
+ */
+function ownMetadata(target: object): Metadata {
+  const existing = Object.hasOwn(target, Symbol.metadata) ? (target as any)[Symbol.metadata] : undefined
+  if (typeof existing === 'object' && existing !== null) {
+    return existing
+  }
+  const parent = (Object.getPrototypeOf(target) as any)?.[Symbol.metadata] ?? null
+  const metadata = Object.create(parent)
+  Object.defineProperty(target, Symbol.metadata, { value: metadata, configurable: true, writable: true })
+  return metadata
+}
+
+function addComponent(target: Function, metadata: Metadata, options: ComponentOptions): void {
+  // Validate name and namespace combination
+  if (typeof options.name === 'symbol' && options.namespace !== undefined) {
+    throw new Error('Cannot specify a namespace when using a symbol as a component name')
+  }
+
+  // Validate stereotype if custom kind provided
+  if (options.stereotype !== undefined && !isValidStereotypeKind(options.stereotype)) {
+    throw new Error(`Invalid stereotype kind: '${String(options.stereotype)}'`)
+  }
+
+  // Validate name if provided
+  if (options.name !== undefined && !isValidComponentName(options.name)) {
+    throw new Error(`Invalid component name: '${String(options.name)}'`)
+  }
+
+  // Validate namespace if provided
+  if (options.namespace !== undefined && !isValidComponentNamespace(options.namespace)) {
+    throw new Error(`Invalid component namespace: '${String(options.namespace)}'`)
+  }
+
+  if (options.key !== undefined && !isValidComponentKey(options.key)) {
+    throw new Error(`Invalid component key: '${String(options.key)}'`)
+  }
+
+  if (options.scope !== undefined && !Object.values(Scope).includes(options.scope)) {
+    throw new Error(`Invalid component scope: '${String(options.scope)}'`)
+  }
+
+  const details: ComponentDetails = {
+    stereotype: options.stereotype ?? Stereotype.Component,
+    name: options.name ?? target.name,
+    namespace: options.namespace ?? DEFAULT_NAMESPACE,
+    metadata: options.metadata,
+    key: options.key,
+    scope: options.scope,
+  }
+  metadata[COMPONENT_DETAILS] = details
+  ;(options.catalog ?? defaultComponentCatalog).add({ ...details, constructor: target as any })
+}
+
+/**
+ * Marks a class as a component, without decorators. It is the function form of `@Component`, `@Service`,
+ * `@Repository` and `@Controller`: give the stereotype in the options. Use it when your build tool does not
+ * support TC39 decorators.
+ *
+ * @example
+ * ```typescript
+ * class UserController {
+ *   getUser(id: string) {}
+ * }
+ * defineComponent(UserController, { stereotype: Stereotype.Controller, namespace: 'users' })
+ * defineMapping(UserController, 'getUser', 'users/{id}')
+ * ```
+ *
+ * @param target - The component class
+ * @param options - The stereotype, name, namespace, metadata, registry key and scope
+ */
+export function defineComponent(target: new (...args: any[]) => unknown, options: ComponentOptions = {}): void {
+  addComponent(target, ownMetadata(target), options)
+}
+
+function addMapping(
+  metadata: Metadata,
+  method: string | symbol,
+  pattern: MappingPattern,
+  mappingMetadata?: Record<string | number | symbol, unknown>,
+): void {
+  if (!isValidMappingPattern(pattern)) {
+    throw new Error(`Invalid mapping pattern: '${pattern}'`)
+  }
+  // A subclass gets its own map, so its mappings are not added to the parent class
+  const inherited: Map<string | symbol, MappingDetails> = (metadata[MAPPING_DETAILS] as any) ?? new Map()
+  const own = Object.hasOwn(metadata, MAPPING_DETAILS) ? inherited : new Map(inherited)
+  own.set(method, { pattern, metadata: mappingMetadata })
+  metadata[MAPPING_DETAILS] = own
+}
+
+/**
+ * Maps a method to a pattern, without decorators. It is the function form of `@mapping`.
+ *
+ * @param target - The component class
+ * @param method - The name of a public instance method of the class
+ * @param pattern - The pattern to match against the request path or message
+ * @param metadata - Optional metadata for the mapping
+ */
+export function defineMapping<T>(
+  target: new (...args: any[]) => T,
+  method: keyof T & (string | symbol),
+  pattern: MappingPattern,
+  metadata?: Record<string | number | symbol, unknown>,
+): void {
+  if (typeof target.prototype?.[method] !== 'function') {
+    throw new Error(`Mapping target '${String(method)}' is not a method of '${target.name}'`)
+  }
+  addMapping(ownMetadata(target), method, pattern, metadata)
 }
 
 /**
@@ -106,44 +230,11 @@ export function Component(
       throw new Error('Stereotype decorator can only be used on classes')
     }
 
-    let options: ComponentOptions = {}
-    if (typeof nameOrOptions === 'object' && nameOrOptions !== null) {
-      options = nameOrOptions
-    } else {
-      options = {
-        name: nameOrOptions,
-        metadata: maybeMetadata,
-      }
-    }
-
-    // Validate name and namespace combination
-    if (typeof options.name === 'symbol' && options.namespace !== undefined) {
-      throw new Error('Cannot specify a namespace when using a symbol as a component name')
-    }
-
-    // Validate stereotype if custom kind provided
-    if (options.stereotype !== undefined && !isValidStereotypeKind(options.stereotype)) {
-      throw new Error(`Invalid stereotype kind: '${String(options.stereotype)}'`)
-    }
-
-    // Validate name if provided
-    if (options.name !== undefined && !isValidComponentName(options.name)) {
-      throw new Error(`Invalid component name: '${String(options.name)}'`)
-    }
-
-    // Validate namespace if provided
-    if (options.namespace !== undefined && !isValidComponentNamespace(options.namespace)) {
-      throw new Error(`Invalid component namespace: '${String(options.namespace)}'`)
-    }
-
-    const details: ComponentDetails = {
-      stereotype: options?.stereotype ?? Stereotype.Component,
-      name: options?.name ?? target.name,
-      namespace: options?.namespace ?? DEFAULT_NAMESPACE,
-      metadata: options?.metadata,
-    }
-    context.metadata[COMPONENT_DETAILS] = details
-    ;(options.catalog ?? defaultComponentCatalog).add({ ...details, constructor: target as any })
+    const options: ComponentOptions =
+      typeof nameOrOptions === 'object' && nameOrOptions !== null
+        ? nameOrOptions
+        : { name: nameOrOptions, metadata: maybeMetadata }
+    addComponent(target, context.metadata, options)
 
     return target
   }
@@ -291,13 +382,7 @@ export function mapping(pattern: MappingPattern, metadata?: Record<string | numb
     if (context.static || context.private) {
       throw new Error('Mapping decorator can only be used on public instance methods')
     }
-    if (!isValidMappingPattern(pattern)) {
-      throw new Error(`Invalid mapping pattern: '${pattern}'`)
-    }
-
-    const temp: Map<string | symbol, MappingDetails> = (context.metadata[MAPPING_DETAILS] as any) ?? new Map()
-    temp.set(context.name, { pattern, metadata })
-    context.metadata[MAPPING_DETAILS] = temp
+    addMapping(context.metadata, context.name, pattern, metadata)
 
     return target
   }
@@ -422,4 +507,79 @@ export const defaultComponentCatalog: ComponentCatalog = new ComponentCatalog()
  */
 export function queryComponents(query: QueryComponentsInput = {}): ComponentRegistration[] {
   return defaultComponentCatalog.query(query)
+}
+
+/**
+ * Returns the registry key of a component: the `key` option, or `<namespace>/<name>`, or the name when there is no
+ * namespace.
+ *
+ * @param component - The component details or registration
+ * @returns The registry key
+ */
+export function componentKey(component: ComponentDetails): ComponentKey {
+  if (component.key !== undefined) {
+    return component.key
+  }
+  if (typeof component.name === 'symbol' || component.namespace === undefined) {
+    return component.name
+  }
+  return `${component.namespace}/${component.name}`
+}
+
+/**
+ * Options for {@link registerComponents}.
+ */
+export interface RegisterComponentsOptions {
+  /** The catalog to read. The default is `defaultComponentCatalog`. */
+  readonly catalog?: ComponentCatalog
+  /** Only register the components that match this query. */
+  readonly query?: QueryComponentsInput
+  /** Replace existing registrations of the keys, for example in tests. */
+  readonly override?: boolean
+}
+
+/**
+ * Registers the components of a catalog in a registry. This is the bridge from stereotypes to the registry: a
+ * stereotype only records metadata, and this function makes the components available to `locate()`.
+ *
+ * Each component is registered with its key (see {@link componentKey}) and scope (default Application), as a
+ * component class: the registry creates it with `new` and injects its fields. The registration metadata has the
+ * stereotype, name, namespace and the component metadata, so `Registry.list()` and `Registry.getMetadata()` can
+ * find controllers without creating them.
+ *
+ * @example
+ * ```typescript
+ * @Controller({ namespace: 'users', scope: Scope.Event })
+ * class UserController {
+ *   @locate('user-service') service = $required<UserService>()
+ * }
+ *
+ * registerComponents(RegistryAPI.getRegistry(), { query: { stereotype: Stereotype.Controller } })
+ * const controller = await registry.locate('users/UserController', event)
+ * ```
+ *
+ * @param registry - The registry to add the components to
+ * @param options - The catalog, a query and override
+ * @returns The registered keys
+ */
+export function registerComponents(registry: Registry<any>, options: RegisterComponentsOptions = {}): ComponentKey[] {
+  const catalog = options.catalog ?? defaultComponentCatalog
+  const keys: ComponentKey[] = []
+  for (const component of catalog.query(options.query)) {
+    const key = componentKey(component)
+    registry.add({
+      key,
+      scope: component.scope ?? Scope.Application,
+      component: component.constructor as new () => unknown,
+      metadata: {
+        stereotype: component.stereotype,
+        name: component.name,
+        namespace: component.namespace,
+        metadata: component.metadata,
+      },
+      override: options.override,
+    })
+    keys.push(key)
+  }
+  return keys
 }

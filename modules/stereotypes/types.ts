@@ -1,3 +1,5 @@
+import type { ComponentKey, Scope } from '@catalyst-ts/registry'
+
 /**
  * Defines the different stereotypes that a class can have.
  */
@@ -125,6 +127,14 @@ export interface ComponentDetails {
   readonly name: ComponentName
   readonly namespace?: string
   readonly metadata?: Record<string | number | symbol, unknown>
+  /**
+   * The registry key, when it is not the default. See `componentKey()`.
+   */
+  readonly key?: ComponentKey
+  /**
+   * The registry scope. The default is Application.
+   */
+  readonly scope?: Scope
 }
 
 export type MappingPattern = string

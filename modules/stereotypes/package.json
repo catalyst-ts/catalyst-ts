@@ -30,5 +30,8 @@
   },
   "scripts": {
     "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/registry": "^0.1.0"
   }
 }
