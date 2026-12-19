@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { RegexRouteMatcher, type RouteMatcher, TrieRouteMatcher } from './request_routes.ts'
 
@@ -70,13 +69,9 @@ describe('Route Matchers', () => {
 
       describe('Complex Route Patterns', () => {
         it('should handle deep nested routes', () => {
-          const matcher = createMatcher([
-            '/api/v1/organizations/{org_id}/projects/{project_id}/tasks/{task_id}',
-          ])
+          const matcher = createMatcher(['/api/v1/organizations/{org_id}/projects/{project_id}/tasks/{task_id}'])
 
-          const result = matcher.match(
-            '/api/v1/organizations/123/projects/456/tasks/789',
-          )
+          const result = matcher.match('/api/v1/organizations/123/projects/456/tasks/789')
           expect(result).toEqual({
             route: '/api/v1/organizations/{org_id}/projects/{project_id}/tasks/{task_id}',
             path: '/api/v1/organizations/123/projects/456/tasks/789',
@@ -131,9 +126,7 @@ describe('Route Matchers', () => {
         it('should handle parameter values with special characters', () => {
           const matcher = createMatcher(['/users/{user_id}/posts/{post_id}'])
 
-          const result = matcher.match(
-            '/users/user@example.com/posts/post-123_456',
-          )
+          const result = matcher.match('/users/user@example.com/posts/post-123_456')
           expect(result).toEqual({
             route: '/users/{user_id}/posts/{post_id}',
             path: '/users/user@example.com/posts/post-123_456',
@@ -227,10 +220,7 @@ describe('Route Matchers', () => {
       describe('Performance Characteristics', () => {
         it('should handle large number of routes efficiently', () => {
           // Create a large number of routes
-          const routes = Array.from(
-            { length: 1000 },
-            (_, i) => `/api/v1/resource${i}/{id}`,
-          )
+          const routes = Array.from({ length: 1000 }, (_, i) => `/api/v1/resource${i}/{id}`)
 
           const matcher = createMatcher(routes)
           const start = performance.now()
@@ -249,18 +239,12 @@ describe('Route Matchers', () => {
         it('should handle routes with many parameters efficiently', () => {
           // Create a route with many parameters
           const paramCount = 20
-          const segments = Array.from(
-            { length: paramCount },
-            (_, i) => `{param${i}}`,
-          )
+          const segments = Array.from({ length: paramCount }, (_, i) => `{param${i}}`)
           const route = '/api/' + segments.join('/')
           const matcher = createMatcher([route])
 
           // Create a matching path
-          const values = Array.from(
-            { length: paramCount },
-            (_, i) => `value${i}`,
-          )
+          const values = Array.from({ length: paramCount }, (_, i) => `value${i}`)
           const path = '/api/' + values.join('/')
 
           const result = matcher.match(path)

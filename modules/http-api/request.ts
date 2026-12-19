@@ -14,10 +14,7 @@ export type HttpRequestBody = string | Uint8Array
 /**
  * A function that parses a raw HTTP request body into a typed object.
  */
-export type BodyParser<T = unknown> = (
-  body: HttpRequestBody,
-  contentType: ContentType,
-) => T
+export type BodyParser<T = unknown> = (body: HttpRequestBody, contentType: ContentType) => T
 
 /**
  * A registry of body parsers.
@@ -182,18 +179,15 @@ export interface ParseRawHttpRequestParams<Principal = unknown> {
   /**
    * A function that parses the principal from the request headers.
    */
-  readonly parsePrincipal?: (
-    headers: Record<string, string[]>,
-  ) => Principal | undefined
+  readonly parsePrincipal?: (headers: Record<string, string[]>) => Principal | undefined
 }
 
 /**
  * Parses a raw HTTP request into a parsed HTTP request.
  */
-export function parseRawHttpRequest<
-  T = unknown,
-  Principal = unknown,
->(params: ParseRawHttpRequestParams<Principal>): Omit<HttpApiRequestType<T, Principal>, 'body'> {
+export function parseRawHttpRequest<T = unknown, Principal = unknown>(
+  params: ParseRawHttpRequestParams<Principal>,
+): Omit<HttpApiRequestType<T, Principal>, 'body'> {
   // HTTP Method
   const method = parseHttpMethod(params.raw.method)
 
@@ -279,16 +273,12 @@ export class HttpApiRequest<T = unknown, Principal = unknown> implements HttpApi
       return undefined
     }
     if (this.contentType === undefined) {
-      throw new Error(
-        'Unable to parse request body without a Content-Type header.',
-      )
+      throw new Error('Unable to parse request body without a Content-Type header.')
     }
 
     const parser = BodyParser.getParser<T>(this.contentType.mediaType)
     if (parser === undefined) {
-      throw new Error(
-        `No body parser registered for media type: ${this.contentType.mediaType}`,
-      )
+      throw new Error(`No body parser registered for media type: ${this.contentType.mediaType}`)
     }
 
     return parser(this.rawBody, this.contentType)

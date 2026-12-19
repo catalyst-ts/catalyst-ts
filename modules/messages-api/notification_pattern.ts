@@ -16,10 +16,9 @@ export interface Notification {
  * The header for a Notification message.
  * Extends MessageHeader and includes a return address and correlation identifier.
  */
-export type NotificationMessageAttributes =
-  & EventMessageAttributes
-  & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes
+export type NotificationMessageAttributes = EventMessageAttributes &
+  ReturnAddressAttributes &
+  CorrelationIdentifierAttributes
 
 /**
  * A Notification Message informs the receiver(s) of a significant event or change that has occurred
@@ -36,10 +35,8 @@ export type NotificationMessageAttributes =
  * Guaranteed delivery may be important, depending on the criticality of the notification and the actions
  * expected from the receivers.
  */
-export interface NotificationMessage<
-  Body = Notification,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, NotificationMessageAttributes> {}
+export interface NotificationMessage<Body = Notification, Principal = unknown>
+  extends BasicMessage<Body, Principal, NotificationMessageAttributes> {}
 
 /**
  * Represents the body of an Acknowledgement message.
@@ -52,9 +49,7 @@ export interface Acknowledgement {
  * The header for an Acknowledgement message.
  * Extends EventMessageHeader and includes a correlation identifier.
  */
-export type AcknowledgementMessageAttributes =
-  & EventMessageAttributes
-  & CorrelationIdentifierAttributes
+export type AcknowledgementMessageAttributes = EventMessageAttributes & CorrelationIdentifierAttributes
 
 /**
  * An Acknowledgement Message is sent by a receiver to confirm that a notification has been received and
@@ -70,7 +65,5 @@ export type AcknowledgementMessageAttributes =
  * rely on acknowledgements to proceed with further processing or to ensure that critical notifications
  * have been received.
  */
-export interface AcknowledgementMessage<
-  Body = Acknowledgement,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, AcknowledgementMessageAttributes> {}
+export interface AcknowledgementMessage<Body = Acknowledgement, Principal = unknown>
+  extends BasicMessage<Body, Principal, AcknowledgementMessageAttributes> {}

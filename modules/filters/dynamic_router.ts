@@ -153,7 +153,10 @@ export class DynamicRouter<Event, Result, Context> implements ExecuteTarget<Even
   private readonly cacheTtlMs: number
   private readonly cacheMaxSize: number
 
-  constructor(private readonly options: DynamicRouterOptions<Event, Result, Context>) {
+  private readonly options: DynamicRouterOptions<Event, Result, Context>
+
+  constructor(options: DynamicRouterOptions<Event, Result, Context>) {
+    this.options = options
     const { cache } = options
     this.cacheEnabled = cache?.enabled ?? false
     this.cacheTtlMs = cache?.ttlMs ?? 0

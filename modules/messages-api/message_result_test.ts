@@ -1,5 +1,4 @@
-import { assertEquals } from '@std/assert'
-import { describe, it } from '@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { MessageResult, ProcessingStatus } from './message_result.ts'
 
@@ -9,9 +8,9 @@ describe('MessageResult', () => {
       const error = new Error('Test error')
       const result = MessageResult.fromError(error)
 
-      assertEquals(result.status, ProcessingStatus.Fault)
-      assertEquals(result.details?.message, 'Test error')
-      assertEquals(result.details?.code, undefined)
+      expect(result.status).toEqual(ProcessingStatus.Fault)
+      expect(result.details?.message).toEqual('Test error')
+      expect(result.details?.code).toEqual(undefined)
     })
 
     it('should handle errors with code property', () => {
@@ -21,9 +20,9 @@ describe('MessageResult', () => {
       }
       const result = MessageResult.fromError(error)
 
-      assertEquals(result.status, ProcessingStatus.Fault)
-      assertEquals(result.details?.message, 'Test error with code')
-      assertEquals(result.details?.code, 'TEST_ERROR')
+      expect(result.status).toEqual(ProcessingStatus.Fault)
+      expect(result.details?.message).toEqual('Test error with code')
+      expect(result.details?.code).toEqual('TEST_ERROR')
     })
 
     it('should handle errors with errorCode property', () => {
@@ -33,9 +32,9 @@ describe('MessageResult', () => {
       }
       const result = MessageResult.fromError(error)
 
-      assertEquals(result.status, ProcessingStatus.Fault)
-      assertEquals(result.details?.message, 'Test error with errorCode')
-      assertEquals(result.details?.code, 'ERR_001')
+      expect(result.status).toEqual(ProcessingStatus.Fault)
+      expect(result.details?.message).toEqual('Test error with errorCode')
+      expect(result.details?.code).toEqual('ERR_001')
     })
 
     it('should handle errors with only name property', () => {
@@ -44,51 +43,51 @@ describe('MessageResult', () => {
       }
       const result = MessageResult.fromError(error)
 
-      assertEquals(result.status, ProcessingStatus.Fault)
-      assertEquals(result.details?.message, 'CustomError')
-      assertEquals(result.details?.code, undefined)
+      expect(result.status).toEqual(ProcessingStatus.Fault)
+      expect(result.details?.message).toEqual('CustomError')
+      expect(result.details?.code).toEqual(undefined)
     })
 
     it('should handle unknown error types', () => {
       const error = {}
       const result = MessageResult.fromError(error)
 
-      assertEquals(result.status, ProcessingStatus.Fault)
-      assertEquals(result.details?.message, 'Unknown exception')
-      assertEquals(result.details?.code, undefined)
+      expect(result.status).toEqual(ProcessingStatus.Fault)
+      expect(result.details?.message).toEqual('Unknown exception')
+      expect(result.details?.code).toEqual(undefined)
     })
 
     it('should handle null or undefined', () => {
       const result1 = MessageResult.fromError(null)
       const result2 = MessageResult.fromError(undefined)
 
-      assertEquals(result1.status, ProcessingStatus.Fault)
-      assertEquals(result1.details?.message, 'Unknown exception')
-      assertEquals(result2.status, ProcessingStatus.Fault)
-      assertEquals(result2.details?.message, 'Unknown exception')
+      expect(result1.status).toEqual(ProcessingStatus.Fault)
+      expect(result1.details?.message).toEqual('Unknown exception')
+      expect(result2.status).toEqual(ProcessingStatus.Fault)
+      expect(result2.details?.message).toEqual('Unknown exception')
     })
   })
 
   describe('ProcessingStatus', () => {
     it('should have correct status values', () => {
-      assertEquals(ProcessingStatus.Success, 'Success')
-      assertEquals(ProcessingStatus.Skipped, 'Skipped')
-      assertEquals(ProcessingStatus.Fault, 'Fault')
-      assertEquals(ProcessingStatus.Error, 'Error')
+      expect(ProcessingStatus.Success).toEqual('Success')
+      expect(ProcessingStatus.Skipped).toEqual('Skipped')
+      expect(ProcessingStatus.Fault).toEqual('Fault')
+      expect(ProcessingStatus.Error).toEqual('Error')
     })
 
     it('should create valid message results with different statuses', () => {
       const successResult: MessageResult = {
         status: ProcessingStatus.Success,
       }
-      assertEquals(successResult.status, ProcessingStatus.Success)
+      expect(successResult.status).toEqual(ProcessingStatus.Success)
 
       const skippedResult: MessageResult = {
         status: ProcessingStatus.Skipped,
         details: { message: 'Already processed' },
       }
-      assertEquals(skippedResult.status, ProcessingStatus.Skipped)
-      assertEquals(skippedResult.details?.message, 'Already processed')
+      expect(skippedResult.status).toEqual(ProcessingStatus.Skipped)
+      expect(skippedResult.details?.message).toEqual('Already processed')
 
       const errorResult: MessageResult = {
         status: ProcessingStatus.Error,
@@ -97,8 +96,8 @@ describe('MessageResult', () => {
           message: 'Invalid data',
         },
       }
-      assertEquals(errorResult.status, ProcessingStatus.Error)
-      assertEquals(errorResult.details?.code, 'VALIDATION_ERROR')
+      expect(errorResult.status).toEqual(ProcessingStatus.Error)
+      expect(errorResult.details?.code).toEqual('VALIDATION_ERROR')
     })
   })
 })

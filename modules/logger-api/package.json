@@ -1,0 +1,38 @@
+{
+  "name": "@catalyst/logger-api",
+  "version": "0.1.0",
+  "description": "Logging API with a no-op default provider",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    },
+    "./internal": {
+      "catalyst-source": "./internal.ts",
+      "types": "./dist/internal.d.ts",
+      "default": "./dist/internal.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst.git",
+    "directory": "modules/logger-api"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

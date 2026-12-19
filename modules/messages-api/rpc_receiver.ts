@@ -27,10 +27,7 @@ export interface RPCReceiver<
  * @param receiver
  * @returns
  */
-function toMessageReceiver<
-  Request extends RPCMessage = RPCMessage,
-  Result extends RPCResultMessage = RPCResultMessage,
->(
+function toMessageReceiver<Request extends RPCMessage = RPCMessage, Result extends RPCResultMessage = RPCResultMessage>(
   receiver: RPCReceiver<Request, Result>,
   sender: MessageSender<Result | ExceptionMessage>,
 ): MessageReceiver<Request> {

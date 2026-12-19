@@ -66,10 +66,7 @@ function validateContentType(value: string): string {
   // Check the media type portion only by splitting on '/'
   const [type, subtype, ...extra] = mediaType.trim().split('/')
 
-  if (
-    type === undefined || type.trim().length === 0 ||
-    subtype === undefined || subtype.trim().length === 0
-  ) {
+  if (type === undefined || type.trim().length === 0 || subtype === undefined || subtype.trim().length === 0) {
     throw new Error('Content type must include both type and subtype')
   }
 

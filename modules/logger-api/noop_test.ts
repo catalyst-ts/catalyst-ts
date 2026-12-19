@@ -1,6 +1,4 @@
-import { assertEquals, assertExists } from '@std/assert'
-import { afterEach, beforeEach, describe, it } from '@std/testing/bdd'
-import { assertSpyCall, assertSpyCalls, restore, spy } from '@std/testing/mock'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type EventInformation, type LoggerFactoryOptions, type LoggerOptions, Severity } from './api.ts'
 import { NoopLogger, NoopLoggerFactory, NoopLoggerFactoryProvider } from './noop.ts'
@@ -16,17 +14,13 @@ describe('NoopLoggerFactoryProvider', () => {
   })
 
   afterEach(() => {
-    restore()
+    vi.restoreAllMocks()
   })
 
   describe('getLoggerFactory', () => {
     it('should create a NoopLoggerFactory with correct diagnostics', () => {
-      const diagTraceSpy = spy(_diag, 'trace') as ReturnType<
-        typeof spy<DiagType>
-      >
-      const diagWarnSpy = spy(_diag, 'warn') as ReturnType<
-        typeof spy<DiagType>
-      >
+      const diagTraceSpy = vi.spyOn(_diag, 'trace')
+      const diagWarnSpy = vi.spyOn(_diag, 'warn')
 
       const name = 'test-logger'
       const version = '1.0.0'
@@ -34,22 +28,18 @@ describe('NoopLoggerFactoryProvider', () => {
 
       const factory = provider.getLoggerFactory(name, version, options)
 
-      assertExists(factory)
-      assertEquals(factory instanceof NoopLoggerFactory, true)
+      expect(factory).toBeDefined()
+      expect(factory instanceof NoopLoggerFactory).toEqual(true)
 
       // Verify diagnostic logs
-      assertSpyCalls(diagTraceSpy, 1)
-      assertSpyCall(diagTraceSpy, 0, {
-        args: ['NoopLoggerFactoryProvider::getLoggerFactory', {
-          name,
-          version,
-          options,
-        }],
+      expect(diagTraceSpy).toHaveBeenCalledTimes(1)
+      expect(diagTraceSpy).toHaveBeenNthCalledWith(1, 'NoopLoggerFactoryProvider::getLoggerFactory', {
+        name,
+        version,
+        options,
       })
-      assertSpyCalls(diagWarnSpy, 1)
-      assertSpyCall(diagWarnSpy, 0, {
-        args: ['Creating a NoopLoggerFactory, no logs will be emitted'],
-      })
+      expect(diagWarnSpy).toHaveBeenCalledTimes(1)
+      expect(diagWarnSpy).toHaveBeenNthCalledWith(1, 'Creating a NoopLoggerFactory, no logs will be emitted')
     })
   })
 })
@@ -62,14 +52,12 @@ describe('NoopLoggerFactory', () => {
   })
 
   afterEach(() => {
-    restore()
+    vi.restoreAllMocks()
   })
 
   describe('createLogger', () => {
     it('should create a NoopLogger with correct diagnostics', () => {
-      const diagTraceSpy = spy(_diag, 'trace') as ReturnType<
-        typeof spy<DiagType>
-      >
+      const diagTraceSpy = vi.spyOn(_diag, 'trace')
 
       const options: LoggerOptions = {
         scope: 'test-scope',
@@ -78,14 +66,12 @@ describe('NoopLoggerFactory', () => {
 
       const logger = factory.createLogger(options)
 
-      assertExists(logger)
-      assertEquals(logger instanceof NoopLogger, true)
+      expect(logger).toBeDefined()
+      expect(logger instanceof NoopLogger).toEqual(true)
 
       // Verify diagnostic logs
-      assertSpyCalls(diagTraceSpy, 1)
-      assertSpyCall(diagTraceSpy, 0, {
-        args: ['NoopLoggerFactory::createLogger', { options }],
-      })
+      expect(diagTraceSpy).toHaveBeenCalledTimes(1)
+      expect(diagTraceSpy).toHaveBeenNthCalledWith(1, 'NoopLoggerFactory::createLogger', { options })
     })
   })
 })
@@ -98,14 +84,12 @@ describe('NoopLogger', () => {
   })
 
   afterEach(() => {
-    restore()
+    vi.restoreAllMocks()
   })
 
   describe('span context operations', () => {
     it('should handle span context operations with correct diagnostics', () => {
-      const diagTraceSpy = spy(_diag, 'trace') as ReturnType<
-        typeof spy<DiagType>
-      >
+      const diagTraceSpy = vi.spyOn(_diag, 'trace')
 
       const context = {
         traceId: 'test-trace-id',
@@ -116,13 +100,9 @@ describe('NoopLogger', () => {
       logger.setSpanContext(context)
       logger.clearSpanContext()
 
-      assertSpyCalls(diagTraceSpy, 2)
-      assertSpyCall(diagTraceSpy, 0, {
-        args: ['NoopLogger::setSpanContext', { context }],
-      })
-      assertSpyCall(diagTraceSpy, 1, {
-        args: ['NoopLogger::clearSpanContext'],
-      })
+      expect(diagTraceSpy).toHaveBeenCalledTimes(2)
+      expect(diagTraceSpy).toHaveBeenNthCalledWith(1, 'NoopLogger::setSpanContext', { context })
+      expect(diagTraceSpy).toHaveBeenNthCalledWith(2, 'NoopLogger::clearSpanContext')
     })
   })
 
@@ -138,9 +118,7 @@ describe('NoopLogger', () => {
 
     testCases.forEach(({ method }) => {
       it(`should handle ${method} method with correct diagnostics`, () => {
-        const diagTraceSpy = spy(_diag, 'trace') as ReturnType<
-          typeof spy<DiagType>
-        >
+        const diagTraceSpy = vi.spyOn(_diag, 'trace')
 
         const message = 'test message'
         const details = { key: 'value' }
@@ -152,17 +130,13 @@ describe('NoopLogger', () => {
         logger[method](message, details, eventInfo)
 
         // Verify diagnostic logs
-        assertSpyCalls(diagTraceSpy, 1)
-        assertSpyCall(diagTraceSpy, 0, {
-          args: [`NoopLogger::${method}`, { message, details, eventInfo }],
-        })
+        expect(diagTraceSpy).toHaveBeenCalledTimes(1)
+        expect(diagTraceSpy).toHaveBeenNthCalledWith(1, `NoopLogger::${method}`, { message, details, eventInfo })
       })
     })
 
     it('should handle write method with correct diagnostics', () => {
-      const diagTraceSpy = spy(_diag, 'trace') as ReturnType<
-        typeof spy<DiagType>
-      >
+      const diagTraceSpy = vi.spyOn(_diag, 'trace')
 
       const severity = Severity.INFO
       const message = 'test message'
@@ -173,10 +147,8 @@ describe('NoopLogger', () => {
 
       logger.write(severity, message, details, eventInfo)
 
-      assertSpyCalls(diagTraceSpy, 1)
-      assertSpyCall(diagTraceSpy, 0, {
-        args: ['NoopLogger::write', { severity, message, details, eventInfo }],
-      })
+      expect(diagTraceSpy).toHaveBeenCalledTimes(1)
+      expect(diagTraceSpy).toHaveBeenNthCalledWith(1, 'NoopLogger::write', { severity, message, details, eventInfo })
     })
   })
 })

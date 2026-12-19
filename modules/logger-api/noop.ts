@@ -21,11 +21,7 @@ export class NoopLoggerFactoryProvider implements LoggerFactoryProvider {
    * @param options
    * @returns
    */
-  getLoggerFactory(
-    name: string,
-    version?: string,
-    options?: LoggerFactoryOptions,
-  ): LoggerFactory {
+  getLoggerFactory(name: string, version?: string, options?: LoggerFactoryOptions): LoggerFactory {
     _diag.trace('NoopLoggerFactoryProvider::getLoggerFactory', {
       name,
       version,
@@ -57,9 +53,7 @@ export class NoopLoggerFactory implements LoggerFactory {
  * A logger that does nothing.
  */
 export class NoopLogger implements Logger {
-  setSpanContext(
-    context: { traceId?: string; spanId?: string; traceFlags?: number },
-  ): void {
+  setSpanContext(context: { traceId?: string; spanId?: string; traceFlags?: number }): void {
     _diag.trace('NoopLogger::setSpanContext', { context })
   }
 
@@ -91,12 +85,7 @@ export class NoopLogger implements Logger {
     _diag.trace('NoopLogger::fatal', { message, details, eventInfo })
   }
 
-  write(
-    severity: Severity,
-    message: any,
-    details?: any,
-    eventInfo?: EventInformation,
-  ): void {
+  write(severity: Severity, message: any, details?: any, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::write', { severity, message, details, eventInfo })
   }
 }

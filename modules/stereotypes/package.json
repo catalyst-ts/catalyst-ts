@@ -1,0 +1,33 @@
+{
+  "name": "@catalyst/stereotypes",
+  "version": "0.1.0",
+  "description": "Component stereotype decorators and component catalog",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst.git",
+    "directory": "modules/stereotypes"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

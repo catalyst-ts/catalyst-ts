@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { contentTypeToHeader, parseContentType } from './http_content_type.ts'
 import { MediaType } from './http_media_types.ts'
@@ -11,9 +10,7 @@ describe('Content Type', () => {
       expect(MediaType.Xml).toBe('application/xml')
       expect(MediaType.Text).toBe('text/plain')
       expect(MediaType.Csv).toBe('text/csv')
-      expect(MediaType.FormUrlEncoded).toBe(
-        'application/x-www-form-urlencoded',
-      )
+      expect(MediaType.FormUrlEncoded).toBe('application/x-www-form-urlencoded')
       expect(MediaType.MultipartFormData).toBe('multipart/form-data')
       expect(MediaType.Binary).toBe('application/octet-stream')
       expect(MediaType.Pdf).toBe('application/pdf')
@@ -24,12 +21,7 @@ describe('Content Type', () => {
 
   describe('Base Media Type Parsing', () => {
     it('should return simple content types unchanged', () => {
-      const simpleTypes = [
-        'application/json',
-        'text/plain',
-        'application/xml',
-        'image/png',
-      ]
+      const simpleTypes = ['application/json', 'text/plain', 'application/xml', 'image/png']
       simpleTypes.forEach((type) => {
         // Also verifies normalization (inputs in lowercase remain unchanged)
         expect(parseContentType(type).mediaType).toBe(type)
@@ -146,12 +138,7 @@ describe('Content Type', () => {
 
   describe('Vendor Type Extraction', () => {
     it('should return undefined for non-vendor content types', () => {
-      const types = [
-        'application/json',
-        'text/plain',
-        'application/xml',
-        'application/hal+json',
-      ]
+      const types = ['application/json', 'text/plain', 'application/xml', 'application/hal+json']
       types.forEach((type) => {
         expect(parseContentType(type).vendorType).toBeUndefined()
       })
@@ -202,9 +189,7 @@ describe('Content Type', () => {
     it('should throw error for empty content types', () => {
       const emptyInputs = ['', ' ', '\t', '\n']
       emptyInputs.forEach((input) => {
-        expect(() => parseContentType(input)).toThrow(
-          'Content type cannot be empty',
-        )
+        expect(() => parseContentType(input)).toThrow('Content type cannot be empty')
       })
     })
 
@@ -246,9 +231,7 @@ describe('Content Type', () => {
         'application/json; param name=value', // Space in parameter name
       ]
       invalidParams.forEach((input) => {
-        expect(() => parseContentType(input)).toThrow(
-          /Invalid parameter name|Parameter name cannot be empty/,
-        )
+        expect(() => parseContentType(input)).toThrow(/Invalid parameter name|Parameter name cannot be empty/)
       })
     })
 

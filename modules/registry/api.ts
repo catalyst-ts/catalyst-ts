@@ -30,9 +30,7 @@ export const RegistryAPI = {
    * @param name Optional name of the registry
    * @returns A Registry instance
    */
-  getRegistry<E extends EventContext = EventContext>(
-    name: string = 'default',
-  ): Registry<E> {
+  getRegistry<E extends EventContext = EventContext>(name: string = 'default'): Registry<E> {
     if (!registries.has(name)) {
       registries.set(name, provider.getRegistry<E>())
     }

@@ -7,19 +7,16 @@ import type { MessageSenderInput } from './message_sender.ts'
 /**
  * The sequence message attributes requires the sequenceId, sequenceLength and index of every item.
  */
-export type DocumentSequenceMessageAttributes =
-  & BasicMessageAttributes
-  & MessageSequenceAttributes
-  & Partial<MessageExpiryAttributes>
+export type DocumentSequenceMessageAttributes = BasicMessageAttributes &
+  MessageSequenceAttributes &
+  Partial<MessageExpiryAttributes>
 
 /**
  * When a large number of documents need to sent over a channel as a collection, it is common
  * to send them as a sequence.
  */
-export interface DocumentSequenceMessage<
-  Body = DocumentEnvelope,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, DocumentSequenceMessageAttributes> {}
+export interface DocumentSequenceMessage<Body = DocumentEnvelope, Principal = unknown>
+  extends BasicMessage<Body, Principal, DocumentSequenceMessageAttributes> {}
 
 /**
  * Function to read the id from a document.

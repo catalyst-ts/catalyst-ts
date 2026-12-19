@@ -1,3 +1,4 @@
+import './symbol_metadata.ts'
 import {
   type ComponentDetails,
   type ComponentName,
@@ -11,12 +12,8 @@ import {
   type StereotypeKind,
 } from './types.ts'
 
-const COMPONENT_DETAILS = Symbol(
-  '@catalyst/stereotypes.decorators.COMPONENT_DETAILS',
-)
-const MAPPING_DETAILS = Symbol(
-  '@catalyst/stereotypes.decorators.MAPPING_DETAILS',
-)
+const COMPONENT_DETAILS = Symbol('@catalyst/stereotypes.decorators.COMPONENT_DETAILS')
+const MAPPING_DETAILS = Symbol('@catalyst/stereotypes.decorators.MAPPING_DETAILS')
 
 /**
  * Internal memory of all components decorated.
@@ -100,10 +97,7 @@ export interface ComponentRegistration<T = unknown> extends ComponentDetails {
  * class CustomComponent {}
  * ```
  */
-export function Component(
-  name?: ComponentName,
-  metadata?: Record<string | number | symbol, unknown>,
-): any
+export function Component(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): any
 export function Component(options?: ComponentOptions): any
 export function Component(
   nameOrOptions?: ComponentName | ComponentOptions,
@@ -126,16 +120,11 @@ export function Component(
 
     // Validate name and namespace combination
     if (typeof options.name === 'symbol' && options.namespace !== undefined) {
-      throw new Error(
-        'Cannot specify a namespace when using a symbol as a component name',
-      )
+      throw new Error('Cannot specify a namespace when using a symbol as a component name')
     }
 
     // Validate stereotype if custom kind provided
-    if (
-      options.stereotype !== undefined &&
-      !isValidStereotypeKind(options.stereotype)
-    ) {
+    if (options.stereotype !== undefined && !isValidStereotypeKind(options.stereotype)) {
       throw new Error(`Invalid stereotype kind: ${String(options.stereotype)}`)
     }
 
@@ -145,13 +134,8 @@ export function Component(
     }
 
     // Validate namespace if provided
-    if (
-      options.namespace !== undefined &&
-      !isValidComponentNamespace(options.namespace)
-    ) {
-      throw new Error(
-        `Invalid component namespace: ${String(options.namespace)}`,
-      )
+    if (options.namespace !== undefined && !isValidComponentNamespace(options.namespace)) {
+      throw new Error(`Invalid component namespace: ${String(options.namespace)}`)
     }
 
     const details: ComponentDetails = {
@@ -182,10 +166,7 @@ export function Component(
  * ```
  */
 export function Service(options?: Omit<ComponentOptions, 'stereotype'>): any
-export function Service(
-  name?: ComponentName,
-  metadata?: Record<string | number | symbol, unknown>,
-): any
+export function Service(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): any
 export function Service(
   nameOrOptions?: ComponentName | Omit<ComponentOptions, 'stereotype'>,
   maybeMetadata?: Record<string | number | symbol, unknown>,
@@ -215,10 +196,7 @@ export function Service(
  * ```
  */
 export function Repository(options?: Omit<ComponentOptions, 'stereotype'>): any
-export function Repository(
-  name?: ComponentName,
-  metadata?: Record<string | number | symbol, unknown>,
-): any
+export function Repository(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): any
 export function Repository(
   nameOrOptions?: ComponentName | Omit<ComponentOptions, 'stereotype'>,
   maybeMetadata?: Record<string | number | symbol, unknown>,
@@ -248,10 +226,7 @@ export function Repository(
  * ```
  */
 export function Controller(options?: Omit<ComponentOptions, 'stereotype'>): any
-export function Controller(
-  name?: ComponentName,
-  metadata?: Record<string | number | symbol, unknown>,
-): any
+export function Controller(name?: ComponentName, metadata?: Record<string | number | symbol, unknown>): any
 export function Controller(
   nameOrOptions?: ComponentName | Omit<ComponentOptions, 'stereotype'>,
   maybeMetadata?: Record<string | number | symbol, unknown>,
@@ -310,18 +285,13 @@ export function getComponentDetails(target: any): ComponentDetails | undefined {
  * }
  * ```
  */
-export function mapping(
-  pattern: MappingPattern,
-  metadata?: Record<string | number | symbol, unknown>,
-): any {
+export function mapping(pattern: MappingPattern, metadata?: Record<string | number | symbol, unknown>): any {
   return function (target: unknown, context: MethodDecoratorContext): any {
     if (context.kind !== 'method') {
       throw new Error('Mapping decorator can only be used on methods')
     }
     if (context.static || context.private) {
-      throw new Error(
-        'Mapping decorator can only be used on public instance methods',
-      )
+      throw new Error('Mapping decorator can only be used on public instance methods')
     }
     if (!isValidMappingPattern(pattern)) {
       throw new Error(`Invalid mapping pattern: ${pattern}`)
@@ -342,10 +312,7 @@ export function mapping(
  * @param methodName - The name of the method
  * @returns The mapping details or undefined if not decorated
  */
-export function getMappingDetails(
-  target: any,
-  methodName: string | symbol,
-): MappingDetails | undefined {
+export function getMappingDetails(target: any, methodName: string | symbol): MappingDetails | undefined {
   try {
     return target[Symbol.metadata]?.[MAPPING_DETAILS]?.get(methodName)
   } catch {
@@ -359,9 +326,7 @@ export function getMappingDetails(
  * @param target - The class to get the mapping details from
  * @returns A Map of method names to their mapping details
  */
-export function getAllMappingDetails(
-  target: any,
-): Map<string | symbol, MappingDetails> {
+export function getAllMappingDetails(target: any): Map<string | symbol, MappingDetails> {
   try {
     return target[Symbol.metadata]?.[MAPPING_DETAILS] ?? new Map()
   } catch {
@@ -411,39 +376,27 @@ export interface QueryComponentsInput {
  * })
  * ```
  */
-export function queryComponents(
-  query: QueryComponentsInput = {},
-): ComponentRegistration[] {
+export function queryComponents(query: QueryComponentsInput = {}): ComponentRegistration[] {
   return components.filter((component) => {
     // Filter by stereotype if provided
-    if (
-      query.stereotype !== undefined &&
-      component.stereotype !== query.stereotype
-    ) {
+    if (query.stereotype !== undefined && component.stereotype !== query.stereotype) {
       return false
     }
 
     // Filter by namespace if provided
     if (
       typeof query.namespace === 'string' &&
-      (typeof component.namespace !== 'string' ||
-        !component.namespace.startsWith(query.namespace))
+      (typeof component.namespace !== 'string' || !component.namespace.startsWith(query.namespace))
     ) {
       return false
     }
 
     // Filter by name if provided
-    if (
-      typeof query.name === 'string' &&
-      (typeof component.name !== 'string' || component.name !== query.name)
-    ) {
+    if (typeof query.name === 'string' && (typeof component.name !== 'string' || component.name !== query.name)) {
       return false
     }
 
-    if (
-      typeof query.name === 'symbol' &&
-      (typeof component.name !== 'symbol' || component.name !== query.name)
-    ) {
+    if (typeof query.name === 'symbol' && (typeof component.name !== 'symbol' || component.name !== query.name)) {
       return false
     }
 

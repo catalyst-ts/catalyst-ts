@@ -735,9 +735,7 @@ export function normalizeRequestHeader(headerName: string): string {
  * @param headers
  * @returns
  */
-export function parseRequestHeaders(
-  headers: Record<string, string[]>,
-): Record<string, string[]> {
+export function parseRequestHeaders(headers: Record<string, string[]>): Record<string, string[]> {
   return Object.assign(
     {},
     ...Object.entries(headers).map(([header, value]) => ({
@@ -767,9 +765,7 @@ export function normalizeResponseHeader(headerName: string): string {
  * @param headers
  * @returns
  */
-export function parseResponseHeaders(
-  headers: Record<string, string[]>,
-): Record<string, string[]> {
+export function parseResponseHeaders(headers: Record<string, string[]>): Record<string, string[]> {
   return Object.assign(
     {},
     ...Object.entries(headers).map(([header, value]) => ({

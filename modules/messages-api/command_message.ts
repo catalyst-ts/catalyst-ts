@@ -19,9 +19,7 @@ export interface Command<Parameters = Record<string, unknown>> {
 /**
  * Attributes that may be included in a Command Message Header.
  */
-export type CommandMessageAttributes =
-  & BasicMessageAttributes
-  & Partial<MessageExpiryAttributes>
+export type CommandMessageAttributes = BasicMessageAttributes & Partial<MessageExpiryAttributes>
 
 /**
  * A command message instructs the receiver to perform a command. This can be a remote procedure
@@ -36,7 +34,5 @@ export type CommandMessageAttributes =
  * to do something with the message. However, it may have expiry times, because the sender may
  * not want the receiver to act on a message after a certain time.
  */
-export interface CommandMessage<
-  Body = Command,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, CommandMessageAttributes> {}
+export interface CommandMessage<Body = Command, Principal = unknown>
+  extends BasicMessage<Body, Principal, CommandMessageAttributes> {}

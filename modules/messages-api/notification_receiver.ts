@@ -18,9 +18,7 @@ export interface NotificationReceiver<
    * @param message
    * @returns
    */
-  onNotification: (
-    message: Notification,
-  ) => Promise<MessageSenderInput<Acknowledgement>>
+  onNotification: (message: Notification) => Promise<MessageSenderInput<Acknowledgement>>
 }
 
 /**

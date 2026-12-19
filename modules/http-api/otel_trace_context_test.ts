@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { buildTraceContext, parseTraceContext, traceContextToHeaders } from './otel_trace_context.ts'
 
@@ -58,7 +57,39 @@ describe('OpenTelemetry Trace Context', () => {
   })
 
   describe('parseTraceContext', () => {
-    // ... existing parseTraceContext tests ...
+    const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
+
+    it('should parse a valid traceparent header', () => {
+      expect(parseTraceContext({ traceparent })).toEqual({
+        traceId: '0af7651916cd43dd8448eb211c80319c',
+        spanId: 'b7ad6b7169203331',
+        traceFlags: 1,
+        traceState: undefined,
+      })
+    })
+
+    it('should include the tracestate header', () => {
+      const context = parseTraceContext({ traceparent, tracestate: 'congo=t61rcWkgMzE' })
+      expect(context?.traceState).toBe('congo=t61rcWkgMzE')
+    })
+
+    it('should return undefined when there is no traceparent header', () => {
+      expect(parseTraceContext({})).toBeUndefined()
+    })
+
+    it('should return undefined for more than one traceparent header', () => {
+      expect(parseTraceContext({ traceparent: [traceparent, traceparent] })).toBeUndefined()
+    })
+
+    it('should return undefined for a malformed traceparent header', () => {
+      expect(parseTraceContext({ traceparent: '00-xyz-b7ad6b7169203331-01' })).toBeUndefined()
+      expect(
+        parseTraceContext({ traceparent: '01-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01' }),
+      ).toBeUndefined()
+      expect(
+        parseTraceContext({ traceparent: '00-0AF7651916CD43DD8448EB211C80319C-b7ad6b7169203331-01' }),
+      ).toBeUndefined()
+    })
   })
 
   describe('traceContextToHeaders', () => {

@@ -38,9 +38,7 @@ const TRACEPARENT_REGEX = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/
  * @param headers Normalized HTTP headers
  * @returns TraceContext if valid, undefined otherwise
  */
-export function parseTraceContext(
-  headers: Record<string, string | string[]>,
-): TraceContext | undefined {
+export function parseTraceContext(headers: Record<string, string | string[]>): TraceContext | undefined {
   const traceparent = headers[TRACEPARENT_HEADER]
   if (traceparent === undefined || Array.isArray(traceparent)) {
     return undefined
@@ -81,16 +79,14 @@ export function buildTraceContext(params?: {
   traceState?: string
 }): TraceContext {
   // Generate random trace ID if not provided (32 hex chars = 16 bytes)
-  const traceId = params?.traceId ?? Array.from(
-    crypto.getRandomValues(new Uint8Array(16)),
-    (byte) => byte.toString(16).padStart(2, '0'),
-  ).join('')
+  const traceId =
+    params?.traceId ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
   // Generate random span ID if not provided (16 hex chars = 8 bytes)
-  const spanId = params?.spanId ?? Array.from(
-    crypto.getRandomValues(new Uint8Array(8)),
-    (byte) => byte.toString(16).padStart(2, '0'),
-  ).join('')
+  const spanId =
+    params?.spanId ??
+    Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
   // Default trace flags to 1 (sampled) if not provided
   const traceFlags = params?.traceFlags ?? 1

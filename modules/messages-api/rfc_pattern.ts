@@ -23,10 +23,7 @@ export interface RPC<Parameters = Record<string, unknown>> {
  * The header for a Remote Procedure Invocation request.
  * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
-export type RPCMessageAttributes =
-  & CommandMessageAttributes
-  & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes
+export type RPCMessageAttributes = CommandMessageAttributes & ReturnAddressAttributes & CorrelationIdentifierAttributes
 
 /**
  * An RPC (Remote Procedure Call) request message instructs the receiver to execute a specific procedure
@@ -45,10 +42,8 @@ export type RPCMessageAttributes =
  * The message may have an expiration time, after which the sender may no longer require the procedure to be
  * executed.
  */
-export interface RPCMessage<
-  Body = RPC,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, RPCMessageAttributes> {}
+export interface RPCMessage<Body = RPC, Principal = unknown>
+  extends BasicMessage<Body, Principal, RPCMessageAttributes> {}
 
 /**
  * An opinionated body of an RPC reply, containing the result of the procedure execution.
@@ -65,9 +60,7 @@ export interface RPCResult<Result = unknown> {
 /**
  * Attributes for a Remote Procedure Invocation reply, includes a correlation identifier.
  */
-export type RPCResultMessageAttributes =
-  & EventMessageAttributes
-  & CorrelationIdentifierAttributes
+export type RPCResultMessageAttributes = EventMessageAttributes & CorrelationIdentifierAttributes
 
 /**
  * An RPC (Remote Procedure Call) reply message contains the result of executing a procedure invoked by an
@@ -82,7 +75,5 @@ export type RPCResultMessageAttributes =
  * procedure execution to proceed with its processing. The reply may also include additional metadata or attributes
  * relevant to the procedure's outcome.
  */
-export interface RPCResultMessage<
-  Body = RPCResult,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, RPCResultMessageAttributes> {}
+export interface RPCResultMessage<Body = RPCResult, Principal = unknown>
+  extends BasicMessage<Body, Principal, RPCResultMessageAttributes> {}

@@ -27,12 +27,11 @@ export type MessageSenderSuccessOutput<Message extends BasicMessage = BasicMessa
 /**
  * Response from calling `sendMessage` that indicates the message was not sent.
  */
-export type MessageSenderFaultOutput<Message extends BasicMessage = BasicMessage> =
-  & Pick<
-    Message,
-    'messageId' | 'attributes'
-  >
-  & ExceptionDetails
+export type MessageSenderFaultOutput<Message extends BasicMessage = BasicMessage> = Pick<
+  Message,
+  'messageId' | 'attributes'
+> &
+  ExceptionDetails
 
 /**
  * Response from calling `sendMessageBatch`
@@ -54,10 +53,7 @@ export interface MessageSender<Message extends BasicMessage = BasicMessage, Opti
    * @returns - the message id and attributes of the message sent
    * @throws - if the message cannot be sent
    */
-  sendMessage: (
-    message: MessageSenderInput<Message>,
-    options?: Options,
-  ) => Promise<MessageSenderSuccessOutput<Message>>
+  sendMessage: (message: MessageSenderInput<Message>, options?: Options) => Promise<MessageSenderSuccessOutput<Message>>
 
   /**
    * Send a batch of messages to the channel.

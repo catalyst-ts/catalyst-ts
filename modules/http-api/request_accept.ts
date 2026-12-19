@@ -54,10 +54,7 @@ function validateMediaRange(value: string): string {
   // Split the media type on '/'
   const [type, subtype, ...extra] = mediaType.trim().split('/')
 
-  if (
-    type === undefined || type.trim().length === 0 ||
-    subtype === undefined || subtype.trim().length === 0
-  ) {
+  if (type === undefined || type.trim().length === 0 || subtype === undefined || subtype.trim().length === 0) {
     throw new Error('Media range must include both type and subtype')
   }
 
@@ -211,9 +208,7 @@ function parseSingle(value: string): Accept {
   // Split on commas but ignore commas that appear within quoted strings.
   const parts = value.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
 
-  const mediaRanges = parts
-    .map((part) => parseMediaRange(part))
-    .sort((a, b) => b.quality - a.quality) // Sort by descending quality
+  const mediaRanges = parts.map((part) => parseMediaRange(part)).sort((a, b) => b.quality - a.quality) // Sort by descending quality
 
   return { mediaRanges }
 }

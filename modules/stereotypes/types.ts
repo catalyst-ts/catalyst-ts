@@ -40,9 +40,7 @@ export const Stereotype: Record<string, Stereotype> = {
  *    * Numbers [0-9]
  *    * Special characters: plus (+), period (.), hyphen (-)
  */
-export function isValidStereotypeKind(
-  stereotype: Stereotype | string,
-): boolean {
+export function isValidStereotypeKind(stereotype: Stereotype | string): boolean {
   if (typeof stereotype !== 'string') return true
   return /^[a-zA-Z][a-zA-Z0-9+.-]*$/.test(stereotype)
 }
@@ -102,11 +100,7 @@ export function isValidComponentNamespace(namespace: string): boolean {
   if (namespace.length === 0) return false
 
   // Check for invalid start/end dots and consecutive dots
-  if (
-    namespace.startsWith('.') ||
-    namespace.endsWith('.') ||
-    namespace.includes('..')
-  ) return false
+  if (namespace.startsWith('.') || namespace.endsWith('.') || namespace.includes('..')) return false
 
   // Split into segments and validate each one
   const segments = namespace.split('.')

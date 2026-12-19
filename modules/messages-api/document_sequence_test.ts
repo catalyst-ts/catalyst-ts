@@ -1,6 +1,4 @@
-import { assertEquals } from '@std/assert'
-import { beforeEach, describe, it } from '@std/testing/bdd'
-import { type Spy, spy } from '@std/testing/mock'
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 import { DocumentSequence } from './document_sequence.ts'
 import { DocumentSequenceSender } from './document_sequence_sender.ts'
@@ -19,6 +17,8 @@ interface TestAttributes extends MessageAttributes {
   documentType: string
   priority: number
 }
+
+type TestSender = MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>>
 
 describe('DocumentSequence', () => {
   let documents: TestDocument[]
@@ -44,21 +44,21 @@ describe('DocumentSequence', () => {
         priority: doc.value > 200 ? 1 : 2,
       }))
 
-      assertEquals(messages.length, 3)
+      expect(messages.length).toEqual(3)
 
       // Verify first message
-      assertEquals(messages[0].attributes?.sequenceId, 'test-sequence')
-      assertEquals(messages[0].attributes?.sequenceIndex, 0)
-      assertEquals(messages[0].attributes?.sequenceLength, 3)
-      assertEquals(messages[0].attributes?.documentType, 'test')
-      assertEquals(messages[0].attributes?.priority, 2)
-      assertEquals(messages[0].body.documentId, 'doc1')
-      assertEquals(messages[0].body.data, documents[0])
+      expect(messages[0].attributes?.sequenceId).toEqual('test-sequence')
+      expect(messages[0].attributes?.sequenceIndex).toEqual(0)
+      expect(messages[0].attributes?.sequenceLength).toEqual(3)
+      expect(messages[0].attributes?.documentType).toEqual('test')
+      expect(messages[0].attributes?.priority).toEqual(2)
+      expect(messages[0].body.documentId).toEqual('doc1')
+      expect(messages[0].body.data).toEqual(documents[0])
 
       // Verify last message
-      assertEquals(messages[2].attributes?.sequenceIndex, 2)
-      assertEquals(messages[2].attributes?.priority, 1)
-      assertEquals(messages[2].body.documentId, 'doc3')
+      expect(messages[2].attributes?.sequenceIndex).toEqual(2)
+      expect(messages[2].attributes?.priority).toEqual(1)
+      expect(messages[2].body.documentId).toEqual('doc3')
     })
   })
 
@@ -77,13 +77,13 @@ describe('DocumentSequence', () => {
         priority: 1,
       }))
 
-      assertEquals(messages.length, 3)
+      expect(messages.length).toEqual(3)
 
       // Verify sequence metadata
-      assertEquals(messages[0].attributes?.sequenceIndex, 5)
-      assertEquals(messages[0].attributes?.sequenceLength, 10)
-      assertEquals(messages[1].attributes?.sequenceIndex, 6)
-      assertEquals(messages[2].attributes?.sequenceIndex, 7)
+      expect(messages[0].attributes?.sequenceIndex).toEqual(5)
+      expect(messages[0].attributes?.sequenceLength).toEqual(10)
+      expect(messages[1].attributes?.sequenceIndex).toEqual(6)
+      expect(messages[2].attributes?.sequenceIndex).toEqual(7)
     })
   })
 
@@ -100,7 +100,7 @@ describe('DocumentSequence', () => {
         priority: 1,
       }))
 
-      assertEquals(messages.length, 0)
+      expect(messages.length).toEqual(0)
     })
 
     it('should handle adding documents in multiple batches', () => {
@@ -120,9 +120,9 @@ describe('DocumentSequence', () => {
         priority: 1,
       }))
 
-      assertEquals(messages.length, 3)
-      assertEquals(messages[0].body.documentId, 'doc1')
-      assertEquals(messages[2].body.documentId, 'doc3')
+      expect(messages.length).toEqual(3)
+      expect(messages[0].body.documentId).toEqual('doc1')
+      expect(messages[2].body.documentId).toEqual('doc3')
     })
   })
 
@@ -140,10 +140,10 @@ describe('DocumentSequence', () => {
         extra: `extra-${doc.id}`,
       }))
 
-      assertEquals(messages[0].attributes?.sequenceId, 'test-sequence')
-      assertEquals(messages[0].attributes?.documentType, 'test')
-      assertEquals(messages[0].attributes?.priority, 1)
-      assertEquals(messages[0].attributes?.extra, 'extra-doc1')
+      expect(messages[0].attributes?.sequenceId).toEqual('test-sequence')
+      expect(messages[0].attributes?.documentType).toEqual('test')
+      expect(messages[0].attributes?.priority).toEqual(1)
+      expect(messages[0].attributes?.extra).toEqual('extra-doc1')
     })
   })
 
@@ -162,8 +162,8 @@ describe('DocumentSequence', () => {
         priority: 1,
       }))
 
-      assertEquals(messages[0].attributes?.sequenceLength, 100)
-      assertEquals(messages[0].attributes?.sequenceIndex, 0)
+      expect(messages[0].attributes?.sequenceLength).toEqual(100)
+      expect(messages[0].attributes?.sequenceIndex).toEqual(0)
     })
 
     it('should calculate sequence length from documents if not specified', () => {
@@ -178,8 +178,8 @@ describe('DocumentSequence', () => {
         priority: 1,
       }))
 
-      assertEquals(messages[0].attributes?.sequenceLength, 3)
-      assertEquals(messages[2].attributes?.sequenceLength, 3)
+      expect(messages[0].attributes?.sequenceLength).toEqual(3)
+      expect(messages[2].attributes?.sequenceLength).toEqual(3)
     })
   })
 })
@@ -187,7 +187,7 @@ describe('DocumentSequence', () => {
 describe('DocumentSequenceSender', () => {
   let documents: TestDocument[]
   let sequence: DocumentSequence<TestDocument>
-  let channelSender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>>
+  let channelSender: TestSender
   let sequenceSender: DocumentSequenceSender<TestDocument>
 
   beforeEach(() => {
@@ -205,14 +205,14 @@ describe('DocumentSequenceSender', () => {
 
     // Create a mock channel sender with correct types
     channelSender = {
-      sendMessage: spy(async (message) => ({
+      sendMessage: vi.fn<TestSender['sendMessage']>(async (message) => ({
         messageId: 'test',
         channel: 'test-channel',
         principal: 'test-principal',
         sentAt: new Date().toISOString(),
         ...message,
       })),
-      sendMessageBatch: spy(async (messages) => ({
+      sendMessageBatch: vi.fn<TestSender['sendMessageBatch']>(async (messages) => ({
         results: messages.map((m) => ({
           messageId: 'test',
           channel: 'test-channel',
@@ -229,7 +229,7 @@ describe('DocumentSequenceSender', () => {
   describe('fromMessageSender', () => {
     it('should create a sequence sender from channel sender', () => {
       const sender = DocumentSequenceSender.fromMessageSender(channelSender)
-      assertEquals(typeof sender.sendDocumentSequence, 'function')
+      expect(typeof sender.sendDocumentSequence).toEqual('function')
     })
   })
 
@@ -244,12 +244,12 @@ describe('DocumentSequenceSender', () => {
       })
 
       // Verify batch was sent correctly
-      assertEquals(result.results.length, 3)
+      expect(result.results.length).toEqual(3)
 
       // Verify the message was sent with correct data
-      const sendBatchSpy = channelSender.sendMessageBatch as Spy
-      const sentMessages = sendBatchSpy.calls[0].args[0]
-      assertEquals(sentMessages[0].body.documentId, 'doc1')
+      const sendBatchSpy = channelSender.sendMessageBatch as Mock
+      const sentMessages = sendBatchSpy.mock.calls[0][0]
+      expect(sentMessages[0].body.documentId).toEqual('doc1')
     })
 
     it('should send sequence with sender options', async () => {
@@ -265,8 +265,8 @@ describe('DocumentSequenceSender', () => {
       })
 
       // Verify sender options were passed through
-      const sendBatchSpy = channelSender.sendMessageBatch as Spy
-      assertEquals(sendBatchSpy.calls[0].args[1], senderOptions)
+      const sendBatchSpy = channelSender.sendMessageBatch as Mock
+      expect(sendBatchSpy.mock.calls[0][1]).toEqual(senderOptions)
     })
 
     it('should handle sequence without custom attributes', async () => {
@@ -275,10 +275,10 @@ describe('DocumentSequenceSender', () => {
       })
 
       // Verify messages were sent with only sequence attributes
-      assertEquals(result.results.length, 3)
-      assertEquals(result.results[0].attributes?.sequenceId, 'test-sequence')
-      assertEquals(result.results[0].attributes?.sequenceIndex, 0)
-      assertEquals(result.results[0].attributes?.sequenceLength, 3)
+      expect(result.results.length).toEqual(3)
+      expect(result.results[0].attributes?.sequenceId).toEqual('test-sequence')
+      expect(result.results[0].attributes?.sequenceIndex).toEqual(0)
+      expect(result.results[0].attributes?.sequenceLength).toEqual(3)
     })
 
     it('should send sequence segment correctly', async () => {
@@ -299,20 +299,20 @@ describe('DocumentSequenceSender', () => {
       })
 
       // Verify segment metadata
-      assertEquals(result.results.length, 2)
-      assertEquals(result.results[0].attributes?.sequenceIndex, 5)
-      assertEquals(result.results[0].attributes?.sequenceLength, 10)
-      assertEquals(result.results[1].attributes?.sequenceIndex, 6)
+      expect(result.results.length).toEqual(2)
+      expect(result.results[0].attributes?.sequenceIndex).toEqual(5)
+      expect(result.results[0].attributes?.sequenceLength).toEqual(10)
+      expect(result.results[1].attributes?.sequenceIndex).toEqual(6)
     })
   })
 
   describe('error handling', () => {
     it('should propagate channel sender errors', async () => {
       const errorSender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>> = {
-        sendMessage: spy(async () => {
+        sendMessage: vi.fn<TestSender['sendMessage']>(async () => {
           throw new Error('Channel error')
         }),
-        sendMessageBatch: spy(async () => {
+        sendMessageBatch: vi.fn<TestSender['sendMessageBatch']>(async () => {
           throw new Error('Channel error')
         }),
       }
@@ -325,7 +325,7 @@ describe('DocumentSequenceSender', () => {
         throw new Error('Should have thrown')
       } catch (error: unknown) {
         if (error instanceof Error) {
-          assertEquals(error.message, 'Channel error')
+          expect(error.message).toEqual('Channel error')
         } else {
           throw new Error('Unexpected error type')
         }
@@ -351,14 +351,14 @@ describe('DocumentSequenceSender', () => {
       })
 
       // Verify complete flow using spy to check sent messages
-      assertEquals(result.results.length, 3)
-      const sendBatchSpy = channelSender.sendMessageBatch as Spy
-      const sentMessages = sendBatchSpy.calls[0].args[0]
+      expect(result.results.length).toEqual(3)
+      const sendBatchSpy = channelSender.sendMessageBatch as Mock
+      const sentMessages = sendBatchSpy.mock.calls[0][0]
 
-      assertEquals(sentMessages[0].body.documentId, 'doc1')
-      assertEquals(sentMessages[0].attributes?.priority, 2)
-      assertEquals(sentMessages[2].body.documentId, 'doc3')
-      assertEquals(sentMessages[2].attributes?.priority, 1)
+      expect(sentMessages[0].body.documentId).toEqual('doc1')
+      expect(sentMessages[0].attributes?.priority).toEqual(2)
+      expect(sentMessages[2].body.documentId).toEqual('doc3')
+      expect(sentMessages[2].attributes?.priority).toEqual(1)
     })
   })
 })

@@ -74,13 +74,13 @@ export type FilterPhase = 'before' | 'target' | 'after'
  * Provides context about where in the chain the error occurred.
  */
 abstract class FilterChainError extends Error {
-  constructor(
-    message: string,
-    public readonly phase: FilterPhase,
-    public readonly filterIndex?: number,
-    cause?: unknown,
-  ) {
+  readonly phase: FilterPhase
+  readonly filterIndex?: number
+
+  constructor(message: string, phase: FilterPhase, filterIndex?: number, cause?: unknown) {
     super(message, { cause })
+    this.phase = phase
+    this.filterIndex = filterIndex
   }
 }
 
@@ -108,12 +108,7 @@ export class FilterChainConfigError extends FilterChainError {
 export class FilterOperationError extends FilterChainError {
   override readonly name = 'FilterOperationError'
 
-  constructor(
-    message: string,
-    phase: FilterPhase,
-    filterIndex: number,
-    cause: unknown,
-  ) {
+  constructor(message: string, phase: FilterPhase, filterIndex: number, cause: unknown) {
     super(message, phase, filterIndex, cause)
   }
 }
@@ -148,8 +143,7 @@ export interface ExecuteTarget<Event, Result, Context> {
  * This can be either a target function or a filter's execute method.
  */
 export type FilterChainTarget<Event, Result, Context> =
-  | ExecuteTarget<Event, Result, Context>
-  | ExecuteFn<Event, Result, Context>
+  ExecuteTarget<Event, Result, Context> | ExecuteFn<Event, Result, Context>
 
 /**
  * Builder interface for constructing a filter chain.
@@ -231,10 +225,16 @@ export interface FilterChain<Event, Result, Context> {
  * Implements the complete filter chain execution flow with error handling.
  */
 export class DefaultFilterChain<Event, Result, Context> implements FilterChain<Event, Result, Context> {
+  private readonly filters: Filter<unknown, unknown, Context, unknown, unknown>[]
+  private readonly target?: FilterChainTarget<unknown, unknown, Context>
+
   constructor(
-    private readonly filters: Filter<unknown, unknown, Context, unknown, unknown>[],
-    private readonly target?: FilterChainTarget<unknown, unknown, Context>,
-  ) {}
+    filters: Filter<unknown, unknown, Context, unknown, unknown>[],
+    target?: FilterChainTarget<unknown, unknown, Context>,
+  ) {
+    this.filters = filters
+    this.target = target
+  }
 
   async execute(event: Event, context: Context): Promise<Result> {
     // Validate chain configuration
@@ -259,12 +259,7 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
           forward = await filter.before(events[depth], context)
         }
       } catch (e: unknown) {
-        error = new FilterOperationError(
-          `Filter ${depth} before operation failed`,
-          'before',
-          depth,
-          e,
-        )
+        error = new FilterOperationError(`Filter ${depth} before operation failed`, 'before', depth, e)
       }
       events[depth + 1] = forward
       results[depth + 1] = undefined
@@ -282,10 +277,7 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
           results[depth] = await this.target.execute(events[depth], context)
         }
       } catch (e: unknown) {
-        error = new TargetExecutionError(
-          'Target execution failed',
-          e,
-        )
+        error = new TargetExecutionError('Target execution failed', e)
       }
       depth--
     }
@@ -299,12 +291,7 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
           backward = await filter.success(events[depth], results[depth + 1], context)
           error = undefined
         } catch (e: unknown) {
-          error = new FilterOperationError(
-            `Filter ${depth} success operation failed`,
-            'after',
-            depth,
-            e,
-          )
+          error = new FilterOperationError(`Filter ${depth} success operation failed`, 'after', depth, e)
         }
       } else if (error !== undefined && filter.failure !== undefined) {
         try {
@@ -314,12 +301,7 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
           // A handler that rethrows the error it was given passes it on to the outer filters
           // unchanged, so their failure handlers (cleanup, error mapping) still run.
           if (e !== error) {
-            error = new FilterOperationError(
-              `Filter ${depth} failure handler failed`,
-              'after',
-              depth,
-              e,
-            )
+            error = new FilterOperationError(`Filter ${depth} failure handler failed`, 'after', depth, e)
           }
         }
       }
@@ -343,7 +325,8 @@ export class DefaultFilterChainBuilder<
   Context = unknown,
   TargetEvent = Event,
   TargetResult = Result,
-> implements FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult> {
+> implements FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult>
+{
   private filters: Filter<unknown, unknown, Context, unknown, unknown>[] = []
   private target?: FilterChainTarget<TargetEvent, TargetResult, Context>
 

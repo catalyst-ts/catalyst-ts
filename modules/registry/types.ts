@@ -66,11 +66,7 @@ export interface EventContext {
  * @param event - Optional event context for scoped instances
  * @returns Promise<T> - The created instance
  */
-export type FactoryFn<
-  T = unknown,
-  E extends EventContext = EventContext,
-  R extends Registry<E> = Registry<E>,
-> = (
+export type FactoryFn<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> = (
   registry: R,
   event?: E,
   parameters?: KeyParameters,
@@ -92,9 +88,7 @@ export interface ComponentBuilder<T = unknown> {
  *
  * @template T - The type of object the builder creates
  */
-export type BuilderConstructor<T = unknown> = new (
-  ...args: any[]
-) => ComponentBuilder<T>
+export type BuilderConstructor<T = unknown> = new (...args: any[]) => ComponentBuilder<T>
 
 /**
  * Union type representing ways to provide instance creation logic.
@@ -104,13 +98,8 @@ export type BuilderConstructor<T = unknown> = new (
  * @template E - The event type
  * @template R - The registry type
  */
-export type Provider<
-  T = unknown,
-  E extends EventContext = EventContext,
-  R extends Registry<E> = Registry<E>,
-> =
-  | FactoryFn<T, E, R>
-  | BuilderConstructor<T>
+export type Provider<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> =
+  FactoryFn<T, E, R> | BuilderConstructor<T>
 
 /**
  * Interface for managing instance lifecycles.
@@ -131,9 +120,7 @@ export interface LifecycleManager<T = unknown> {
  *
  * @template T - The type of instance being managed
  */
-export type LifecycleManagerCtor<T = unknown> = new (
-  instance: T,
-) => LifecycleManager<T>
+export type LifecycleManagerCtor<T = unknown> = new (instance: T) => LifecycleManager<T>
 
 /**
  * Function type for late binding of dependencies.
@@ -143,11 +130,7 @@ export type LifecycleManagerCtor<T = unknown> = new (
  * @template E - The event type
  * @template R - The registry type
  */
-export type LateBindingFn<
-  T = unknown,
-  E extends EventContext = EventContext,
-  R extends Registry<E> = Registry<E>,
-> = (
+export type LateBindingFn<T = unknown, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> = (
   instance: T,
   registry: R,
   event?: E,
@@ -231,13 +214,8 @@ export interface Registry<E extends EventContext = EventContext> {
    * @param scope - Lifecycle scope for instances
    * @param provider - Provider for creating instances
    */
-  add:
-    & (<T = unknown>(
-      key: ComponentKey,
-      scope: Scope,
-      provider: Provider<T>,
-    ) => void)
-    & (<T = unknown>(options: RegistrationOptions<T>) => void)
+  add: (<T = unknown>(key: ComponentKey, scope: Scope, provider: Provider<T>) => void) &
+    (<T = unknown>(options: RegistrationOptions<T>) => void)
   /**
    * Creates an alias for an existing registration.
    * @param alias - The new key to use as an alias
@@ -250,9 +228,8 @@ export interface Registry<E extends EventContext = EventContext> {
    * @param key - The key to locate
    * @param event - Optional event context
    */
-  locate:
-    & (<T = unknown>(key: ComponentKey, event?: E) => Promise<T>)
-    & (<T = unknown>(options: LocateOptions<E>) => Promise<T>)
+  locate: (<T = unknown>(key: ComponentKey, event?: E) => Promise<T>) &
+    (<T = unknown>(options: LocateOptions<E>) => Promise<T>)
   /**
    * Destroys instances managed by the registry.
    * @param event - Optional event to scope the destruction
@@ -278,9 +255,7 @@ export interface RegistryProvider {
 /**
  * This is a placeholder for required variables which have not be bound yet.
  */
-export const REQUIRED_TOKEN = Symbol.for(
-  '@catalyst/registry.types.REQUIRED_TOKEN',
-)
+export const REQUIRED_TOKEN = Symbol.for('@catalyst/registry.types.REQUIRED_TOKEN')
 
 /**
  * Indicates that the variable which is to be bound is required.
@@ -294,9 +269,7 @@ export const $required = <T = unknown>(): T => {
 /**
  * This is a placeholder for optional variables which have not be bound yet.
  */
-export const OPTIONAL_TOKEN = Symbol.for(
-  '@catalyst/registry.types.OPTIONAL_TOKEN',
-)
+export const OPTIONAL_TOKEN = Symbol.for('@catalyst/registry.types.OPTIONAL_TOKEN')
 
 /**
  * Indicates that the variable which is to be bound is optional.

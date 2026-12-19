@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { HttpStatusCode, parseHttpStatusCode } from './http_status_code.ts'
 
@@ -156,11 +155,7 @@ describe('HTTP Status', () => {
       })
 
       it('should reject invalid number types', () => {
-        const invalidInputs = [
-          Number.NaN,
-          Number.POSITIVE_INFINITY,
-          Number.NEGATIVE_INFINITY,
-        ]
+        const invalidInputs = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]
 
         invalidInputs.forEach((input) => {
           expect(() => parseHttpStatusCode(input)).toThrow('Invalid HTTP status code')

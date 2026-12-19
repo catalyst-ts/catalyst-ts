@@ -26,11 +26,7 @@ import {
   type _LocateFieldMetadata,
 } from './decorators.ts'
 
-interface Registration<
-  T,
-  E extends EventContext = EventContext,
-  R extends Registry<E> = Registry<E>,
-> {
+interface Registration<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> {
   readonly scope: Scope
   readonly factory?: FactoryFn<T, E, R>
   readonly builder?: BuilderConstructor<T>
@@ -38,9 +34,7 @@ interface Registration<
   readonly binding?: LateBindingFn<T, E, R>
 }
 
-const GLOBAL_CONTEXT_ID = Symbol(
-  '@catalyst/registry.registry.GLOBAL_CONTEXT_ID',
-)
+const GLOBAL_CONTEXT_ID = Symbol('@catalyst/registry.registry.GLOBAL_CONTEXT_ID')
 
 /**
  * Default implementation of the Registry interface.
@@ -72,10 +66,7 @@ const GLOBAL_CONTEXT_ID = Symbol(
 export class DefaultRegistry<E extends EventContext = EventContext> implements Registry<E> {
   private readonly registrations: Map<ComponentKey, Registration<any>> = new Map()
   private readonly instances: Map<string | symbol, Map<ComponentKey, any>> = new Map()
-  private readonly lifecycles: Map<
-    string | symbol,
-    Map<ComponentKey, LifecycleManager<any>>
-  > = new Map()
+  private readonly lifecycles: Map<string | symbol, Map<ComponentKey, LifecycleManager<any>>> = new Map()
   private readonly aliases: Map<ComponentKey, ComponentKey> = new Map()
   /**
    * The keys being resolved in the current async call chain. It is kept per call chain, so concurrent
@@ -85,16 +76,10 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
   /** Instances being created, so concurrent locate() calls for the same key share one creation. */
   private readonly pending: Map<string | symbol, Map<ComponentKey, Promise<any>>> = new Map()
 
-  add<T>(
-    keyOrOptions: ComponentKey | RegistrationOptions<T>,
-    scope?: Scope,
-    provider?: Provider<T>,
-  ): void {
+  add<T>(keyOrOptions: ComponentKey | RegistrationOptions<T>, scope?: Scope, provider?: Provider<T>): void {
     if (!this.isRegisterOpts(keyOrOptions)) {
       if (scope === undefined || provider === undefined) {
-        throw new Error(
-          'Scope and provider must be provided when registering a key',
-        )
+        throw new Error('Scope and provider must be provided when registering a key')
       }
 
       return this.add(
@@ -108,20 +93,12 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       throw new Error('Invalid key format')
     }
 
-    if (
-      this.registrations.has(keyOrOptions.key) ||
-      this.aliases.has(keyOrOptions.key)
-    ) {
+    if (this.registrations.has(keyOrOptions.key) || this.aliases.has(keyOrOptions.key)) {
       throw new Error(`Key already in use: ${String(keyOrOptions.key)}`)
     }
 
-    if (
-      (keyOrOptions.factory === undefined) &&
-      (keyOrOptions.builder === undefined)
-    ) {
-      throw new Error(
-        'Either factory or builder must be provided in RegisterOpts',
-      )
+    if (keyOrOptions.factory === undefined && keyOrOptions.builder === undefined) {
+      throw new Error('Either factory or builder must be provided in RegisterOpts')
     }
 
     const registration: Registration<T> = {
@@ -147,9 +124,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       throw new Error(`Key already in use: ${String(alias)}`)
     }
     if (!this.registrations.has(target) && !this.aliases.has(target)) {
-      throw new Error(
-        `No registration found for target key: ${String(target)}`,
-      )
+      throw new Error(`No registration found for target key: ${String(target)}`)
     }
     this.aliases.set(alias, target)
   }
@@ -177,9 +152,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
         }
       }
       if (missing.length > 0) {
-        throw new Error(
-          `Key requires the following path parameters: ${missing.join(', ')}`,
-        )
+        throw new Error(`Key requires the following path parameters: ${missing.join(', ')}`)
       }
     }
 
@@ -192,9 +165,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
         }
       }
       if (extra.length > 0) {
-        throw new Error(
-          `Key does not contain the following path parameters: ${extra.join(', ')}`,
-        )
+        throw new Error(`Key does not contain the following path parameters: ${extra.join(', ')}`)
       }
     }
 
@@ -210,19 +181,13 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     return resolvedKey
   }
 
-  async locate<T>(
-    keyOrOpts: ComponentKey | LocateOptions<E>,
-    event?: E,
-  ): Promise<T> {
+  async locate<T>(keyOrOpts: ComponentKey | LocateOptions<E>, event?: E): Promise<T> {
     let keyOrAlias: ComponentKey
     let eventArg: E | undefined
     let parameters: KeyParameters | undefined
     let required: boolean
 
-    if (
-      typeof keyOrOpts === 'object' && !Array.isArray(keyOrOpts) &&
-      !(keyOrOpts instanceof Symbol)
-    ) {
+    if (typeof keyOrOpts === 'object' && !Array.isArray(keyOrOpts) && !(keyOrOpts instanceof Symbol)) {
       keyOrAlias = keyOrOpts.key
       eventArg = keyOrOpts.event
       parameters = keyOrOpts.parameters
@@ -263,18 +228,11 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     return await this.resolutionChain.run([...chain, resolvedKey], async (): Promise<T> => {
       switch (registration.scope) {
         case Scope.Prototype:
-          return await this.createInstance(
-            targetKey,
-            registration,
-            eventArg,
-            parameters,
-          )
+          return await this.createInstance(targetKey, registration, eventArg, parameters)
 
         case Scope.Event:
           if (eventArg?.eventId === undefined) {
-            throw new Error(
-              'Context with eventId is required for Event scoped instances',
-            )
+            throw new Error('Context with eventId is required for Event scoped instances')
           }
           return await this.getOrCreateInstance(
             targetKey,
@@ -306,9 +264,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       // Clean up singleton instances
       const singletons = this.lifecycles.get(GLOBAL_CONTEXT_ID)
       if (singletons !== undefined) {
-        await Promise.all(
-          Array.from(singletons.values()).map(async (lifecycle) => await lifecycle.destroy()),
-        )
+        await Promise.all(Array.from(singletons.values()).map(async (lifecycle) => await lifecycle.destroy()))
         this.lifecycles.delete(GLOBAL_CONTEXT_ID)
         this.instances.delete(GLOBAL_CONTEXT_ID)
       }
@@ -316,9 +272,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       // Clean up event-scoped instances
       const eventLifecycles = this.lifecycles.get(event.eventId)
       if (eventLifecycles !== undefined) {
-        await Promise.all(
-          Array.from(eventLifecycles.values()).map(async (lifecycle) => await lifecycle.destroy()),
-        )
+        await Promise.all(Array.from(eventLifecycles.values()).map(async (lifecycle) => await lifecycle.destroy()))
         this.lifecycles.delete(event.eventId)
         this.instances.delete(event.eventId)
       }
@@ -332,9 +286,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    *
    * @returns True if the options are registration options, false otherwise
    */
-  private isRegisterOpts<T>(
-    opts: ComponentKey | RegistrationOptions<T>,
-  ): opts is RegistrationOptions<T> {
+  private isRegisterOpts<T>(opts: ComponentKey | RegistrationOptions<T>): opts is RegistrationOptions<T> {
     return typeof opts === 'object' && 'key' in opts
   }
 
@@ -397,24 +349,16 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       }
 
       // Handle locate field injections
-      const locateFields: _LocateFieldMetadata[] = _getLocateFieldMetadata(
-        Ctor,
-      )
+      const locateFields: _LocateFieldMetadata[] = _getLocateFieldMetadata(Ctor)
       for (const meta of locateFields) {
         const dependencyKey = this.aliases.get(meta.key) ?? meta.key
         const dependencyReg = this.registrations.get(dependencyKey)
         if (dependencyReg === undefined) {
-          throw new Error(
-            `No registration found for dependency: ${String(dependencyKey)}`,
-          )
+          throw new Error(`No registration found for dependency: ${String(dependencyKey)}`)
         }
 
         // Validate dependency scope
-        this.validateScopeDependency(
-          targetRegistration.scope,
-          dependencyReg.scope,
-          String(dependencyKey),
-        )
+        this.validateScopeDependency(targetRegistration.scope, dependencyReg.scope, String(dependencyKey))
 
         const token = _get(builder, meta.field)
         const dependency = await this.locate({
@@ -449,9 +393,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    *
    * @returns True if the provider is a builder constructor, false otherwise
    */
-  private isBuilderCtor(
-    provider: any,
-  ): provider is new (...args: any[]) => ComponentBuilder<any> {
+  private isBuilderCtor(provider: any): provider is new (...args: any[]) => ComponentBuilder<any> {
     // A plain `function` factory also has a prototype, so also require a build() method
     return typeof provider === 'function' && typeof provider.prototype?.build === 'function'
   }
@@ -545,11 +487,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    *
    * @throws {Error} If the scope dependency is invalid
    */
-  private validateScopeDependency(
-    targetScope: Scope,
-    dependencyScope: Scope,
-    dependencyKey: string,
-  ): void {
+  private validateScopeDependency(targetScope: Scope, dependencyScope: Scope, dependencyKey: string): void {
     if (targetScope === Scope.Application && dependencyScope === Scope.Event) {
       throw new Error(
         `Invalid dependency: ${dependencyKey} (${dependencyScope}) cannot be injected into Application scoped component`,
@@ -557,14 +495,9 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     }
   }
 
-  private detectCircularDependencyWithMetadata(
-    key: ComponentKey,
-    chain: ComponentKey[] = [],
-  ): void {
+  private detectCircularDependencyWithMetadata(key: ComponentKey, chain: ComponentKey[] = []): void {
     if (chain.includes(key)) {
-      throw new Error(
-        `Circular dependency detected: ${[...chain, key].join(' -> ')}`,
-      )
+      throw new Error(`Circular dependency detected: ${[...chain, key].join(' -> ')}`)
     }
 
     const registration = this.registrations.get(key)

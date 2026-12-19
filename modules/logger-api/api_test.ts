@@ -1,5 +1,4 @@
-import { assertEquals, assertExists, assertStrictEquals } from '@std/assert'
-import { beforeEach, describe, it } from '@std/testing/bdd'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
   type EventInformation,
@@ -12,23 +11,19 @@ import {
 
 // Mock Logger implementation
 class MockLogger implements Logger {
-  public logs: Array<
-    {
-      severity: Severity
-      message: any
-      details?: any
-      eventInfo?: EventInformation
-    }
-  > = []
+  public logs: Array<{
+    severity: Severity
+    message: any
+    details?: any
+    eventInfo?: EventInformation
+  }> = []
   private spanContext?: {
     traceId?: string
     spanId?: string
     traceFlags?: number
   }
 
-  setSpanContext(
-    context: { traceId?: string; spanId?: string; traceFlags?: number },
-  ): void {
+  setSpanContext(context: { traceId?: string; spanId?: string; traceFlags?: number }): void {
     this.spanContext = context
   }
 
@@ -36,12 +31,7 @@ class MockLogger implements Logger {
     this.spanContext = undefined
   }
 
-  write(
-    severity: Severity,
-    message: any,
-    details?: any,
-    eventInfo?: EventInformation,
-  ): void {
+  write(severity: Severity, message: any, details?: any, eventInfo?: EventInformation): void {
     this.logs.push({ severity, message, details, eventInfo })
   }
 
@@ -94,14 +84,10 @@ describe('LoggingAPI', () => {
   describe('provider management', () => {
     it('should set and get provider correctly', () => {
       const result = LoggingAPI.setGlobalFactoryProvider(mockProvider)
-      assertEquals(result, true, 'setGlobalFactoryProvider should return true')
+      expect(result, 'setGlobalFactoryProvider should return true').toEqual(true)
 
       const retrievedProvider = LoggingAPI.getFactoryProvider()
-      assertStrictEquals(
-        retrievedProvider,
-        mockProvider,
-        'getFactoryProvider should return the set provider',
-      )
+      expect(retrievedProvider, 'getFactoryProvider should return the set provider').toBe(mockProvider)
     })
   })
 
@@ -112,34 +98,21 @@ describe('LoggingAPI', () => {
 
     it('should create and use logger correctly', () => {
       const factory = LoggingAPI.getLoggerFactory('test-logger', '1.0.0')
-      assertExists(factory, 'getLoggerFactory should return a logger factory')
+      expect(factory, 'getLoggerFactory should return a logger factory').toBeDefined()
 
       const logger = factory.createLogger()
-      assertExists(logger, 'createLogger should return a logger')
+      expect(logger, 'createLogger should return a logger').toBeDefined()
 
       const mockLogger = logger as MockLogger
       logger.info('test message', { detail: 'test' })
 
-      assertEquals(
-        mockLogger.logs[0].severity,
-        Severity.INFO,
-        'logger should use correct severity level',
-      )
-      assertEquals(
-        mockLogger.logs[0].message,
-        'test message',
-        'logger should record message correctly',
-      )
-      assertEquals(
-        mockLogger.logs[0].details,
-        { detail: 'test' },
-        'logger should record details correctly',
-      )
+      expect(mockLogger.logs[0].severity, 'logger should use correct severity level').toEqual(Severity.INFO)
+      expect(mockLogger.logs[0].message, 'logger should record message correctly').toEqual('test message')
+      expect(mockLogger.logs[0].details, 'logger should record details correctly').toEqual({ detail: 'test' })
     })
 
     it('should handle all severity levels', () => {
-      const logger = LoggingAPI.getLoggerFactory('test-logger')
-        .createLogger() as MockLogger
+      const logger = LoggingAPI.getLoggerFactory('test-logger').createLogger() as MockLogger
 
       const testMessage = 'test message'
       const testDetails = { detail: 'test' }
@@ -161,10 +134,8 @@ describe('LoggingAPI', () => {
       ]
 
       logger.logs.forEach((log, index) => {
-        assertEquals(
-          log.severity,
+        expect(log.severity, `logger should record ${expectedSeverities[index].toString()} severity correctly`).toEqual(
           expectedSeverities[index],
-          `logger should record ${expectedSeverities[index].toString()} severity correctly`,
         )
       })
     })
@@ -175,8 +146,7 @@ describe('LoggingAPI', () => {
 
     beforeEach(() => {
       LoggingAPI.setGlobalFactoryProvider(mockProvider)
-      logger = LoggingAPI.getLoggerFactory('test-logger')
-        .createLogger() as MockLogger
+      logger = LoggingAPI.getLoggerFactory('test-logger').createLogger() as MockLogger
     })
 
     it('should handle span context operations', () => {
@@ -192,7 +162,7 @@ describe('LoggingAPI', () => {
       logger.clearSpanContext()
       logger.info('test without span')
 
-      assertEquals(logger.logs.length, 2, 'should record both logs')
+      expect(logger.logs.length, 'should record both logs').toEqual(2)
     })
   })
 

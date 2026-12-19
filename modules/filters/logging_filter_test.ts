@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 import { LoggingFilter } from './logging_filter.ts'
 
 // Test interfaces
@@ -142,9 +141,7 @@ describe('LoggingFilter', () => {
     it('should rethrow errors', async () => {
       const filter = new LoggingFilter<TestEvent, TestResult, TestContext>()
 
-      await expect(
-        filter.failure(testEvent, testError, testContext),
-      ).rejects.toBe(testError)
+      await expect(filter.failure(testEvent, testError, testContext)).rejects.toBe(testError)
     })
   })
 

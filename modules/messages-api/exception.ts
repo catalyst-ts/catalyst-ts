@@ -37,10 +37,9 @@ export interface ExpandedExceptionDetails extends ExceptionDetails {
  * The header for an exception message in a request-response pattern.
  * Extends DocumentMessageHeader and includes correlation and exception attributes.
  */
-export type ExceptionMessageAttributes =
-  & DocumentMessageAttributes
-  & CorrelationIdentifierAttributes
-  & MessageExceptionAttributes
+export type ExceptionMessageAttributes = DocumentMessageAttributes &
+  CorrelationIdentifierAttributes &
+  MessageExceptionAttributes
 
 /**
  * An Exception Message indicates that an exception occurred when the receiver was processing the contents of the
@@ -58,7 +57,5 @@ export type ExceptionMessageAttributes =
  * Guaranteed delivery of exception messages is important to ensure that the sender is aware of issues and can
  * take necessary actions to address them.
  */
-export interface ExceptionMessage<
-  Body = ExceptionDetails,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, ExceptionMessageAttributes> {}
+export interface ExceptionMessage<Body = ExceptionDetails, Principal = unknown>
+  extends BasicMessage<Body, Principal, ExceptionMessageAttributes> {}

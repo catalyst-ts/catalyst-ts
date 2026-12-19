@@ -1,5 +1,4 @@
-import { expect } from '@std/expect'
-import { describe, it } from '@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import {
   $optional,
@@ -19,15 +18,7 @@ describe('Types', () => {
     })
 
     it('should validate valid string keys', () => {
-      const validKeys = [
-        'myService',
-        'my-service',
-        'my:service',
-        'my/service',
-        'my.service',
-        'service{param}',
-        'a123',
-      ]
+      const validKeys = ['myService', 'my-service', 'my:service', 'my/service', 'my.service', 'service{param}', 'a123']
 
       for (const key of validKeys) {
         expect(isValidComponentKey(key)).toBe(true)
@@ -35,14 +26,7 @@ describe('Types', () => {
     })
 
     it('should reject invalid string keys', () => {
-      const invalidKeys = [
-        '',
-        '123service',
-        'my service',
-        'my@service',
-        'my#service',
-        '_service',
-      ]
+      const invalidKeys = ['', '123service', 'my service', 'my@service', 'my#service', '_service']
 
       for (const key of invalidKeys) {
         expect(isValidComponentKey(key)).toBe(false)
@@ -60,16 +44,12 @@ describe('Types', () => {
 
   describe('Tokens', () => {
     it('should have correct required token symbol', () => {
-      expect(REQUIRED_TOKEN.toString()).toBe(
-        'Symbol(@catalyst/registry.types.REQUIRED_TOKEN)',
-      )
+      expect(REQUIRED_TOKEN.toString()).toBe('Symbol(@catalyst/registry.types.REQUIRED_TOKEN)')
       expect($required()).toBe(REQUIRED_TOKEN)
     })
 
     it('should have correct optional token symbol', () => {
-      expect(OPTIONAL_TOKEN.toString()).toBe(
-        'Symbol(@catalyst/registry.types.OPTIONAL_TOKEN)',
-      )
+      expect(OPTIONAL_TOKEN.toString()).toBe('Symbol(@catalyst/registry.types.OPTIONAL_TOKEN)')
       expect($optional()).toBe(OPTIONAL_TOKEN)
     })
   })

@@ -34,7 +34,5 @@ export interface ClaimCheckStore {
    * @param message The message containing the claim check reference
    * @returns The original message with its full body
    */
-  retrieveMessageBody: <Body = unknown>(
-    message: BasicMessage<ClaimCheck>,
-  ) => Promise<BasicMessage<Body>>
+  retrieveMessageBody: <Body = unknown>(message: BasicMessage<ClaimCheck>) => Promise<BasicMessage<Body>>
 }

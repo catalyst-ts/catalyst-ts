@@ -1,5 +1,4 @@
-import { expect } from '@std/expect'
-import { describe, it } from '@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { RegistryAPI } from './api.ts'
 import {
@@ -101,9 +100,7 @@ describe('Decorators', () => {
           private opts = $optional()
         }
         new TestClass()
-      }).toThrow(
-        'fields with a @parameters decorator must be assigned $required()',
-      )
+      }).toThrow('fields with a @parameters decorator must be assigned $required()')
     })
 
     it('should throw error when used on static fields', () => {
@@ -123,9 +120,7 @@ describe('Decorators', () => {
           private opts = 'some value'
         }
         new TestClass()
-      }).toThrow(
-        'fields with a @parameters decorator must be assigned $required()',
-      )
+      }).toThrow('fields with a @parameters decorator must be assigned $required()')
     })
 
     it('should throw error when used on methods', () => {
@@ -158,9 +153,7 @@ describe('Decorators', () => {
           private reg = $optional()
         }
         new TestClass()
-      }).toThrow(
-        'fields with a @registry decorator must be assigned $required()',
-      )
+      }).toThrow('fields with a @registry decorator must be assigned $required()')
     })
 
     it('should throw error when used on static fields', () => {
@@ -180,9 +173,7 @@ describe('Decorators', () => {
           private reg = 'some value'
         }
         new TestClass()
-      }).toThrow(
-        'fields with a @registry decorator must be assigned $required()',
-      )
+      }).toThrow('fields with a @registry decorator must be assigned $required()')
     })
 
     it('should throw error when used on methods', () => {
@@ -264,19 +255,15 @@ describe('Decorators', () => {
 
       // Should work in Event scope
       r.add('eventService', Scope.Event, ServiceWithContextBuilder)
-      expect((await r.locate<any>('eventService', testContext)).eventId).toBe(
-        'test',
-      )
+      expect((await r.locate<any>('eventService', testContext)).eventId).toBe('test')
 
       // Should fail in Prototype scope
       r.add('protoService', Scope.Prototype, ServiceWithContextBuilder)
-      await expect(r.locate('protoService'))
-        .rejects.toThrow('Event context is required for @event injection')
+      await expect(r.locate('protoService')).rejects.toThrow('Event context is required for @event injection')
 
       // Should fail in Application scope
       r.add('singletonService', Scope.Application, ServiceWithContextBuilder)
-      await expect(r.locate('singletonService'))
-        .rejects.toThrow('Event context is required for @event injection')
+      await expect(r.locate('singletonService')).rejects.toThrow('Event context is required for @event injection')
     })
   })
 
@@ -371,9 +358,7 @@ describe('Decorators', () => {
           private cfg = 'some value'
         }
         new TestClass()
-      }).toThrow(
-        'fields with a @locate decorator must be assigned $required() or $optional()',
-      )
+      }).toThrow('fields with a @locate decorator must be assigned $required() or $optional()')
     })
 
     it('should throw error when used on methods', () => {
@@ -460,7 +445,7 @@ describe('Decorators', () => {
         const customRegistry: Registry<EventContext> = {
           add: () => {},
           alias: () => {},
-          locate: async () => ({} as any),
+          locate: async () => ({}) as any,
           destroy: async () => {},
         }
         const registered = new Set<string>()
@@ -488,7 +473,10 @@ describe('Decorators', () => {
         const originalRegister = defaultRegistry.add
 
         class CustomLifecycle implements LifecycleManager<unknown> {
-          constructor(readonly instance: unknown) {
+          readonly instance: unknown
+
+          constructor(instance: unknown) {
+            this.instance = instance
             lifecycleUsed = true
           }
           async init() {}
@@ -596,11 +584,15 @@ describe('Decorators', () => {
 
           async build(): Promise<DbConnection> {
             return new (class implements DbConnection {
-              constructor(
-                readonly schema: string,
-                readonly key: string,
-                readonly registry: Registry,
-              ) {}
+              readonly schema: string
+              readonly key: string
+              readonly registry: Registry
+
+              constructor(schema: string, key: string, registry: Registry) {
+                this.schema = schema
+                this.key = key
+                this.registry = registry
+              }
               async connect() {}
             })(this.opts.schema, this.key, this.registry)
           }
@@ -617,7 +609,11 @@ describe('Decorators', () => {
 
           async build(): Promise<UserRepository> {
             return new (class implements UserRepository {
-              constructor(readonly connection: DbConnection) {}
+              readonly connection: DbConnection
+
+              constructor(connection: DbConnection) {
+                this.connection = connection
+              }
               async findById(id: string) {
                 return { id, name: 'Test User' }
               }
@@ -636,7 +632,11 @@ describe('Decorators', () => {
 
           async build(): Promise<UserService> {
             return new (class implements UserService {
-              constructor(readonly repository: UserRepository) {}
+              readonly repository: UserRepository
+
+              constructor(repository: UserRepository) {
+                this.repository = repository
+              }
               async getUser(id: string) {
                 return await this.repository.findById(id)
               }
@@ -653,9 +653,7 @@ describe('Decorators', () => {
         // Verify the dependency chain
         expect(userService.repository).toBeDefined()
         expect(userService.repository.connection).toBeDefined()
-        expect((userService.repository.connection as any).key).toBe(
-          'db/{schema}',
-        )
+        expect((userService.repository.connection as any).key).toBe('db/{schema}')
         expect((userService.repository.connection as any).registry).toBe(r)
         expect(userService.repository.connection.schema).toBe('users')
 
@@ -691,10 +689,13 @@ describe('Decorators', () => {
 
           async build(): Promise<ConfigurableConnection> {
             return new (class implements ConfigurableConnection {
-              constructor(
-                readonly timeout: number,
-                readonly retries: number,
-              ) {}
+              readonly timeout: number
+              readonly retries: number
+
+              constructor(timeout: number, retries: number) {
+                this.timeout = timeout
+                this.retries = retries
+              }
               async connect() {}
             })(
               // Use default values if options not provided
@@ -724,10 +725,13 @@ describe('Decorators', () => {
 
           async build(): Promise<ConfigurableRepository> {
             return new (class implements ConfigurableRepository {
-              constructor(
-                readonly conn1: ConfigurableConnection,
-                readonly conn2: ConfigurableConnection,
-              ) {}
+              readonly conn1: ConfigurableConnection
+              readonly conn2: ConfigurableConnection
+
+              constructor(conn1: ConfigurableConnection, conn2: ConfigurableConnection) {
+                this.conn1 = conn1
+                this.conn2 = conn2
+              }
               async find() {
                 return ['item1', 'item2']
               }
@@ -738,9 +742,7 @@ describe('Decorators', () => {
         const registry = RegistryAPI.getRegistry()
 
         // Test with no configuration
-        const repo = await registry.locate<ConfigurableRepository>(
-          'configurable-repository',
-        )
+        const repo = await registry.locate<ConfigurableRepository>('configurable-repository')
         expect(repo.conn1.timeout).toBe(2000)
         expect(repo.conn1.retries).toBe(3)
 
@@ -750,16 +752,10 @@ describe('Decorators', () => {
 
       it('should throw error when path parameter is missing in input', async () => {
         const registry = RegistryAPI.getRegistry()
-        registry.add<any>(
-          'connection/{timeout}',
-          Scope.Application,
-          async () => {},
-        )
+        registry.add<any>('connection/{timeout}', Scope.Application, async () => {})
 
         // Try to locate a component with missing path parameter
-        await expect(
-          registry.locate<any>('connection/{timeout}'),
-        ).rejects.toThrow(
+        await expect(registry.locate<any>('connection/{timeout}')).rejects.toThrow(
           'Key requires the following path parameters: timeout',
         )
       })
@@ -774,9 +770,7 @@ describe('Decorators', () => {
             key: 'connection/test',
             parameters: { extraParam: 'value' },
           }),
-        ).rejects.toThrow(
-          'Key does not contain the following path parameters: extraParam',
-        )
+        ).rejects.toThrow('Key does not contain the following path parameters: extraParam')
       })
 
       it('should detect circular dependencies between builders with @locate decorators', async () => {
@@ -821,14 +815,8 @@ describe('Decorators', () => {
 
         // Then try to register service-a, which should detect the circular dependency
         expect(() => {
-          registry.add<ServiceA>(
-            'service-a',
-            Scope.Application,
-            ServiceABuilder,
-          )
-        }).toThrow(
-          'Circular dependency detected: service-a -> service-b -> service-a',
-        )
+          registry.add<ServiceA>('service-a', Scope.Application, ServiceABuilder)
+        }).toThrow('Circular dependency detected: service-a -> service-b -> service-a')
       })
     })
   })

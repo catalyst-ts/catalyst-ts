@@ -1,5 +1,4 @@
-import { expect } from '@std/expect'
-import { beforeEach, describe, it } from '@std/testing/bdd'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { DefaultRegistry } from './registry.ts'
 import {
@@ -80,14 +79,7 @@ describe('DefaultRegistry', () => {
 
       it('should reject invalid component keys', () => {
         const factory = async () => ({})
-        const invalidKeys = [
-          '',
-          '123service',
-          'my service',
-          'my@service',
-          'my#service',
-          '_service',
-        ]
+        const invalidKeys = ['', '123service', 'my service', 'my@service', 'my#service', '_service']
 
         for (const key of invalidKeys) {
           expect(() => {
@@ -150,7 +142,11 @@ describe('DefaultRegistry', () => {
         let initialized = false
         let destroyed = false
         class TestLifecycle {
-          constructor(readonly instance: any) {}
+          readonly instance: any
+
+          constructor(instance: any) {
+            this.instance = instance
+          }
           async init() {
             initialized = true
           }
@@ -219,9 +215,7 @@ describe('DefaultRegistry', () => {
         })
 
         // Attempting to resolve either service should detect the circular dependency
-        await expect(
-          registry.locate('service-a'),
-        ).rejects.toThrow(
+        await expect(registry.locate('service-a')).rejects.toThrow(
           'Circular dependency detected: service-a -> service-b -> service-a',
         )
       })
@@ -246,9 +240,7 @@ describe('DefaultRegistry', () => {
         })
 
         // Attempting to resolve any service should detect the circular dependency
-        await expect(
-          registry.locate('service-a'),
-        ).rejects.toThrow(
+        await expect(registry.locate('service-a')).rejects.toThrow(
           'Circular dependency detected: service-a -> service-b -> service-c -> service-a',
         )
       })
@@ -260,9 +252,7 @@ describe('DefaultRegistry', () => {
         })
 
         // Attempting to resolve any service should detect the circular dependency
-        await expect(
-          registry.locate('service-a'),
-        ).rejects.toThrow(
+        await expect(registry.locate('service-a')).rejects.toThrow(
           'Circular dependency detected: service-a -> service-a',
         )
       })
@@ -345,14 +335,7 @@ describe('DefaultRegistry', () => {
 
     describe('Key Validation', () => {
       it('should reject invalid alias keys', () => {
-        const invalidKeys = [
-          '',
-          '123service',
-          'my service',
-          'my@service',
-          'my#service',
-          '_service',
-        ]
+        const invalidKeys = ['', '123service', 'my service', 'my@service', 'my#service', '_service']
 
         registry.add('original-service', Scope.Application, async () => ({}))
 
@@ -364,14 +347,7 @@ describe('DefaultRegistry', () => {
       })
 
       it('should reject invalid target keys', () => {
-        const invalidKeys = [
-          '',
-          '123service',
-          'my service',
-          'my@service',
-          'my#service',
-          '_service',
-        ]
+        const invalidKeys = ['', '123service', 'my service', 'my@service', 'my#service', '_service']
 
         registry.add('original-service', Scope.Application, async () => ({}))
 
@@ -387,9 +363,7 @@ describe('DefaultRegistry', () => {
       it('should throw when target does not exist', () => {
         expect(() => {
           registry.alias('alias-service', 'non-existent-service')
-        }).toThrow(
-          'No registration found for target key: non-existent-service',
-        )
+        }).toThrow('No registration found for target key: non-existent-service')
       })
 
       it('should throw when alias key is already in use as a registration', () => {
@@ -475,19 +449,13 @@ describe('DefaultRegistry', () => {
         })
 
         // Attempting to resolve should detect the circular dependency
-        await expect(
-          registry.locate('service-a'),
-        ).rejects.toThrow(
+        await expect(registry.locate('service-a')).rejects.toThrow(
           'Circular dependency detected: service-a -> service-b -> service-a',
         )
-        await expect(
-          registry.locate('alias-a'),
-        ).rejects.toThrow(
+        await expect(registry.locate('alias-a')).rejects.toThrow(
           'Circular dependency detected: service-a -> service-b -> service-a',
         )
-        await expect(
-          registry.locate('service-b'),
-        ).rejects.toThrow(
+        await expect(registry.locate('service-b')).rejects.toThrow(
           'Circular dependency detected: service-b -> service-a -> service-b',
         )
       })
@@ -580,9 +548,7 @@ describe('DefaultRegistry', () => {
             key: 'profile/{type}',
             parameters: { type: '123', extra: '456' },
           }),
-        ).rejects.toThrow(
-          'Key does not contain the following path parameters: extra',
-        )
+        ).rejects.toThrow('Key does not contain the following path parameters: extra')
       })
 
       it('should handle multiple path parameters', async () => {
@@ -590,11 +556,7 @@ describe('DefaultRegistry', () => {
           userId: params?.userId,
           profileId: params?.profileId,
         })
-        registry.add(
-          'user/{userId}/profile/{profileId}',
-          Scope.Application,
-          factory,
-        )
+        registry.add('user/{userId}/profile/{profileId}', Scope.Application, factory)
 
         const instance = await registry.locate<any>({
           key: 'user/{userId}/profile/{profileId}',
@@ -615,9 +577,7 @@ describe('DefaultRegistry', () => {
       })
 
       it('should throw for non-optional dependencies that do not exist', async () => {
-        await expect(
-          registry.locate('non-existent-service'),
-        ).rejects.toThrow('No registration found for key')
+        await expect(registry.locate('non-existent-service')).rejects.toThrow('No registration found for key')
       })
     })
 
@@ -659,9 +619,7 @@ describe('DefaultRegistry', () => {
         const factory = async () => ({ value: 'test' })
         registry.add('event-service', Scope.Event, factory)
 
-        await expect(
-          registry.locate('event-service'),
-        ).rejects.toThrow(
+        await expect(registry.locate('event-service')).rejects.toThrow(
           'Context with eventId is required for Event scoped instances',
         )
       })
@@ -679,9 +637,7 @@ describe('DefaultRegistry', () => {
           return { name: 'B' }
         })
 
-        await expect(
-          registry.locate('service-a'),
-        ).rejects.toThrow('Circular dependency detected')
+        await expect(registry.locate('service-a')).rejects.toThrow('Circular dependency detected')
       })
     })
   })
@@ -713,17 +669,9 @@ describe('DefaultRegistry', () => {
       r = new DefaultRegistry()
 
       // Register base services
-      r.add(
-        'singletonService',
-        Scope.Application,
-        async () => new SingletonScopedService(),
-      )
+      r.add('singletonService', Scope.Application, async () => new SingletonScopedService())
       r.add('eventService', Scope.Event, async () => new EventScopedService())
-      r.add(
-        'protoService',
-        Scope.Prototype,
-        async () => new PrototypeScopedService(),
-      )
+      r.add('protoService', Scope.Prototype, async () => new PrototypeScopedService())
     })
 
     describe('Event scope dependencies', () => {
@@ -804,10 +752,9 @@ describe('DefaultRegistry', () => {
           }
         }
         r.add('service', Scope.Application, TestServiceBuilder)
-        await expect(r.locate('service'))
-          .rejects.toThrow(
-            /Invalid dependency: eventService \(Event\) cannot be injected into Application scoped component/,
-          )
+        await expect(r.locate('service')).rejects.toThrow(
+          /Invalid dependency: eventService \(Event\) cannot be injected into Application scoped component/,
+        )
       })
     })
 
@@ -891,14 +838,10 @@ describe('DefaultRegistry', () => {
         let receivedParams: any
         const r = new DefaultRegistry()
 
-        r.add(
-          'service/{id}',
-          Scope.Application,
-          async (registry, event, params) => {
-            receivedParams = params
-            return { value: 42 }
-          },
-        )
+        r.add('service/{id}', Scope.Application, async (registry, event, params) => {
+          receivedParams = params
+          return { value: 42 }
+        })
 
         await r.locate<any>({
           key: 'service/{id}',
@@ -924,11 +867,7 @@ describe('DefaultRegistry', () => {
         const r = new DefaultRegistry()
 
         // Register a dependency first
-        r.add(
-          'dependency',
-          Scope.Application,
-          async () => ({ value: 'dep-value' }),
-        )
+        r.add('dependency', Scope.Application, async () => ({ value: 'dep-value' }))
 
         // Register a service that uses the registry to locate the dependency
         r.add('service', Scope.Application, async (registry) => {
@@ -975,9 +914,11 @@ describe('DefaultRegistry', () => {
       }
 
       class UserRepository {
-        constructor(
-          private readonly db: Connection,
-        ) {}
+        private readonly db: Connection
+
+        constructor(db: Connection) {
+          this.db = db
+        }
 
         getDb(): Connection {
           return this.db
@@ -985,9 +926,11 @@ describe('DefaultRegistry', () => {
       }
 
       class UserService {
-        constructor(
-          private readonly userRepo: UserRepository,
-        ) {}
+        private readonly userRepo: UserRepository
+
+        constructor(userRepo: UserRepository) {
+          this.userRepo = userRepo
+        }
 
         getRepo(): UserRepository {
           return this.userRepo
@@ -1069,7 +1012,11 @@ describe('DefaultRegistry', () => {
       const lifecycleEvents: string[] = []
 
       class TestLifecycle implements LifecycleManager<any> {
-        constructor(public instance: any) {}
+        instance: any
+
+        constructor(instance: any) {
+          this.instance = instance
+        }
 
         async init(): Promise<void> {
           lifecycleEvents.push(`init:${String(this.instance.value)}`)
@@ -1106,7 +1053,11 @@ describe('DefaultRegistry', () => {
       }
 
       class TestLifecycle implements LifecycleManager<any> {
-        constructor(public instance: any) {}
+        instance: any
+
+        constructor(instance: any) {
+          this.instance = instance
+        }
 
         async init(): Promise<void> {
           lifecycleEvents.push(`init:${String(this.instance.value)}`)
@@ -1138,7 +1089,11 @@ describe('DefaultRegistry', () => {
       const lifecycleEvents: string[] = []
 
       class TestLifecycle implements LifecycleManager<any> {
-        constructor(public instance: any) {}
+        instance: any
+
+        constructor(instance: any) {
+          this.instance = instance
+        }
 
         async init(): Promise<void> {
           lifecycleEvents.push(`init:${String(this.instance.value)}`)
@@ -1265,7 +1220,11 @@ describe('DefaultRegistry', () => {
       const events: string[] = []
 
       class TestLifecycle implements LifecycleManager<any> {
-        constructor(public instance: any) {}
+        instance: any
+
+        constructor(instance: any) {
+          this.instance = instance
+        }
 
         async init(): Promise<void> {
           events.push('init')
@@ -1343,7 +1302,11 @@ describe('DefaultRegistry concurrency', () => {
     const r = new DefaultRegistry()
     let attempts = 0
     class FlakyLifecycle implements LifecycleManager<any> {
-      constructor(public instance: any) {}
+      instance: any
+
+      constructor(instance: any) {
+        this.instance = instance
+      }
       async init(): Promise<void> {
         attempts++
         if (attempts === 1) throw new Error('init failed')

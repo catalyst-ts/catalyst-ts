@@ -28,9 +28,7 @@ export interface Event<Details = Record<string, unknown>> {
  * Includes expiration attributes and may include optional format indicator attributes.
  * Event messages are time-sensitive; the delivery timing is more critical than the information they carry.
  */
-export type EventMessageAttributes =
-  & BasicMessageAttributes
-  & Partial<MessageExpiryAttributes>
+export type EventMessageAttributes = BasicMessageAttributes & Partial<MessageExpiryAttributes>
 
 /**
  * An event message notifies the receiver(s) of something that has occurred in the sender's context.
@@ -48,7 +46,5 @@ export type EventMessageAttributes =
  * Unlike command or document messages, guaranteed delivery is less critical, and best-effort delivery
  * may be acceptable.
  */
-export interface EventMessage<
-  Body = Event,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, EventMessageAttributes> {}
+export interface EventMessage<Body = Event, Principal = unknown>
+  extends BasicMessage<Body, Principal, EventMessageAttributes> {}

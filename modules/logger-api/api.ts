@@ -37,11 +37,7 @@ export const LoggingAPI = {
    * @param options
    * @returns
    */
-  getLoggerFactory(
-    name: string,
-    version?: string,
-    options?: LoggerFactoryOptions,
-  ): LoggerFactory {
+  getLoggerFactory(name: string, version?: string, options?: LoggerFactoryOptions): LoggerFactory {
     _diag.trace('LoggingAPI::getLoggerFactory', { name, version, options })
     return globalProvider.getLoggerFactory(name, version, options)
   },
@@ -69,11 +65,7 @@ export interface LoggerFactoryProvider {
    * @param options
    * @returns
    */
-  getLoggerFactory: (
-    name: string,
-    version?: string,
-    options?: LoggerFactoryOptions,
-  ) => LoggerFactory
+  getLoggerFactory: (name: string, version?: string, options?: LoggerFactoryOptions) => LoggerFactory
 }
 
 /**
@@ -130,9 +122,7 @@ export interface Logger {
    *
    * @param context
    */
-  setSpanContext: (
-    context: { traceId?: string; spanId?: string; traceFlags?: number },
-  ) => void
+  setSpanContext: (context: { traceId?: string; spanId?: string; traceFlags?: number }) => void
 
   /**
    * Clears the span context for the logger.
@@ -201,12 +191,7 @@ export interface Logger {
    * @param details convenience object if the message is a string, to add structured data.
    * @param eventInfo about the log record.
    */
-  write: (
-    severity: Severity,
-    message: any,
-    details?: any,
-    eventInfo?: EventInformation,
-  ) => void
+  write: (severity: Severity, message: any, details?: any, eventInfo?: EventInformation) => void
 }
 
 /**
@@ -257,10 +242,7 @@ export type EventAttributes = Record<string, any>
 /**
  * LogResource is a set of key-value pairs that represent the resource associated with the log record.
  */
-export type LogResource = Record<
-  string,
-  string | boolean | number | string[] | boolean[] | number[]
->
+export type LogResource = Record<string, string | boolean | number | string[] | boolean[] | number[]>
 
 /**
  * LogLevel represents the severity of a log record.
@@ -348,25 +330,15 @@ export class Severity {
     _diag.trace('Severity::lookup', { severity })
     if (severity >= Severity.TRACE.bottom && severity <= Severity.TRACE.top) {
       return Severity.TRACE
-    } else if (
-      severity >= Severity.DEBUG.bottom && severity <= Severity.DEBUG.top
-    ) {
+    } else if (severity >= Severity.DEBUG.bottom && severity <= Severity.DEBUG.top) {
       return Severity.DEBUG
-    } else if (
-      severity >= Severity.INFO.bottom && severity <= Severity.INFO.top
-    ) {
+    } else if (severity >= Severity.INFO.bottom && severity <= Severity.INFO.top) {
       return Severity.INFO
-    } else if (
-      severity >= Severity.WARN.bottom && severity <= Severity.WARN.top
-    ) {
+    } else if (severity >= Severity.WARN.bottom && severity <= Severity.WARN.top) {
       return Severity.WARN
-    } else if (
-      severity >= Severity.ERROR.bottom && severity <= Severity.ERROR.top
-    ) {
+    } else if (severity >= Severity.ERROR.bottom && severity <= Severity.ERROR.top) {
       return Severity.ERROR
-    } else if (
-      severity >= Severity.FATAL.bottom && severity <= Severity.FATAL.top
-    ) {
+    } else if (severity >= Severity.FATAL.bottom && severity <= Severity.FATAL.top) {
       return Severity.FATAL
     } else {
       _diag.error(`LogLevel ${severity} not found, default to ERROR`)

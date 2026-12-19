@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { BodySerializer, HttpApiResponse } from './response.ts'
 import { HttpStatusCode } from './http_status_code.ts'
@@ -265,9 +264,7 @@ describe('HttpApiResponse', () => {
         headers: {},
         contentType,
         accept: {
-          mediaRanges: [
-            { mediaType: MediaType.Json, quality: 1.0, parameters: {} },
-          ],
+          mediaRanges: [{ mediaType: MediaType.Json, quality: 1.0, parameters: {} }],
         },
         body: { id: '123', name: 'Test User' },
       })
@@ -288,12 +285,10 @@ describe('HttpApiResponse', () => {
           statusCode: HttpStatusCode.Ok,
           headers: {},
           accept: {
-            mediaRanges: [
-              { mediaType: 'application/unknown', quality: 1.0, parameters: {} },
-            ],
+            mediaRanges: [{ mediaType: 'application/unknown', quality: 1.0, parameters: {} }],
           },
           body: { key: 'value' },
-        })
+        }),
       ).toThrow('No serializer found for media ranges in accept request header')
     })
   })
@@ -378,7 +373,7 @@ describe('HttpApiResponse', () => {
         HttpApiResponse.of({
           statusCode: 999,
           headers: {},
-        })
+        }),
       ).toThrow()
     })
 
@@ -393,7 +388,7 @@ describe('HttpApiResponse', () => {
             parameters: {},
           },
           body: 'data',
-        })
+        }),
       ).toThrow('No serializer found for content type: application/unknown')
     })
 
@@ -408,7 +403,7 @@ describe('HttpApiResponse', () => {
             parameters: {},
           },
           body: Symbol('invalid'), // Symbols can't be serialized to JSON
-        })
+        }),
       ).toThrow()
     })
   })

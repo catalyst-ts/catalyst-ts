@@ -1,5 +1,4 @@
-import { assertEquals } from '@std/assert'
-import { describe, it } from '@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { DocumentSequenceReceiver } from './document_sequence_receiver.ts'
 import type { DocumentSequenceMessage } from './document_sequence.ts'
@@ -32,7 +31,7 @@ describe('DocumentSequenceReceiver.toMessageReceiver', () => {
       await receiver.onMessage(message(i, 3))
     }
 
-    assertEquals(calls, ['start', 'doc:0', 'doc:1', 'doc:2', 'end'])
+    expect(calls).toEqual(['start', 'doc:0', 'doc:1', 'doc:2', 'end'])
   })
 
   it('should call both start and end for a sequence of one message', async () => {
@@ -51,6 +50,6 @@ describe('DocumentSequenceReceiver.toMessageReceiver', () => {
     })
 
     await receiver.onMessage(message(0, 1))
-    assertEquals(calls, ['start', 'doc', 'end'])
+    expect(calls).toEqual(['start', 'doc', 'end'])
   })
 })

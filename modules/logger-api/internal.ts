@@ -15,11 +15,7 @@ function _readLevel(): string {
 
 const _LEVEL = _readLevel()
 
-function _entry(
-  level: string,
-  message: any,
-  details?: Record<string, any>,
-): any {
+function _entry(level: string, message: any, details?: Record<string, any>): any {
   return {
     timestamp: new Date().toISOString(),
     scope: '@catalyst/logger-api',
@@ -31,59 +27,44 @@ function _entry(
 
 function trace(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'TRACE') {
-    process.stdout.write(
-      JSON.stringify(_entry('TRACE', message, details)) + '\n',
-    )
+    process.stdout.write(JSON.stringify(_entry('TRACE', message, details)) + '\n')
   }
 }
 
 function debug(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(
-      JSON.stringify(_entry('DEBUG', message, details)) + '\n',
-    )
+    process.stdout.write(JSON.stringify(_entry('DEBUG', message, details)) + '\n')
   }
 }
 
 function info(message: string, details?: Record<string, any>): void {
   if (_LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
-    process.stdout.write(
-      JSON.stringify(_entry('INFO', message, details)) + '\n',
-    )
+    process.stdout.write(JSON.stringify(_entry('INFO', message, details)) + '\n')
   }
 }
 
 function warn(message: string, details?: Record<string, any>): void {
-  if (
-    _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' ||
-    _LEVEL === 'TRACE'
-  ) {
-    process.stdout.write(
-      JSON.stringify(_entry('WARN', message, details)) + '\n',
-    )
+  if (_LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
+    process.stdout.write(JSON.stringify(_entry('WARN', message, details)) + '\n')
   }
 }
 
 function error(message: string, details?: Record<string, any>): void {
-  if (
-    _LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' ||
-    _LEVEL === 'DEBUG' || _LEVEL === 'TRACE'
-  ) {
-    process.stderr.write(
-      JSON.stringify(_entry('ERROR', message, details)) + '\n',
-    )
+  if (_LEVEL === 'ERROR' || _LEVEL === 'WARN' || _LEVEL === 'INFO' || _LEVEL === 'DEBUG' || _LEVEL === 'TRACE') {
+    process.stderr.write(JSON.stringify(_entry('ERROR', message, details)) + '\n')
   }
 }
 
 function fatal(message: string, details?: Record<string, any>): void {
   if (
-    _LEVEL === 'FATAL' || _LEVEL === 'ERROR' || _LEVEL === 'WARN' ||
-    _LEVEL === 'INFO' || _LEVEL === 'DEBUG' ||
+    _LEVEL === 'FATAL' ||
+    _LEVEL === 'ERROR' ||
+    _LEVEL === 'WARN' ||
+    _LEVEL === 'INFO' ||
+    _LEVEL === 'DEBUG' ||
     _LEVEL === 'TRACE'
   ) {
-    process.stderr.write(
-      JSON.stringify(_entry('FATAL', message, details)) + '\n',
-    )
+    process.stderr.write(JSON.stringify(_entry('FATAL', message, details)) + '\n')
   }
 }
 

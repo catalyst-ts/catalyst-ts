@@ -1,3 +1,4 @@
+import './symbol_metadata.ts'
 import {
   type ComponentKey,
   type EventContext,
@@ -58,26 +59,16 @@ interface ClassFieldDecoratorContext {
 //   addInitializer: (initializer: () => void) => void
 // }
 
-type DecoratorContext =
-  | ClassDecoratorContext
-  | ClassFieldDecoratorContext
+type DecoratorContext = ClassDecoratorContext | ClassFieldDecoratorContext
 // | ClassMethodDecoratorContext
 // | ClassGetterDecoratorContext
 // | ClassSetterDecoratorContext
 
 const KEY_FIELD_NAME = Symbol('@catalyst/registry.decorators.KEY_FIELD_NAME')
-const OPTIONS_FIELD_NAME = Symbol(
-  '@catalyst/registry.decorators.OPTIONS_FIELD_NAME',
-)
-const REGISTRY_FIELD_NAME = Symbol(
-  '@catalyst/registry.decorators.REGISTRY_FIELD_NAME',
-)
-const EVENT_FIELD_NAME = Symbol(
-  '@catalyst/registry.decorators.EVENT_FIELD_NAME',
-)
-const LOCATE_FIELD_METADATA = Symbol(
-  '@catalyst/registry.decorators.LOCATE_METADATA_KEY',
-)
+const OPTIONS_FIELD_NAME = Symbol('@catalyst/registry.decorators.OPTIONS_FIELD_NAME')
+const REGISTRY_FIELD_NAME = Symbol('@catalyst/registry.decorators.REGISTRY_FIELD_NAME')
+const EVENT_FIELD_NAME = Symbol('@catalyst/registry.decorators.EVENT_FIELD_NAME')
+const LOCATE_FIELD_METADATA = Symbol('@catalyst/registry.decorators.LOCATE_METADATA_KEY')
 
 /**
  * Metadata for locating dependencies within the registry.
@@ -92,11 +83,7 @@ export interface _LocateFieldMetadata {
 /**
  * Registration options for the @Builder decorator
  */
-export interface BuilderOptions<
-  T,
-  E extends EventContext = EventContext,
-  R extends Registry<E> = Registry<E>,
-> {
+export interface BuilderOptions<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> {
   readonly key: ComponentKey
   readonly scope: Scope
   readonly binding?: LateBindingFn<T, E, R>
@@ -130,9 +117,7 @@ export function key(): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error(
-          'fields with a @key decorator must be assigned $required()',
-        )
+        throw new Error('fields with a @key decorator must be assigned $required()')
       }
       return initialValue
     }
@@ -164,9 +149,7 @@ export function parameters(): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error(
-          'fields with a @parameters decorator must be assigned $required()',
-        )
+        throw new Error('fields with a @parameters decorator must be assigned $required()')
       }
       return initialValue
     }
@@ -199,9 +182,7 @@ export function registry(): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error(
-          'fields with a @registry decorator must be assigned $required()',
-        )
+        throw new Error('fields with a @registry decorator must be assigned $required()')
       }
       return initialValue
     }
@@ -234,9 +215,7 @@ export function event(): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
-        throw new Error(
-          'fields with a @event decorator must be assigned $required() or $optional()',
-        )
+        throw new Error('fields with a @event decorator must be assigned $required() or $optional()')
       }
       return initialValue
     }
@@ -272,9 +251,7 @@ export function locate(key: string, parameters?: KeyParameters): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
-        throw new Error(
-          'fields with a @locate decorator must be assigned $required() or $optional()',
-        )
+        throw new Error('fields with a @locate decorator must be assigned $required() or $optional()')
       }
       return initialValue
     }
@@ -310,26 +287,14 @@ export function locate(key: string, parameters?: KeyParameters): any {
  * }
  * ```
  */
-export function Builder<
-  T,
-  E extends EventContext = EventContext,
-  R extends Registry<E> = Registry<E>,
->(
+export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   key: ComponentKey,
   scope?: Scope,
 ): any
-export function Builder<
-  T,
-  E extends EventContext = EventContext,
-  R extends Registry<E> = Registry<E>,
->(
+export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   options: BuilderOptions<T, E, R>,
 ): any
-export function Builder<
-  T,
-  E extends EventContext = EventContext,
-  R extends Registry<E> = Registry<E>,
->(
+export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   keyOrOptions: ComponentKey | BuilderOptions<T, E, R>,
   maybeScope?: Scope,
 ): any {
@@ -344,9 +309,7 @@ export function Builder<
       options = keyOrOptions
     } else {
       if (maybeScope === undefined) {
-        throw new Error(
-          'Scope must be provided when using key-scope signature',
-        )
+        throw new Error('Scope must be provided when using key-scope signature')
       }
       options = {
         key: keyOrOptions,

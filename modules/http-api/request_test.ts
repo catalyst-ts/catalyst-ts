@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { HttpRequestHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
@@ -18,14 +17,16 @@ interface TestDetails {
 }
 
 // Helper function to create a test request with full configuration options
-function createTestRequest(options: {
-  method?: string
-  url?: string
-  headers?: Record<string, string[]>
-  body?: string | Uint8Array
-  matchRoute?: (path: string) => RouteMatchResult | undefined
-  parsePrincipal?: (headers: Record<string, string[]>) => unknown
-} = {}): HttpApiRequest {
+function createTestRequest(
+  options: {
+    method?: string
+    url?: string
+    headers?: Record<string, string[]>
+    body?: string | Uint8Array
+    matchRoute?: (path: string) => RouteMatchResult | undefined
+    parsePrincipal?: (headers: Record<string, string[]>) => unknown
+  } = {},
+): HttpApiRequest {
   const raw: RawHttpRequest = {
     method: options.method ?? 'GET',
     url: options.url ?? 'https://example.com/api',
@@ -42,15 +43,7 @@ function createTestRequest(options: {
 describe('HttpApiRequest', () => {
   describe('HTTP Method Handling', () => {
     it('should parse standard HTTP methods', () => {
-      const methods = [
-        'GET',
-        'POST',
-        'PUT',
-        'DELETE',
-        'PATCH',
-        'HEAD',
-        'OPTIONS',
-      ]
+      const methods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
       methods.forEach((method) => {
         const request = createTestRequest({ method })
         expect(request.method).toBe(method as HttpMethod)
@@ -127,7 +120,7 @@ describe('HttpApiRequest', () => {
       const request = createTestRequest({
         headers: {
           'content-type': ['application/json'],
-          'ACCEPT': ['application/json'],
+          ACCEPT: ['application/json'],
           'X-Custom-Header': ['value'],
         },
       })
@@ -141,19 +134,13 @@ describe('HttpApiRequest', () => {
     it('should handle multiple header values', () => {
       const request = createTestRequest({
         headers: {
-          'accept': ['application/json', 'text/plain'],
+          accept: ['application/json', 'text/plain'],
           'x-forwarded-for': ['10.0.0.1', '10.0.0.2'],
         },
       })
 
-      expect(request.getHeaders('accept')).toEqual([
-        'application/json',
-        'text/plain',
-      ])
-      expect(request.getHeaders('x-forwarded-for')).toEqual([
-        '10.0.0.1',
-        '10.0.0.2',
-      ])
+      expect(request.getHeaders('accept')).toEqual(['application/json', 'text/plain'])
+      expect(request.getHeaders('x-forwarded-for')).toEqual(['10.0.0.1', '10.0.0.2'])
     })
 
     it('should return undefined for missing headers', () => {
@@ -180,7 +167,7 @@ describe('HttpApiRequest', () => {
 
       const request = createTestRequest({
         headers: {
-          'Authorization': ['Bearer test-token'],
+          Authorization: ['Bearer test-token'],
         },
         parsePrincipal,
       })
@@ -223,7 +210,7 @@ describe('HttpApiRequest', () => {
     it('should parse accept header', () => {
       const request = createTestRequest({
         headers: {
-          'Accept': ['application/json;q=1.0, text/plain;q=0.9, */*;q=0.8'],
+          Accept: ['application/json;q=1.0, text/plain;q=0.9, */*;q=0.8'],
         },
       })
 
@@ -269,15 +256,12 @@ describe('HttpApiRequest', () => {
     it('should handle custom body parser', () => {
       // Register a custom parser for test
       const originalParsers = { ...BodyParser['parsers'] }
-      BodyParser.register(
-        ['text/csv'],
-        (body: HttpRequestBody, _contentType) => {
-          if (typeof body !== 'string') {
-            throw new Error('Unable to parse a non-string request body.')
-          }
-          return body.split(',')
-        },
-      )
+      BodyParser.register(['text/csv'], (body: HttpRequestBody, _contentType) => {
+        if (typeof body !== 'string') {
+          throw new Error('Unable to parse a non-string request body.')
+        }
+        return body.split(',')
+      })
 
       try {
         const request = createTestRequest({
@@ -300,9 +284,7 @@ describe('HttpApiRequest', () => {
         body: '{"key": "value"}',
       })
 
-      expect(() => request.body).toThrow(
-        'Unable to parse request body without a Content-Type header',
-      )
+      expect(() => request.body).toThrow('Unable to parse request body without a Content-Type header')
     })
 
     it('should throw when parsing body with unsupported media type', () => {
@@ -313,9 +295,7 @@ describe('HttpApiRequest', () => {
         body: 'some data',
       })
 
-      expect(() => request.body).toThrow(
-        'No body parser registered for media type: application/unknown',
-      )
+      expect(() => request.body).toThrow('No body parser registered for media type: application/unknown')
     })
 
     it('should throw when parsing non-string body as JSON', () => {
@@ -326,9 +306,7 @@ describe('HttpApiRequest', () => {
         body: new Uint8Array([1, 2, 3]),
       })
 
-      expect(() => request.body).toThrow(
-        'Unable to parse a non-string request body',
-      )
+      expect(() => request.body).toThrow('Unable to parse a non-string request body')
     })
   })
 
@@ -370,11 +348,7 @@ describe('HttpApiRequest', () => {
         const request = createTestRequest({
           url: 'https://example.com/api?name=value1&name=value2&name=value3',
         })
-        expect(request.getQueryParameters('name')).toEqual([
-          'value1',
-          'value2',
-          'value3',
-        ])
+        expect(request.getQueryParameters('name')).toEqual(['value1', 'value2', 'value3'])
       })
 
       it('should return empty array for missing parameter', () => {

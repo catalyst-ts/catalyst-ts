@@ -1,8 +1,7 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 import {
   DefaultFilterChainBuilder,
-  Filter,
+  type Filter,
   FilterChainConfigError,
   FilterOperationError,
   TargetExecutionError,
@@ -93,9 +92,7 @@ describe('Filter Chain', () => {
 
   describe('Configuration Validation', () => {
     it('should require at least one filter', async () => {
-      const chain = new DefaultFilterChainBuilder<TestEvent, TestResult, TestContext>()
-        .setTarget(testTarget)
-        .build()
+      const chain = new DefaultFilterChainBuilder<TestEvent, TestResult, TestContext>().setTarget(testTarget).build()
 
       await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(FilterChainConfigError)
     })

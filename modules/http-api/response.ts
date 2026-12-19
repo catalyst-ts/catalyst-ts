@@ -13,10 +13,7 @@ export type HttpResponseBody = string | Uint8Array
 /**
  * A function that serializes a typed object into a raw HTTP response body.
  */
-export type BodySerializer = (
-  body: unknown,
-  contentType: ContentType,
-) => HttpResponseBody
+export type BodySerializer = (body: unknown, contentType: ContentType) => HttpResponseBody
 
 /**
  * A registry of body serializers.
@@ -36,9 +33,7 @@ export class BodySerializerRegistry {
   /**
    * Get the body serializer for the given media type.
    */
-  getSerializer(
-    mediaType: string,
-  ): BodySerializer | undefined {
+  getSerializer(mediaType: string): BodySerializer | undefined {
     return this.serializers[mediaType] as BodySerializer | undefined
   }
 }

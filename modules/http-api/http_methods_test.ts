@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import { HttpMethod, parseHttpMethod } from './http_methods.ts'
 
@@ -73,29 +72,16 @@ describe('HTTP Method', () => {
       ]
 
       invalidMethods.forEach((method) => {
-        expect(() => parseHttpMethod(method)).toThrow(
-          'Not a valid http method.',
-        )
+        expect(() => parseHttpMethod(method)).toThrow('Not a valid http method.')
       })
     })
 
     it('should throw for non-string inputs', () => {
-      const invalidInputs = [
-        null,
-        undefined,
-        123,
-        true,
-        false,
-        {},
-        [],
-        () => {},
-      ]
+      const invalidInputs = [null, undefined, 123, true, false, {}, [], () => {}]
 
       invalidInputs.forEach((input) => {
         // @ts-ignore: Testing invalid types
-        expect(() => parseHttpMethod(input)).toThrow(
-          'Not a valid http method.',
-        )
+        expect(() => parseHttpMethod(input)).toThrow('Not a valid http method.')
       })
     })
 

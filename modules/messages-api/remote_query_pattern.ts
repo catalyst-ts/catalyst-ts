@@ -23,10 +23,9 @@ export interface RemoteQuery<Parameters = Record<string, unknown>> {
  * The header for a Remote Query request.
  * Extends CommandMessageHeader and includes a return address and optional correlation identifier.
  */
-export type RemoteQueryMessageAttributes =
-  & CommandMessageAttributes
-  & ReturnAddressAttributes
-  & CorrelationIdentifierAttributes
+export type RemoteQueryMessageAttributes = CommandMessageAttributes &
+  ReturnAddressAttributes &
+  CorrelationIdentifierAttributes
 
 /**
  * A Remote Query Request Message instructs the receiver to execute a query and return the results.
@@ -44,19 +43,15 @@ export type RemoteQueryMessageAttributes =
  * The message may have an expiration time if the query results are only relevant within a certain timeframe.
  * The sender may not want the receiver to execute the query after the expiration time has passed.
  */
-export interface RemoteQueryMessage<
-  Body = RemoteQuery,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, RemoteQueryMessageAttributes> {}
+export interface RemoteQueryMessage<Body = RemoteQuery, Principal = unknown>
+  extends BasicMessage<Body, Principal, RemoteQueryMessageAttributes> {}
 
 /**
  * Attributes that may be included in a Remote Query Reply Header.
  * The header for a Remote Query reply.
  * Extends DocumentMessageHeader and includes a correlation identifier.
  */
-export type QueryResultMessageAttributes =
-  & DocumentMessageAttributes
-  & CorrelationIdentifierAttributes
+export type QueryResultMessageAttributes = DocumentMessageAttributes & CorrelationIdentifierAttributes
 
 /**
  * A Remote Query Reply Message contains the results of executing a query requested by a `RemoteQueryRequest`.
@@ -71,7 +66,5 @@ export type QueryResultMessageAttributes =
  * to proceed with its processing. The reply may include data sets, status information, or other relevant details
  * obtained from the query execution.
  */
-export interface QueryResultMessage<
-  Body = DocumentEnvelope,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, QueryResultMessageAttributes> {}
+export interface QueryResultMessage<Body = DocumentEnvelope, Principal = unknown>
+  extends BasicMessage<Body, Principal, QueryResultMessageAttributes> {}

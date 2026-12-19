@@ -8,7 +8,7 @@ import type {
   MessageSenderOptions,
   MessageSenderSuccessOutput,
 } from './message_sender.ts'
-import { _diag } from '../logger-api/internal.ts'
+import { _diag } from '@catalyst/logger-api/internal'
 
 /**
  * An in-memory channel for testing and development purposes.
@@ -22,11 +22,14 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
    *
    * @param maxBufferSize - The maximum number of messages that are cached before they are 'flushed'
    */
-  constructor(
-    private readonly name: string,
-    private readonly principal: string,
-    private readonly maxBufferSize: number = 1,
-  ) {
+  private readonly name: string
+  private readonly principal: string
+  private readonly maxBufferSize: number
+
+  constructor(name: string, principal: string, maxBufferSize: number = 1) {
+    this.name = name
+    this.principal = principal
+    this.maxBufferSize = maxBufferSize
     this.messages = []
     this.receivers = []
   }
@@ -102,7 +105,11 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
  * An in-memory channel sender, will queue messages with an in memory channel.
  */
 export class InMemoryChannelSender<Message extends BasicMessage = BasicMessage> implements MessageSender<Message> {
-  constructor(private readonly channel: InMemoryChannel<Message>) {}
+  private readonly channel: InMemoryChannel<Message>
+
+  constructor(channel: InMemoryChannel<Message>) {
+    this.channel = channel
+  }
 
   async sendMessage(
     message: MessageSenderInput<Message>,

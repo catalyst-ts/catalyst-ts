@@ -2,21 +2,21 @@
 
 ## Status (December 2026)
 
-| #  | Finding                                           | Status                                                                   |
-| -- | ------------------------------------------------- | ------------------------------------------------------------------------ |
-| 1  | `InMemoryChannel.flush()` concurrent modification | Fixed. Messages queued during a flush wait for the next flush.           |
-| 2  | Weak message IDs                                  | Fixed. Uses `crypto.randomUUID()`.                                       |
-| 3  | `DynamicRouter` caches the default target         | Fixed. Only resolved targets are cached.                                 |
-| 4  | `DynamicRouter` access resets TTL                 | Fixed. TTL counts from resolution; LRU uses Map order.                   |
-| 5  | `HttpApiResponse` reassigns `readonly`            | Open.                                                                    |
-| 6  | Query parameters decoded twice                    | Fixed.                                                                   |
-| 7  | Routers mutate foreign errors                     | Open. Design choice: wrapping breaks `instanceof` on the original error. |
-| 9  | Builder mutable after `build()`                   | Fixed. `build()` copies the filters.                                     |
-| 10 | Shared `resolutionChain`                          | Fixed. Tracked per async call chain with `AsyncLocalStorage`.            |
-| 11 | `isBuilderCtor` too broad                         | Fixed. Requires a `build()` method on the prototype.                     |
-| 13 | JSON serializer strips whitespace in strings      | Fixed.                                                                   |
-| -  | Missing router / `LoggingFilter` exports          | Fixed.                                                                   |
-| -  | No CI                                             | Fixed. `.github/workflows/ci.yml` runs fmt, type check and tests.        |
+| #   | Finding                                           | Status                                                                   |
+| --- | ------------------------------------------------- | ------------------------------------------------------------------------ |
+| 1   | `InMemoryChannel.flush()` concurrent modification | Fixed. Messages queued during a flush wait for the next flush.           |
+| 2   | Weak message IDs                                  | Fixed. Uses `crypto.randomUUID()`.                                       |
+| 3   | `DynamicRouter` caches the default target         | Fixed. Only resolved targets are cached.                                 |
+| 4   | `DynamicRouter` access resets TTL                 | Fixed. TTL counts from resolution; LRU uses Map order.                   |
+| 5   | `HttpApiResponse` reassigns `readonly`            | Open.                                                                    |
+| 6   | Query parameters decoded twice                    | Fixed.                                                                   |
+| 7   | Routers mutate foreign errors                     | Open. Design choice: wrapping breaks `instanceof` on the original error. |
+| 9   | Builder mutable after `build()`                   | Fixed. `build()` copies the filters.                                     |
+| 10  | Shared `resolutionChain`                          | Fixed. Tracked per async call chain with `AsyncLocalStorage`.            |
+| 11  | `isBuilderCtor` too broad                         | Fixed. Requires a `build()` method on the prototype.                     |
+| 13  | JSON serializer strips whitespace in strings      | Fixed.                                                                   |
+| -   | Missing router / `LoggingFilter` exports          | Fixed.                                                                   |
+| -   | No CI                                             | Fixed. `.github/workflows/ci.yml` runs fmt, type check and tests.        |
 
 Also fixed in the same pass:
 
@@ -127,7 +127,8 @@ eviction and TTL expiration require separate timestamps.
 
 ```typescript
 if (this.contentType === undefined) {
-  this.contentType = { // Reassigns a readonly property
+  this.contentType = {
+    // Reassigns a readonly property
     contentType: mediaType,
     mediaType: mediaType,
     parameters: {},

@@ -1,0 +1,26 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "modules/filters"
+    },
+    {
+      "path": "modules/http-api"
+    },
+    {
+      "path": "modules/logger-api"
+    },
+    {
+      "path": "modules/messages-api"
+    },
+    {
+      "path": "modules/registry"
+    },
+    {
+      "path": "modules/security-principal"
+    },
+    {
+      "path": "modules/stereotypes"
+    }
+  ]
+}

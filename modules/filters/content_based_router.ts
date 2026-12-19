@@ -86,7 +86,11 @@ export interface ContentBasedRouterOptions<Event, Result, Context> {
  * @template Context - The context type shared across the chain
  */
 export class ContentBasedRouter<Event, Result, Context> implements ExecuteTarget<Event, Result, Context> {
-  constructor(private readonly options: ContentBasedRouterOptions<Event, Result, Context>) {}
+  private readonly options: ContentBasedRouterOptions<Event, Result, Context>
+
+  constructor(options: ContentBasedRouterOptions<Event, Result, Context>) {
+    this.options = options
+  }
 
   async execute(event: Event, context: Context): Promise<Result> {
     // Calculate route

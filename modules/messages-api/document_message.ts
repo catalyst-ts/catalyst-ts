@@ -50,10 +50,9 @@ export interface DocumentEnvelopeWithSchema<Data = unknown> {
  * Attributes that may be included in a Document Message Header.
  * May include message sequence attributes.
  */
-export type DocumentMessageAttributes =
-  & BasicMessageAttributes
-  & Partial<MessageSequenceAttributes>
-  & Partial<MessageExpiryAttributes>
+export type DocumentMessageAttributes = BasicMessageAttributes &
+  Partial<MessageSequenceAttributes> &
+  Partial<MessageExpiryAttributes>
 
 /**
  * Document messages are similar to event messages, but the difference is in timing and content.
@@ -70,7 +69,5 @@ export type DocumentMessageAttributes =
  * to receive the content. Less frequently, it may have expiry times, because the document may not be
  * relevant after a certain time.
  */
-export interface DocumentMessage<
-  Body = DocumentEnvelope,
-  Principal = unknown,
-> extends BasicMessage<Body, Principal, DocumentMessageAttributes> {}
+export interface DocumentMessage<Body = DocumentEnvelope, Principal = unknown>
+  extends BasicMessage<Body, Principal, DocumentMessageAttributes> {}

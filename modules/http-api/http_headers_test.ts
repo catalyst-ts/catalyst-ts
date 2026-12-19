@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 
 import {
   HttpRequestHeaders,
@@ -37,13 +36,9 @@ describe('HTTP Headers', () => {
     })
 
     it('should define common X-prefixed response headers', () => {
-      expect(XHttpResponseHeaders.X_Content_Type_Options).toBe(
-        'X-Content-Type-Options',
-      )
+      expect(XHttpResponseHeaders.X_Content_Type_Options).toBe('X-Content-Type-Options')
       expect(XHttpResponseHeaders.X_XSS_Protection).toBe('X-XSS-Protection')
-      expect(XHttpResponseHeaders.Content_Security_Policy).toBe(
-        'Content-Security-Policy',
-      )
+      expect(XHttpResponseHeaders.Content_Security_Policy).toBe('Content-Security-Policy')
     })
   })
 
@@ -77,11 +72,7 @@ describe('HTTP Headers', () => {
     })
 
     it('should lowerecase unknown headers to achieve case-insensitivity', () => {
-      const cases = [
-        'X-Custom-Header',
-        'X-Application-Version',
-        'Custom-Token',
-      ]
+      const cases = ['X-Custom-Header', 'X-Application-Version', 'Custom-Token']
 
       cases.forEach((header) => {
         expect(normalizeRequestHeader(header)).toBe(header.toLowerCase())
@@ -119,11 +110,7 @@ describe('HTTP Headers', () => {
     })
 
     it('should lowerecase unknown headers to achieve case-insensitivity', () => {
-      const cases = [
-        'X-Custom-Response',
-        'X-Server-Timing',
-        'Custom-Response-Header',
-      ]
+      const cases = ['X-Custom-Response', 'X-Server-Timing', 'Custom-Response-Header']
 
       cases.forEach((header) => {
         expect(normalizeResponseHeader(header)).toBe(header.toLowerCase())
@@ -134,7 +121,7 @@ describe('HTTP Headers', () => {
   describe('normalizeRequestHeaders', () => {
     it('should normalize multiple request headers', () => {
       const input = {
-        'ACCEPT': ['application/json'],
+        ACCEPT: ['application/json'],
         'content-type': ['application/json'],
         'USER-AGENT': ['test-client'],
         'x-requested-with': ['XMLHttpRequest'],
@@ -142,7 +129,7 @@ describe('HTTP Headers', () => {
       }
 
       const expected = {
-        'Accept': ['application/json'],
+        Accept: ['application/json'],
         'Content-Type': ['application/json'],
         'User-Agent': ['test-client'],
         'X-Requested-With': ['XMLHttpRequest'],
@@ -154,12 +141,12 @@ describe('HTTP Headers', () => {
 
     it('should handle array values', () => {
       const input = {
-        'accept': ['application/json', 'text/plain'],
+        accept: ['application/json', 'text/plain'],
         'x-forwarded-for': ['10.0.0.1', '10.0.0.2'],
       }
 
       const expected = {
-        'Accept': ['application/json', 'text/plain'],
+        Accept: ['application/json', 'text/plain'],
         'X-Forwarded-For': ['10.0.0.1', '10.0.0.2'],
       }
 
@@ -189,12 +176,12 @@ describe('HTTP Headers', () => {
     it('should handle array values', () => {
       const input = {
         'set-cookie': ['session=123', 'theme=dark'],
-        'vary': ['Accept', 'Accept-Encoding'],
+        vary: ['Accept', 'Accept-Encoding'],
       }
 
       const expected = {
         'Set-Cookie': ['session=123', 'theme=dark'],
-        'Vary': ['Accept', 'Accept-Encoding'],
+        Vary: ['Accept', 'Accept-Encoding'],
       }
 
       expect(parseResponseHeaders(input)).toEqual(expected)

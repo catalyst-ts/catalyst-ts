@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 import { ContentBasedRouter, type ContentBasedRouterOptions, RouteCalculationError } from './content_based_router.ts'
 import { RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
@@ -44,10 +43,7 @@ describe('ContentBasedRouter', () => {
   describe('Route Calculation', () => {
     it('should calculate route from event', async () => {
       const router = new ContentBasedRouter(baseOptions)
-      const result = await router.execute(
-        { type: 'user', value: 1 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'user', value: 1 }, { userId: '123' })
       expect(result.value).toBe(101) // 1 + 100 from userTarget
     })
 
@@ -59,9 +55,7 @@ describe('ContentBasedRouter', () => {
         },
       })
 
-      await expect(
-        router.execute({ type: 'user', value: 1 }, { userId: '123' }),
-      ).rejects.toThrow(RouteCalculationError)
+      await expect(router.execute({ type: 'user', value: 1 }, { userId: '123' })).rejects.toThrow(RouteCalculationError)
     })
 
     it('should throw RouteCalculationError for empty route', async () => {
@@ -70,28 +64,20 @@ describe('ContentBasedRouter', () => {
         route: () => '',
       })
 
-      await expect(
-        router.execute({ type: 'user', value: 1 }, { userId: '123' }),
-      ).rejects.toThrow(RouteCalculationError)
+      await expect(router.execute({ type: 'user', value: 1 }, { userId: '123' })).rejects.toThrow(RouteCalculationError)
     })
   })
 
   describe('Route Resolution', () => {
     it('should resolve route to correct target', async () => {
       const router = new ContentBasedRouter(baseOptions)
-      const result = await router.execute(
-        { type: 'order', value: 2 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'order', value: 2 }, { userId: '123' })
       expect(result.value).toBe(202) // 2 + 200 from orderTarget
     })
 
     it('should use default target when route not found', async () => {
       const router = new ContentBasedRouter(baseOptions)
-      const result = await router.execute(
-        { type: 'unknown', value: 3 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'unknown', value: 3 }, { userId: '123' })
       expect(result.value).toBe(3) // 3 + 0 from defaultTarget
     })
 
@@ -101,9 +87,9 @@ describe('ContentBasedRouter', () => {
         default: undefined,
       })
 
-      await expect(
-        router.execute({ type: 'unknown', value: 1 }, { userId: '123' }),
-      ).rejects.toThrow(RouteResolutionError)
+      await expect(router.execute({ type: 'unknown', value: 1 }, { userId: '123' })).rejects.toThrow(
+        RouteResolutionError,
+      )
     })
   })
 
@@ -112,17 +98,17 @@ describe('ContentBasedRouter', () => {
       const router = new ContentBasedRouter<TestEvent, TestResult, TestContext>({
         route: (event) => event.type,
         targets: new Map([
-          ['test', async (event) => ({
-            processed: true,
-            value: event.value * 2,
-          })],
+          [
+            'test',
+            async (event) => ({
+              processed: true,
+              value: event.value * 2,
+            }),
+          ],
         ]),
       })
 
-      const result = await router.execute(
-        { type: 'test', value: 5 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'test', value: 5 }, { userId: '123' })
       expect(result.value).toBe(10)
     })
 
@@ -130,19 +116,19 @@ describe('ContentBasedRouter', () => {
       const router = new ContentBasedRouter<TestEvent, TestResult, TestContext>({
         route: (event) => event.type,
         targets: new Map([
-          ['test', {
-            execute: async (event) => ({
-              processed: true,
-              value: event.value * 3,
-            }),
-          }],
+          [
+            'test',
+            {
+              execute: async (event) => ({
+                processed: true,
+                value: event.value * 3,
+              }),
+            },
+          ],
         ]),
       })
 
-      const result = await router.execute(
-        { type: 'test', value: 5 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'test', value: 5 }, { userId: '123' })
       expect(result.value).toBe(15)
     })
 
@@ -150,9 +136,12 @@ describe('ContentBasedRouter', () => {
       const router = new ContentBasedRouter<TestEvent, TestResult, TestContext>({
         route: (event) => event.type,
         targets: new Map([
-          ['test', () => {
-            throw new Error('Target execution failed')
-          }],
+          [
+            'test',
+            () => {
+              throw new Error('Target execution failed')
+            },
+          ],
         ]),
       })
 
@@ -185,10 +174,7 @@ describe('ContentBasedRouter', () => {
       const start = performance.now()
       for (let i = 0; i < iterations; i++) {
         const routeNum = Math.floor(Math.random() * size)
-        await router.execute(
-          { type: `route${routeNum}`, value: 1 },
-          { userId: '123' },
-        )
+        await router.execute({ type: `route${routeNum}`, value: 1 }, { userId: '123' })
       }
       const end = performance.now()
 
@@ -206,10 +192,8 @@ describe('ContentBasedRouter', () => {
       const router = new ContentBasedRouter(baseOptions)
       const concurrency = 100
       const promises = Array.from({ length: concurrency }, (_, i) =>
-        router.execute(
-          { type: i % 2 === 0 ? 'user' : 'order', value: i },
-          { userId: '123' },
-        ))
+        router.execute({ type: i % 2 === 0 ? 'user' : 'order', value: i }, { userId: '123' }),
+      )
 
       const results = await Promise.all(promises)
       for (let i = 0; i < results.length; i++) {

@@ -26,9 +26,11 @@ export class DocumentSequenceSender<Document = unknown, SenderOptions = MessageS
    *
    * @param sender
    */
-  private constructor(
-    private readonly sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>,
-  ) {}
+  private readonly sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>
+
+  private constructor(sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>>, SenderOptions>) {
+    this.sender = sender
+  }
 
   /**
    * Wrap the sender and map to the sequence to messages.

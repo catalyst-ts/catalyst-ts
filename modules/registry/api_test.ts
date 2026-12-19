@@ -1,5 +1,4 @@
-import { expect } from '@std/expect'
-import { beforeEach, describe, it } from '@std/testing/bdd'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import { DefaultRegistryProvider, RegistryAPI } from './api.ts'
 import { DefaultRegistry } from './registry.ts'
@@ -13,9 +12,7 @@ describe('API', () => {
 
     describe('Registry Provider Management', () => {
       it('should use DefaultRegistryProvider by default', () => {
-        expect(RegistryAPI.getGlobalRegistryProvider()).toBeInstanceOf(
-          DefaultRegistryProvider,
-        )
+        expect(RegistryAPI.getGlobalRegistryProvider()).toBeInstanceOf(DefaultRegistryProvider)
       })
 
       it('should allow setting a custom provider', () => {

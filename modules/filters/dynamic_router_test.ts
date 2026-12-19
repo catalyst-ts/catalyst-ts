@@ -1,6 +1,5 @@
 // deno-lint-ignore-file require-await
-import { expect } from 'jsr:@std/expect'
-import { describe, it } from 'jsr:@std/testing/bdd'
+import { describe, expect, it } from 'vitest'
 import { DynamicRouter, type DynamicRouterOptions, RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
 import { RouteCalculationError } from './content_based_router.ts'
@@ -51,10 +50,7 @@ describe('DynamicRouter', () => {
   describe('Route Calculation', () => {
     it('should calculate route from event', async () => {
       const router = new DynamicRouter(baseOptions)
-      const result = await router.execute(
-        { type: 'user', value: 1 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'user', value: 1 }, { userId: '123' })
       expect(result.value).toBe(101) // 1 + 100 from userTarget
     })
 
@@ -66,9 +62,7 @@ describe('DynamicRouter', () => {
         },
       })
 
-      await expect(router.execute({ type: 'user', value: 1 }, { userId: '123' })).rejects.toThrow(
-        RouteCalculationError,
-      )
+      await expect(router.execute({ type: 'user', value: 1 }, { userId: '123' })).rejects.toThrow(RouteCalculationError)
     })
 
     it('should throw RouteCalculationError for empty route', async () => {
@@ -77,28 +71,20 @@ describe('DynamicRouter', () => {
         route: () => '',
       })
 
-      await expect(router.execute({ type: 'user', value: 1 }, { userId: '123' })).rejects.toThrow(
-        RouteCalculationError,
-      )
+      await expect(router.execute({ type: 'user', value: 1 }, { userId: '123' })).rejects.toThrow(RouteCalculationError)
     })
   })
 
   describe('Route Resolution', () => {
     it('should resolve route to correct target', async () => {
       const router = new DynamicRouter(baseOptions)
-      const result = await router.execute(
-        { type: 'order', value: 2 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'order', value: 2 }, { userId: '123' })
       expect(result.value).toBe(202) // 2 + 200 from orderTarget
     })
 
     it('should use default target when resolution fails', async () => {
       const router = new DynamicRouter(baseOptions)
-      const result = await router.execute(
-        { type: 'unknown', value: 3 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'unknown', value: 3 }, { userId: '123' })
       expect(result.value).toBe(3) // 3 + 0 from defaultTarget
     })
 
@@ -124,10 +110,7 @@ describe('DynamicRouter', () => {
         }),
       })
 
-      const result = await router.execute(
-        { type: 'test', value: 5 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'test', value: 5 }, { userId: '123' })
       expect(result.value).toBe(10)
     })
 
@@ -142,10 +125,7 @@ describe('DynamicRouter', () => {
         }),
       })
 
-      const result = await router.execute(
-        { type: 'test', value: 5 },
-        { userId: '123' },
-      )
+      const result = await router.execute({ type: 'test', value: 5 }, { userId: '123' })
       expect(result.value).toBe(15)
     })
 
@@ -342,10 +322,7 @@ describe('DynamicRouter', () => {
     }
 
     // Helper to measure execution time
-    const measureExecutionTime = async (
-      fn: () => Promise<void>,
-      iterations: number,
-    ): Promise<number> => {
+    const measureExecutionTime = async (fn: () => Promise<void>, iterations: number): Promise<number> => {
       const start = performance.now()
       for (let i = 0; i < iterations; i++) {
         await fn()
@@ -386,27 +363,18 @@ describe('DynamicRouter', () => {
         resolveCalls = 0
         const uncachedTime = await measureExecutionTime(async () => {
           const routeNum = Math.floor(Math.random() * size)
-          await baseRouter.execute(
-            { type: `route${routeNum}`, value: 1 },
-            { userId: '123' },
-          )
+          await baseRouter.execute({ type: `route${routeNum}`, value: 1 }, { userId: '123' })
         }, iterations)
 
         // Test cached performance - first warm up the cache
         resolveCalls = 0
         for (let i = 0; i < size; i++) {
-          await cachedRouter.execute(
-            { type: `route${i}`, value: 1 },
-            { userId: '123' },
-          )
+          await cachedRouter.execute({ type: `route${i}`, value: 1 }, { userId: '123' })
         }
 
         const cachedTime = await measureExecutionTime(async () => {
           const routeNum = Math.floor(Math.random() * size)
-          await cachedRouter.execute(
-            { type: `route${routeNum}`, value: 1 },
-            { userId: '123' },
-          )
+          await cachedRouter.execute({ type: `route${routeNum}`, value: 1 }, { userId: '123' })
         }, iterations)
 
         console.log(`\nPerformance test results for ${size} routes:`)
@@ -438,10 +406,7 @@ describe('DynamicRouter', () => {
 
       // First phase: Fill cache and verify size
       for (let i = 0; i < cacheSize; i++) {
-        await router.execute(
-          { type: `route${i}`, value: 1 },
-          { userId: '123' },
-        )
+        await router.execute({ type: `route${i}`, value: 1 }, { userId: '123' })
       }
 
       expect(router.getCacheSize()).toBe(cacheSize)
@@ -456,13 +421,10 @@ describe('DynamicRouter', () => {
         const maxRoute = useHotSet ? hotSetSize : largeSize
         const routeNum = Math.floor(Math.random() * maxRoute)
 
-        await router.execute(
-          { type: `route${routeNum}`, value: 1 },
-          { userId: '123' },
-        )
+        await router.execute({ type: `route${routeNum}`, value: 1 }, { userId: '123' })
       }
 
-      const hitRate = 1 - (resolveCalls / iterations)
+      const hitRate = 1 - resolveCalls / iterations
       console.log(`\nCache efficiency test results:`)
       console.log(`  Cache size: ${cacheSize}`)
       console.log(`  Total routes: ${largeSize}`)

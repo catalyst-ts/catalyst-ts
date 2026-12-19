@@ -1,5 +1,4 @@
-import { expect } from 'jsr:@std/expect'
-import { beforeEach, describe, it } from 'jsr:@std/testing/bdd'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
   _clearComponents,
@@ -19,13 +18,7 @@ import { isValidComponentName, isValidComponentNamespace, isValidMappingPattern,
 describe('Stereotype Decorators', () => {
   describe('Component Names', () => {
     it('should accept valid component names', () => {
-      const validNames = [
-        'MyComponent',
-        'user-service',
-        'path/to/component',
-        'name_with_underscore',
-        'template{id}',
-      ]
+      const validNames = ['MyComponent', 'user-service', 'path/to/component', 'name_with_underscore', 'template{id}']
 
       validNames.forEach((name) => {
         expect(isValidComponentName(name)).toBe(true)
@@ -83,13 +76,7 @@ describe('Stereotype Decorators', () => {
 
   describe('Stereotype Names', () => {
     it('should accept valid stereotype names', () => {
-      const validStereotypes = [
-        'CustomType',
-        'My-Service',
-        'App.Component',
-        'Version2.0',
-        'Web+API',
-      ]
+      const validStereotypes = ['CustomType', 'My-Service', 'App.Component', 'Version2.0', 'Web+API']
 
       validStereotypes.forEach((kind) => {
         @Component({ stereotype: kind })
@@ -116,9 +103,7 @@ describe('Stereotype Decorators', () => {
           throw new Error('wrong error')
         } catch (error) {
           expect(error).toBeInstanceOf(Error)
-          expect((error as Error).message).toBe(
-            `Invalid stereotype kind: ${kind}`,
-          )
+          expect((error as Error).message).toBe(`Invalid stereotype kind: ${kind}`)
         }
       })
     })
@@ -167,10 +152,7 @@ describe('Stereotype Decorators', () => {
       ]
 
       validPatterns.forEach((pattern) => {
-        expect(
-          isValidMappingPattern(pattern),
-          `Pattern should be valid: ${pattern}`,
-        ).toBe(true)
+        expect(isValidMappingPattern(pattern), `Pattern should be valid: ${pattern}`).toBe(true)
       })
     })
 
@@ -194,10 +176,7 @@ describe('Stereotype Decorators', () => {
       ]
 
       invalidPatterns.forEach((pattern) => {
-        expect(
-          isValidMappingPattern(pattern),
-          `Pattern should be invalid: ${pattern}`,
-        ).toBe(false)
+        expect(isValidMappingPattern(pattern), `Pattern should be invalid: ${pattern}`).toBe(false)
       })
     })
 
@@ -213,10 +192,7 @@ describe('Stereotype Decorators', () => {
       ]
 
       validEdgeCases.forEach((pattern) => {
-        expect(
-          isValidMappingPattern(pattern),
-          `Pattern should be valid: ${pattern}`,
-        ).toBe(true)
+        expect(isValidMappingPattern(pattern), `Pattern should be valid: ${pattern}`).toBe(true)
       })
 
       // These are invalid edge cases that should be rejected
@@ -230,10 +206,7 @@ describe('Stereotype Decorators', () => {
       ]
 
       invalidEdgeCases.forEach((pattern) => {
-        expect(
-          isValidMappingPattern(pattern),
-          `Pattern should be invalid: ${pattern}`,
-        ).toBe(false)
+        expect(isValidMappingPattern(pattern), `Pattern should be invalid: ${pattern}`).toBe(false)
       })
     })
   })
@@ -273,9 +246,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe(
-          'Invalid component name: 1invalid-name',
-        )
+        expect((error as Error).message).toBe('Invalid component name: 1invalid-name')
       }
     })
 
@@ -289,9 +260,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe(
-          'Invalid component namespace: invalid..namespace',
-        )
+        expect((error as Error).message).toBe('Invalid component namespace: invalid..namespace')
       }
     })
 
@@ -302,9 +271,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe(
-          'Invalid component name: 1invalid-name',
-        )
+        expect((error as Error).message).toBe('Invalid component name: 1invalid-name')
       }
     })
 
@@ -318,9 +285,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe(
-          'Cannot specify a namespace when using a symbol as a component name',
-        )
+        expect((error as Error).message).toBe('Cannot specify a namespace when using a symbol as a component name')
       }
     })
   })
@@ -391,9 +356,7 @@ describe('Stereotype Decorators', () => {
         throw Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe(
-          'Stereotype decorator can only be used on classes',
-        )
+        expect((error as Error).message).toBe('Stereotype decorator can only be used on classes')
       }
     })
   })
@@ -560,9 +523,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe(
-          'Invalid mapping pattern: /users',
-        )
+        expect((error as Error).message).toBe('Invalid mapping pattern: /users')
       }
     })
 
@@ -576,9 +537,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe(
-          'Mapping decorator can only be used on methods',
-        )
+        expect((error as Error).message).toBe('Mapping decorator can only be used on methods')
       }
     })
 
@@ -627,9 +586,7 @@ describe('Stereotype Decorators', () => {
       expect(allMappings.size).toBe(3)
       expect(allMappings.get('listUsers')?.pattern).toBe('users')
       expect(allMappings.get('getUser')?.pattern).toBe('users/{id}')
-      expect(allMappings.get('getUserProfile')?.pattern).toBe(
-        'users/{id}/profile',
-      )
+      expect(allMappings.get('getUserProfile')?.pattern).toBe('users/{id}/profile')
     })
 
     it('should support different pattern types', () => {
@@ -656,9 +613,7 @@ describe('Stereotype Decorators', () => {
 
       expect(allMappings.size).toBe(4)
       expect(allMappings.get('listUsers')?.pattern).toBe('api/v1/users')
-      expect(allMappings.get('handleUserCreated')?.pattern).toBe(
-        'user.created',
-      )
+      expect(allMappings.get('handleUserCreated')?.pattern).toBe('user.created')
       expect(allMappings.get('sendEmail')?.pattern).toBe('notifications/email')
       expect(allMappings.get('getUser')?.pattern).toBe('UserService/GetUser')
     })
