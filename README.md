@@ -83,13 +83,14 @@ policies.
 
 ```sh
 npm install
-npm run check        # format and lint check, type check, tests, build and the README examples
+npm run check        # format and lint check, type check, tests, build, the README examples and the changelog
 npm test             # tests only (Vitest)
 npm run build        # tsc -b, writes modules/*/dist
 npm run format       # Biome
 npm run lint         # Biome, and Oxlint with the type-aware rules in .oxlintrc.json
 npm run knip         # unused files, exports and dependencies, and dependencies that are not listed
 npm run check:readmes  # type checks and runs the TypeScript examples of the READMEs
+npm run check:changelog # checks the format of CHANGELOG.md
 npm run check:packages # builds, then checks each package with publint and arethetypeswrong
 npm run test:coverage  # tests with a coverage report in coverage/
 ```
@@ -104,3 +105,7 @@ run it directly:
 ```sh
 node --conditions=catalyst-source --input-type=module -e "console.log(Object.keys(await import('@catalyst-ts/filters')))"
 ```
+
+Add an entry to [`CHANGELOG.md`](CHANGELOG.md) under `Unreleased` for each change that users can see. It follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). [`docs/RELEASING.md`](docs/RELEASING.md) explains the rules
+and the release steps.

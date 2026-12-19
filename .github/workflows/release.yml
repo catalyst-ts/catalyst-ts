@@ -31,6 +31,9 @@ jobs:
       - name: Check the tag
         if: github.ref_type == 'tag'
         run: node scripts/set-version.mjs --check "${GITHUB_REF_NAME#v}"
+      - name: Check that CHANGELOG.md has the version
+        if: github.ref_type == 'tag'
+        run: node scripts/changelog.mjs notes "${GITHUB_REF_NAME#v}" > /dev/null
       - name: Check that all packages have one version
         if: github.ref_type != 'tag'
         run: node scripts/set-version.mjs --check "$(node -p "require('./modules/filters/package.json').version")"
@@ -53,10 +56,8 @@ jobs:
       contents: write # create the GitHub Release
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # the notes need the commits and the tags since the previous release
-      - name: Write the release notes
-        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > release-notes.md
+      - name: Take the release notes from CHANGELOG.md
+        run: node scripts/changelog.mjs notes "${GITHUB_REF_NAME#v}" > release-notes.md
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

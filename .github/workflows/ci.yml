@@ -36,6 +36,8 @@ jobs:
         run: npm run build
       - name: README examples
         run: npm run check:readmes
+      - name: Changelog
+        run: npm run check:changelog
       - name: Packages (publint, arethetypeswrong)
         if: matrix.node == 24
         run: node scripts/check-packages.mjs

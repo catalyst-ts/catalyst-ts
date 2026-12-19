@@ -1,0 +1,79 @@
+# Changelog
+
+All notable changes to the `@catalyst-ts/*` packages are documented in this file. All packages have the same version.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, a breaking change increases the minor
+version. Breaking changes start with **Breaking:**.
+
+## [Unreleased]
+
+### Added
+
+- `@catalyst-ts/trace-context`, a package with no dependencies: the W3C trace context (`TraceContext`,
+  `parseTraceparent`, `formatTraceparent`, `parseTraceContext`, `buildTraceContext`, `traceContextToHeaders`), and
+  `TraceContextAPI`, a global provider of the active trace context that an OpenTelemetry bridge can set. Version 0.1.0
+  of this package was a preview.
+- filters: a filter can be a plain function (`FilterFn`) with the signature of `around`. `addFilter` and
+  `PredicateFilter` accept both forms, and `asFilter()` gives the object form.
+- filters: `phaseFilter({ before, success, failure })` makes a filter from the phase form.
+- messages-api: a receiver can be a plain function (`ReceiverFn`) with the signature of `onMessage`. `register`, the
+  `resolve` option, `addReceiver`, `subscribe` and `processBatch` accept both forms, and `asMessageReceiver()` gives
+  the object form.
+- messages-api: `BasicMessage.propagation`, a text-map carrier for the trace context and baggage.
+  `withMessageTraceContext()` adds the active trace context to a message, and `traceContextOf()` reads it.
+  `InMemoryChannel` and `InMemoryTopic` keep the trace context of the sender.
+- logger-api: the library logger adds the active trace context to each record. `withActiveTraceContext()` does the
+  same for other logger implementations.
+- audit: `traceId` and `spanId` on `AuditStart`, filled from the active trace context.
+- http-controller: `ErrorFilter` adds a `traceId` extension to problem details.
+- A README with an example for each package.
+
+### Changed
+
+- **Breaking:** filters: `around(event, context, next)` is the only method of a filter. Use `phaseFilter()` for
+  `before`, `success` and `failure`. A `failure` handler now gets only the errors of the rest of the chain.
+- **Breaking:** filters: a filter can call `next` once, and not after it ended. An error of the filter's own code
+  becomes a `FilterOperationError` ("Filter N failed"). An error that only passes through `next` does not change.
+- **Breaking:** filters: `PredicateFilter` takes one `when` predicate.
+- **Breaking:** http-api: a response with a `traceContext` sends a `traceresponse` header, not `traceparent` and
+  `tracestate`.
+- **Breaking:** http-api: `buildTraceContext()` sets the trace flags to `00` (not sampled) unless the caller gives
+  them.
+- http-api: `TraceContext` and the W3C functions moved to `@catalyst-ts/trace-context`. http-api exports them as
+  before.
+
+### Removed
+
+- **Breaking:** filters: the `FilterPhase` type and `FilterChainError.phase`.
+- **Breaking:** logger-api: `setSpanContext()` and `clearSpanContext()`. Use a trace-context provider.
+
+### Fixed
+
+- logger-api: a shared library logger no longer adds the span context of one request to the log records of other
+  requests.
+- repository: the `contains` filter of `InMemoryCrudRepository` matches only string, number and boolean fields.
+
+## [0.1.0] - 2026-12-19
+
+### Added
+
+- `@catalyst-ts/audit`: audit records for requests and messages: auditor, buffered sink, audit filter, auditable
+  errors.
+- `@catalyst-ts/cache`: object cache interface and an in-memory cache with TTL.
+- `@catalyst-ts/filters`: type-safe filter chains and routers.
+- `@catalyst-ts/http-api`: HTTP request and response model, routing and content negotiation.
+- `@catalyst-ts/http-controller`: HTTP controllers: route dispatcher, RFC 9457 problem details, error, CORS, health
+  and metadata filters.
+- `@catalyst-ts/logger-api`: logging API with a no-op default provider.
+- `@catalyst-ts/mcp-api`: Model Context Protocol (MCP) types, controller interfaces and helpers.
+- `@catalyst-ts/messages-api`: messaging types that follow Enterprise Integration Patterns: commands, events,
+  documents, request-reply and sequences.
+- `@catalyst-ts/registry`: dependency injection registry with scopes and decorators.
+- `@catalyst-ts/repository`: connection templates, health checks, SQL and CRUD repository interfaces.
+- `@catalyst-ts/runtime`: startup, typed configuration, environment getters and lazy tokens.
+- `@catalyst-ts/security-principal`: security principal, identity and authentication types.
+- `@catalyst-ts/stereotypes`: component stereotype decorators and component catalog.
+
+[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/catalyst-ts/catalyst-ts/releases/tag/v0.1.0

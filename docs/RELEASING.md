@@ -5,15 +5,33 @@ All packages have the same version, and their `@catalyst-ts/*` dependencies use 
 [trusted publishing](https://docs.npmjs.com/trusted-publishers): GitHub Actions gets a short-lived OIDC token, so
 there is no npm token in the repository, and npm adds provenance to each package.
 
+## The changelog
+
+[`CHANGELOG.md`](../CHANGELOG.md) follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). People
+write it, not a tool, because it is for the users of the packages:
+
+- Add an entry under `## [Unreleased]` in the same commit as a change that users can see. Use the groups `Added`,
+  `Changed`, `Deprecated`, `Removed`, `Fixed` and `Security`. Start the entry with the package name, without the
+  `@catalyst-ts/` scope.
+- Start a breaking change with **Breaking:**, and say what users must do.
+- Do not add entries for refactoring, tests, CI or documentation that users do not read.
+
+`npm run check:changelog` (part of `npm run check` and of CI) checks the format: the headings, the groups, the order of
+the versions and the links at the end.
+
 ## Make a release
 
-1. Set the version on all packages, and update the lock file:
+1. Set the version on all packages, update the lock file, and move the `Unreleased` changes to a section for the
+   version, with today's date:
 
    ```sh
    node scripts/set-version.mjs 0.2.0
    npm install
+   node scripts/changelog.mjs release 0.2.0
    npm run check
    ```
+
+   Read the new section of `CHANGELOG.md` again: it becomes the GitHub Release notes.
 
 2. Commit, push to `main`, and push a tag on that commit:
 
@@ -24,18 +42,16 @@ there is no npm token in the repository, and npm adds provenance to each package
    git push origin v0.2.0
    ```
 
-3. The workflow checks that the tag matches the package versions, runs `npm run check` and the package checks, and
-   publishes each package whose version is not on npm yet. If it fails part of the way, fix the problem and run the
-   workflow again: the packages that are on npm already are skipped.
+3. The workflow checks that the tag matches the package versions and that `CHANGELOG.md` has a section for the
+   version. Then it runs `npm run check` and the package checks, and publishes each package whose version is not on
+   npm yet. If it fails part of the way, fix the problem and run the workflow again: the packages that are on npm
+   already are skipped.
 
-4. When all packages are on npm, the workflow creates a GitHub Release for the tag. `scripts/release-notes.mjs` writes
-   the notes from the commit messages since the previous `v*` tag: breaking changes (`feat!:` or `BREAKING CHANGE:` in
-   the body), features (`feat:`), fixes (`fix:`) and performance (`perf:`). Other commits are only counted. To see the
-   notes before you push the tag:
+4. When all packages are on npm, the workflow creates a GitHub Release for the tag. Its notes are the section of the
+   version in `CHANGELOG.md`. To see them before you push the tag:
 
    ```sh
-   git tag v0.2.0
-   node scripts/release-notes.mjs v0.2.0
+   node scripts/changelog.mjs notes 0.2.0
    ```
 
 Before 1.0.0, a breaking change increases the minor version (0.1.x to 0.2.0), because `^0.1.0` does not accept
@@ -44,7 +60,7 @@ Before 1.0.0, a breaking change increases the minor version (0.1.x to 0.2.0), be
 ## Prereleases
 
 A version with a prerelease part, such as `0.3.0-beta.1`, is published with the npm dist-tag `next`, and its GitHub
-Release is marked as a prerelease. `npm install @catalyst-ts/filters` still gives the latest stable version. Users
+Release is marked as a prerelease. It gets its own section in `CHANGELOG.md`, as a release does. `npm install @catalyst-ts/filters` still gives the latest stable version. Users
 install the prerelease with `npm install @catalyst-ts/filters@next`.
 
 ## Dry run
@@ -73,7 +89,8 @@ be used again. So fix forward:
 
 2. Fix the problem, and release a patch version (0.2.1) as usual.
 
-3. In the GitHub Release of the bad version, add a line at the top that points to the fix.
+3. In `CHANGELOG.md`, add the fix under `Fixed` in the patch version. In the GitHub Release of the bad version, add a
+   line at the top that points to the fix.
 
 ## Tags
 
