@@ -18,7 +18,7 @@ const _LEVEL = _readLevel()
 function _entry(level: string, message: any, details?: Record<string, any>): any {
   return {
     timestamp: new Date().toISOString(),
-    scope: '@catalyst/logger-api',
+    scope: '@catalyst-ts/logger-api',
     level,
     message,
     details,

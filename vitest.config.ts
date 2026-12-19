@@ -28,7 +28,7 @@ function tc39Decorators(): Plugin {
 
 export default defineConfig({
   plugins: [tc39Decorators()],
-  // Resolve @catalyst/* workspace packages to their TypeScript source, so tests do not need a build first
+  // Resolve @catalyst-ts/* workspace packages to their TypeScript source, so tests do not need a build first
   resolve: { conditions: ['catalyst-source'] },
   ssr: { resolve: { conditions: ['catalyst-source'] } },
   test: {

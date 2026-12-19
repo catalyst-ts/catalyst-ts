@@ -1,5 +1,5 @@
 {
-  "name": "@catalyst/security-principal",
+  "name": "@catalyst-ts/security-principal",
   "version": "0.1.0",
   "description": "Security principal, identity and authentication types",
   "type": "module",

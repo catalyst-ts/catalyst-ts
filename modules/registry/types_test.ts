@@ -44,12 +44,12 @@ describe('Types', () => {
 
   describe('Tokens', () => {
     it('should have correct required token symbol', () => {
-      expect(REQUIRED_TOKEN.toString()).toBe('Symbol(@catalyst/registry.types.REQUIRED_TOKEN)')
+      expect(REQUIRED_TOKEN.toString()).toBe('Symbol(@catalyst-ts/registry.types.REQUIRED_TOKEN)')
       expect($required()).toBe(REQUIRED_TOKEN)
     })
 
     it('should have correct optional token symbol', () => {
-      expect(OPTIONAL_TOKEN.toString()).toBe('Symbol(@catalyst/registry.types.OPTIONAL_TOKEN)')
+      expect(OPTIONAL_TOKEN.toString()).toBe('Symbol(@catalyst-ts/registry.types.OPTIONAL_TOKEN)')
       expect($optional()).toBe(OPTIONAL_TOKEN)
     })
   })

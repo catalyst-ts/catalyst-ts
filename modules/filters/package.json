@@ -1,5 +1,5 @@
 {
-  "name": "@catalyst/filters",
+  "name": "@catalyst-ts/filters",
   "version": "0.1.0",
   "description": "Type-safe filter chains and routers",
   "type": "module",

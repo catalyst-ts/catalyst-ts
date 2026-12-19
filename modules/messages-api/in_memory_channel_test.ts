@@ -5,7 +5,7 @@ import type { BasicMessage } from './basic_message.ts'
 import type { MessageReceiver } from './message_receiver.ts'
 import type { MessageSenderSuccessOutput } from './message_sender.ts'
 import { ProcessingStatus } from './message_result.ts'
-import { _diag } from '@catalyst/logger-api/internal'
+import { _diag } from '@catalyst-ts/logger-api/internal'
 
 interface TestMessageBody {
   text: string

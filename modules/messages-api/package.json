@@ -1,5 +1,5 @@
 {
-  "name": "@catalyst/messages-api",
+  "name": "@catalyst-ts/messages-api",
   "version": "0.1.0",
   "description": "Messaging patterns: commands, events, documents, RPC, queries and sequences",
   "type": "module",
@@ -31,6 +31,6 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst/logger-api": "^0.1.0"
+    "@catalyst-ts/logger-api": "^0.1.0"
   }
 }

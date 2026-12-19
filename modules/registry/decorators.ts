@@ -64,11 +64,11 @@ type DecoratorContext = ClassDecoratorContext | ClassFieldDecoratorContext
 // | ClassGetterDecoratorContext
 // | ClassSetterDecoratorContext
 
-const KEY_FIELD_NAME = Symbol('@catalyst/registry.decorators.KEY_FIELD_NAME')
-const OPTIONS_FIELD_NAME = Symbol('@catalyst/registry.decorators.OPTIONS_FIELD_NAME')
-const REGISTRY_FIELD_NAME = Symbol('@catalyst/registry.decorators.REGISTRY_FIELD_NAME')
-const EVENT_FIELD_NAME = Symbol('@catalyst/registry.decorators.EVENT_FIELD_NAME')
-const LOCATE_FIELD_METADATA = Symbol('@catalyst/registry.decorators.LOCATE_METADATA_KEY')
+const KEY_FIELD_NAME = Symbol('@catalyst-ts/registry.decorators.KEY_FIELD_NAME')
+const OPTIONS_FIELD_NAME = Symbol('@catalyst-ts/registry.decorators.OPTIONS_FIELD_NAME')
+const REGISTRY_FIELD_NAME = Symbol('@catalyst-ts/registry.decorators.REGISTRY_FIELD_NAME')
+const EVENT_FIELD_NAME = Symbol('@catalyst-ts/registry.decorators.EVENT_FIELD_NAME')
+const LOCATE_FIELD_METADATA = Symbol('@catalyst-ts/registry.decorators.LOCATE_METADATA_KEY')
 
 /**
  * Metadata for locating dependencies within the registry.

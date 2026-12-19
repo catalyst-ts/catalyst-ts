@@ -12,8 +12,8 @@ import {
   type StereotypeKind,
 } from './types.ts'
 
-const COMPONENT_DETAILS = Symbol('@catalyst/stereotypes.decorators.COMPONENT_DETAILS')
-const MAPPING_DETAILS = Symbol('@catalyst/stereotypes.decorators.MAPPING_DETAILS')
+const COMPONENT_DETAILS = Symbol('@catalyst-ts/stereotypes.decorators.COMPONENT_DETAILS')
+const MAPPING_DETAILS = Symbol('@catalyst-ts/stereotypes.decorators.MAPPING_DETAILS')
 
 /**
  * Internal memory of all components decorated.

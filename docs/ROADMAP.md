@@ -9,7 +9,7 @@ Status: draft, December 2026.
   and Deno runtime development stops after about one more year of bug-fix and security releases.
 - **Toolchain:** npm workspaces, TypeScript (`tsc -b`), Vitest, Biome. The source uses only erasable TypeScript syntax,
   so Node.js type stripping can run it directly.
-- **Registry:** npm, as `@catalyst/*`. JSR can be added later as a second registry.
+- **Registry:** npm, as `@catalyst-ts/*`. JSR can be added later as a second registry.
 
 ## Where we are
 

@@ -1,5 +1,5 @@
 {
-  "name": "@catalyst/registry",
+  "name": "@catalyst-ts/registry",
   "version": "0.1.0",
   "description": "Dependency injection registry with scopes and decorators",
   "type": "module",

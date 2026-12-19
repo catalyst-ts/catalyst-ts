@@ -8,7 +8,7 @@ import type {
   MessageSenderOptions,
   MessageSenderSuccessOutput,
 } from './message_sender.ts'
-import { _diag } from '@catalyst/logger-api/internal'
+import { _diag } from '@catalyst-ts/logger-api/internal'
 
 /**
  * An in-memory channel for testing and development purposes.
