@@ -1,3 +1,5 @@
+import { parseParameter } from './http_parameters.ts'
+
 /**
  * Represents a single media type in the Accept header with its parameters and quality value.
  * See RFC 7231 Section 5.3.2
@@ -82,43 +84,6 @@ function validateMediaRange(value: string): string {
   }
 
   return trimmed
-}
-
-/**
- * Parses a parameter into a key-value pair.
- * Handles quoted values and trims whitespace.
- * @throws Error if the parameter is invalid or missing "=".
- */
-function parseParameter(param: string): [string, string] {
-  // Ensure the parameter string contains an "=" sign.
-  if (param.indexOf('=') === -1) {
-    throw new Error('Parameter must be a key=value pair')
-  }
-  const [key, ...valueParts] = param.split('=')
-  const value = valueParts.join('=') // In case "=" appears in the value
-
-  if (key === undefined || key.trim().length === 0) {
-    throw new Error('Parameter name cannot be empty')
-  }
-
-  const trimmedKey = key.trim().toLowerCase()
-  // Validate parameter name against token rules.
-  const tokenPattern = /^[!#$%&'*+.^_`|~0-9a-z-]+$/
-  if (!tokenPattern.test(trimmedKey)) {
-    throw new Error(`Invalid parameter name: ${trimmedKey}`)
-  }
-
-  return [trimmedKey, unquote(value.trim())]
-}
-
-/**
- * Removes surrounding quotes from a string value, if present.
- */
-function unquote(value: string): string {
-  if (value.startsWith('"') && value.endsWith('"')) {
-    return value.slice(1, -1)
-  }
-  return value
 }
 
 /**

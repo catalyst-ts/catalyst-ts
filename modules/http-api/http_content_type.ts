@@ -1,3 +1,5 @@
+import { parseParameter } from './http_parameters.ts'
+
 /**
  * Represents the components of a content type header value.
  * See RFC 7231 for details on the standard components.
@@ -95,46 +97,6 @@ function validateContentType(value: string): string {
   }
 
   return trimmed
-}
-
-/**
- * Parses a content type parameter into a key-value pair.
- * Handles quoted values and trims whitespace.
- * @throws Error if the parameter name is invalid or if the parameter string is malformed.
- */
-function parseParameter(param: string): [string, string] {
-  // Trim the parameter string to remove extra spaces.
-  const trimmedParam = param.trim()
-  if (trimmedParam === '') {
-    throw new Error('Parameter string cannot be empty')
-  }
-
-  const [key, ...valueParts] = trimmedParam.split('=')
-  if (key === undefined || key.trim().length === 0) {
-    throw new Error('Parameter name cannot be empty')
-  }
-  const trimmedKey = key.trim().toLowerCase()
-
-  // Validate parameter name is a valid token.
-  const tokenPattern = /^[!#$%&'*+.^_`|~0-9a-z-]+$/
-  if (!tokenPattern.test(trimmedKey)) {
-    throw new Error(`Invalid parameter name: ${trimmedKey}`)
-  }
-
-  // Join the remainder in case the value contains '=' characters,
-  // then trim the value before unquoting.
-  const value = valueParts.join('=').trim()
-  return [trimmedKey, unquote(value)]
-}
-
-/**
- * Removes surrounding quotes from a string value, if present.
- */
-function unquote(value: string): string {
-  if (value.startsWith('"') && value.endsWith('"')) {
-    return value.slice(1, -1)
-  }
-  return value
 }
 
 /**
