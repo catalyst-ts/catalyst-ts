@@ -1,4 +1,4 @@
-import type { Filter } from '@catalyst-ts/filters'
+import type { Filter, NextFn } from '@catalyst-ts/filters'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 
 import type { ServiceHealth } from './aggregate.ts'
@@ -35,7 +35,7 @@ export interface HealthCheckFilterOptions {
  * calls a health endpoint, for example in a queue consumer, so a broken dependency shows in the logs and metrics
  * soon. The check never fails the event: an error is logged.
  *
- * The filter runs the check in `before`, so the event waits for it. Keep the interval long.
+ * The filter runs the check before the rest of the chain, so the event waits for it. Keep the interval long.
  */
 export class HealthCheckFilter<Event, Result, Context> implements Filter<Event, Result, Context> {
   readonly #options: HealthCheckFilterOptions
@@ -60,7 +60,7 @@ export class HealthCheckFilter<Event, Result, Context> implements Filter<Event, 
     }
   }
 
-  async before(event: Event, _context: Context): Promise<Event> {
+  async around(event: Event, _context: Context, next: NextFn<Event, Result>): Promise<Result> {
     try {
       const now = this.#now()
       if (now - (await this.#state.getLastCheckTime()) >= this.#intervalMs) {
@@ -75,6 +75,6 @@ export class HealthCheckFilter<Event, Result, Context> implements Filter<Event, 
     } catch (error: unknown) {
       logger.error('Health check failed', { error })
     }
-    return event
+    return await next(event)
   }
 }

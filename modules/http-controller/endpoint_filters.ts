@@ -1,4 +1,4 @@
-import { type Filter, type ShortCircuit, shortCircuit } from '@catalyst-ts/filters'
+import type { Filter, NextFn } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 
@@ -43,11 +43,13 @@ export class HealthFilter<Principal, Context>
     this.#path = options.path ?? '/health'
   }
 
-  async before(
+  async around(
     request: HttpApiRequest<unknown, Principal>,
-  ): Promise<HttpApiRequest<unknown, Principal> | ShortCircuit<HttpApiResponse>> {
+    _context: Context,
+    next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+  ): Promise<HttpApiResponse> {
     if (!isEndpoint(request, this.#path)) {
-      return request
+      return await next(request)
     }
     let report: HealthReport
     try {
@@ -57,13 +59,11 @@ export class HealthFilter<Principal, Context>
       report = { status: 'ERROR' }
     }
     const healthy = report.status === 'OK' || report.status === 'DEGRADED'
-    return shortCircuit(
-      HttpApiResponse.of({
-        statusCode: healthy ? 200 : 503,
-        headers: { 'Cache-Control': ['no-store'] },
-        body: this.#options.statusOnly === true ? { status: report.status } : report,
-      }),
-    )
+    return HttpApiResponse.of({
+      statusCode: healthy ? 200 : 503,
+      headers: { 'Cache-Control': ['no-store'] },
+      body: this.#options.statusOnly === true ? { status: report.status } : report,
+    })
   }
 }
 
@@ -95,19 +95,19 @@ export class MetadataFilter<Principal, Context>
     this.#path = options.path ?? '/openapi.json'
   }
 
-  async before(
+  async around(
     request: HttpApiRequest<unknown, Principal>,
-  ): Promise<HttpApiRequest<unknown, Principal> | ShortCircuit<HttpApiResponse>> {
+    _context: Context,
+    next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+  ): Promise<HttpApiResponse> {
     if (!isEndpoint(request, this.#path)) {
-      return request
+      return await next(request)
     }
     this.#document ??= this.#load().catch((error: unknown) => {
       this.#document = undefined
       throw error
     })
-    return shortCircuit(
-      HttpApiResponse.of({ statusCode: 200, headers: {}, accept: request.accept, body: await this.#document }),
-    )
+    return HttpApiResponse.of({ statusCode: 200, headers: {}, accept: request.accept, body: await this.#document })
   }
 
   async #load(): Promise<Readonly<Record<string, unknown>>> {

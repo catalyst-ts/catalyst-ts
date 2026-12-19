@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { LoggingFilter } from './logging_filter.ts'
 import { type Logger, LoggingAPI } from '@catalyst-ts/logger-api'
+import { describe, expect, it } from 'vitest'
+
+import { LoggingFilter } from './logging_filter.ts'
 
 // Test interfaces
 interface TestEvent {
@@ -23,6 +24,13 @@ describe('LoggingFilter', () => {
   const testResult: TestResult = { processed: true, value: 84 }
   const testContext: TestContext = { userId: '123' }
   const testError = new Error('Test error')
+
+  type Filter = LoggingFilter<TestEvent, TestResult, TestContext>
+  const succeed = (filter: Filter) => filter.around(testEvent, testContext, async () => testResult)
+  const fail = (filter: Filter, error: unknown = testError) =>
+    filter.around(testEvent, testContext, async () => {
+      throw error
+    })
 
   describe('Default Logging', () => {
     it('uses the library logger by default', async () => {
@@ -53,14 +61,14 @@ describe('LoggingFilter', () => {
       })
       try {
         const filter = new LoggingFilter<TestEvent, TestResult, TestContext>()
-        await filter.before(testEvent, testContext)
-        await filter.success(testEvent, testResult, testContext)
-        await expect(filter.failure(testEvent, testError, testContext)).rejects.toBe(testError)
+        await succeed(filter)
+        await expect(fail(filter)).rejects.toBe(testError)
 
         expect(calls).toEqual([
           ['create', '@catalyst-ts/filters'],
           ['info', 'Incoming event', { event: testEvent, context: testContext }, undefined],
           ['info', 'Successful result', { event: testEvent, result: testResult, context: testContext }, undefined],
+          ['info', 'Incoming event', { event: testEvent, context: testContext }, undefined],
           ['error', 'Error occurred', { event: testEvent, error: testError, context: testContext }, undefined],
         ])
       } finally {
@@ -68,7 +76,7 @@ describe('LoggingFilter', () => {
       }
     })
 
-    it('uses the given logger, and a handler replaces the logger for its phase', async () => {
+    it('uses the given logger, and a handler replaces the logger for its log entry', async () => {
       const calls: unknown[][] = []
       const record =
         (level: string) =>
@@ -83,11 +91,10 @@ describe('LoggingFilter', () => {
         logger,
         success: record('handler'),
       })
-      await filter.before(testEvent, testContext)
-      await filter.success(testEvent, testResult, testContext)
-      await expect(filter.failure(testEvent, testError, testContext)).rejects.toBe(testError)
+      await succeed(filter)
+      await expect(fail(filter)).rejects.toBe(testError)
 
-      expect(calls.map((call) => call[0])).toEqual(['info', 'handler', 'error'])
+      expect(calls.map((call) => call[0])).toEqual(['info', 'handler', 'info', 'error'])
     })
   })
 
@@ -100,27 +107,17 @@ describe('LoggingFilter', () => {
         failure: (message, details) => logs.push({ message, details }),
       })
 
-      // Test before handler
-      await filter.before(testEvent, testContext)
-      expect(logs.length).toBe(1)
-      expect(logs[0].message).toBe('Incoming event')
-      expect(logs[0].details).toEqual({ event: testEvent, context: testContext })
+      await succeed(filter)
+      expect(logs).toEqual([
+        { message: 'Incoming event', details: { event: testEvent, context: testContext } },
+        { message: 'Successful result', details: { event: testEvent, result: testResult, context: testContext } },
+      ])
 
-      // Test success handler
-      await filter.success(testEvent, testResult, testContext)
-      expect(logs.length).toBe(2)
-      expect(logs[1].message).toBe('Successful result')
-      expect(logs[1].details).toEqual({ event: testEvent, result: testResult, context: testContext })
-
-      // Test failure handler
-      try {
-        await filter.failure(testEvent, testError, testContext)
-      } catch {
-        // Expected
-      }
-      expect(logs.length).toBe(3)
-      expect(logs[2].message).toBe('Error occurred')
-      expect(logs[2].details).toEqual({ event: testEvent, error: testError, context: testContext })
+      await expect(fail(filter)).rejects.toBe(testError)
+      expect(logs.slice(2)).toEqual([
+        { message: 'Incoming event', details: { event: testEvent, context: testContext } },
+        { message: 'Error occurred', details: { event: testEvent, error: testError, context: testContext } },
+      ])
     })
 
     it('should handle missing handlers gracefully', async () => {
@@ -130,42 +127,23 @@ describe('LoggingFilter', () => {
         success: (message, details) => logs.push({ message, details }),
       })
 
-      // Test before handler (should be no-op)
-      await filter.before(testEvent, testContext)
-      expect(logs.length).toBe(0)
-
-      // Test success handler (should log)
-      await filter.success(testEvent, testResult, testContext)
-      expect(logs.length).toBe(1)
-      expect(logs[0].message).toBe('Successful result')
-
-      // Test failure handler (should be no-op)
-      try {
-        await filter.failure(testEvent, testError, testContext)
-      } catch {
-        // Expected
-      }
-      expect(logs.length).toBe(1) // Still 1, no new logs
+      await succeed(filter)
+      await expect(fail(filter)).rejects.toBe(testError)
+      expect(logs.map((log) => log.message)).toEqual(['Successful result'])
     })
   })
 
   describe('Filter Behavior', () => {
-    it('should pass through events and results unmodified', async () => {
-      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>()
+    it('should pass the event and the result through unmodified', async () => {
+      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({ before: () => {} })
+      let seen: TestEvent | undefined
 
-      // Test before handler
-      const resultEvent = await filter.before(testEvent, testContext)
-      expect(resultEvent).toBe(testEvent)
-
-      // Test success handler
-      const resultResult = await filter.success(testEvent, testResult, testContext)
-      expect(resultResult).toBe(testResult)
-    })
-
-    it('should rethrow errors', async () => {
-      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>()
-
-      await expect(filter.failure(testEvent, testError, testContext)).rejects.toBe(testError)
+      const result = await filter.around(testEvent, testContext, async (event) => {
+        seen = event
+        return testResult
+      })
+      expect(seen).toBe(testEvent)
+      expect(result).toBe(testResult)
     })
 
     it('should log and rethrow values that are not errors', async () => {
@@ -174,7 +152,7 @@ describe('LoggingFilter', () => {
         failure: (message, details) => logs.push({ message, details }),
       })
 
-      await expect(filter.failure(testEvent, 'plain string', testContext)).rejects.toBe('plain string')
+      await expect(fail(filter, 'plain string')).rejects.toBe('plain string')
       expect(logs).toEqual([
         { message: 'Error occurred', details: { event: testEvent, error: 'plain string', context: testContext } },
       ])
@@ -183,16 +161,16 @@ describe('LoggingFilter', () => {
 
   describe('Error Handling', () => {
     it('should handle logging handler errors gracefully', async () => {
-      const handlerError = new Error('Handler error')
       const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({
         before: () => {
-          throw handlerError
+          throw new Error('Handler error')
+        },
+        success: () => {
+          throw new Error('Handler error')
         },
       })
 
-      // Should not throw even if logging handler fails
-      const result = await filter.before(testEvent, testContext)
-      expect(result).toBe(testEvent)
+      expect(await succeed(filter)).toBe(testResult)
     })
   })
 })

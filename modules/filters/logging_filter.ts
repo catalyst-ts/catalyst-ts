@@ -1,8 +1,16 @@
 import { getLibraryLogger, type Logger } from '@catalyst-ts/logger-api'
 
-import type { Filter } from './filter.ts'
+import type { Filter, NextFn } from './filter.ts'
 
 const libraryLogger = getLibraryLogger('@catalyst-ts/filters')
+
+function log(handler: (message: string, details: unknown) => void, message: string, details: unknown): void {
+  try {
+    handler(message, details)
+  } catch {
+    // A failure to log does not change the outcome of the chain
+  }
+}
 
 /**
  * Configuration options for the LoggingFilter.
@@ -11,7 +19,7 @@ const libraryLogger = getLibraryLogger('@catalyst-ts/filters')
 export interface LoggingFilterOptions {
   /**
    * The logger to use. `before` and `success` write at INFO, and `failure` writes at ERROR. A handler below
-   * replaces the logger for its phase. When no logger and no handlers are given, the filter uses the library
+   * replaces the logger for its log entry. When no logger and no handlers are given, the filter uses the library
    * logger `@catalyst-ts/filters`.
    */
   logger?: Logger
@@ -95,49 +103,24 @@ export class LoggingFilter<Event, Result, Context> implements Filter<Event, Resu
   }
 
   /**
-   * Logs the incoming event before it is processed.
+   * Logs the incoming event, runs the rest of the chain, and logs the result or the error. A failure of a log
+   * handler does not change the outcome of the chain.
    * @param event - The incoming event
    * @param context - The shared context
-   * @returns The unmodified event
-   */
-  async before(event: Event, context: Context): Promise<Event> {
-    try {
-      this.logBefore('Incoming event', { event, context })
-    } catch {
-      // Ignore logging errors
-    }
-    return event
-  }
-
-  /**
-   * Logs the result after successful event processing.
-   * @param event - The original event
-   * @param result - The processing result
-   * @param context - The shared context
+   * @param next - Runs the rest of the chain
    * @returns The unmodified result
+   * @throws The error of the rest of the chain, unchanged
    */
-  async success(event: Event, result: Result, context: Context): Promise<Result> {
+  async around(event: Event, context: Context, next: NextFn<Event, Result>): Promise<Result> {
+    log(this.logBefore, 'Incoming event', { event, context })
+    let result: Result
     try {
-      this.logSuccess('Successful result', { event, result, context })
-    } catch {
-      // Ignore logging errors
+      result = await next(event)
+    } catch (error: unknown) {
+      log(this.logFailure, 'Error occurred', { event, error, context })
+      throw error
     }
+    log(this.logSuccess, 'Successful result', { event, result, context })
     return result
-  }
-
-  /**
-   * Logs any errors that occur during event processing.
-   * @param event - The original event
-   * @param error - The value that was thrown. It is not always an `Error`.
-   * @param context - The shared context
-   * @throws The original value after logging
-   */
-  async failure(event: Event, error: unknown, context: Context): Promise<Result> {
-    try {
-      this.logFailure('Error occurred', { event, error, context })
-    } catch {
-      // Ignore logging errors
-    }
-    throw error
   }
 }

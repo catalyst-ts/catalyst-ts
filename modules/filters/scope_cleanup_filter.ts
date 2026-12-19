@@ -1,6 +1,6 @@
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 
-import type { Filter } from './filter.ts'
+import type { Filter, NextFn } from './filter.ts'
 
 const logger = getLibraryLogger('@catalyst-ts/filters')
 
@@ -61,14 +61,12 @@ export class ScopeCleanupFilter<
     this.#options = options
   }
 
-  async success(event: Event, result: Result, context: Context): Promise<Result> {
-    await this.#cleanup(event, context)
-    return result
-  }
-
-  async failure(event: Event, error: unknown, context: Context): Promise<Result> {
-    await this.#cleanup(event, context)
-    throw error
+  async around(event: Event, context: Context, next: NextFn<Event, Result>): Promise<Result> {
+    try {
+      return await next(event)
+    } finally {
+      await this.#cleanup(event, context)
+    }
   }
 
   async #cleanup(event: Event, context: Context): Promise<void> {

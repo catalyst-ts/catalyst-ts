@@ -1,4 +1,4 @@
-import { type Filter, type ShortCircuit, shortCircuit } from '@catalyst-ts/filters'
+import type { Filter, NextFn } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse, normalizeResponseHeader } from '@catalyst-ts/http-api'
 
 /**
@@ -42,17 +42,23 @@ export class CorsFilter<Principal, Context>
       origins === '*' ? () => true : typeof origins === 'function' ? origins : (origin) => origins.includes(origin)
   }
 
-  async before(
+  async around(
     request: HttpApiRequest<unknown, Principal>,
-  ): Promise<HttpApiRequest<unknown, Principal> | ShortCircuit<HttpApiResponse>> {
+    _context: Context,
+    next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+  ): Promise<HttpApiResponse> {
     const origin = request.getHeader('Origin')
     if (
-      request.method !== 'OPTIONS' ||
-      origin === undefined ||
-      request.getHeader('Access-Control-Request-Method') === undefined
+      request.method === 'OPTIONS' &&
+      origin !== undefined &&
+      request.getHeader('Access-Control-Request-Method') !== undefined
     ) {
-      return request
+      return this.#preflight(origin)
     }
+    return this.#addHeaders(request, await next(request))
+  }
+
+  #preflight(origin: string): HttpApiResponse {
     const headers: Record<string, string[]> = { Vary: ['Origin'] }
     if (this.#allow(origin)) {
       this.#addOriginHeaders(headers, origin)
@@ -64,10 +70,10 @@ export class CorsFilter<Principal, Context>
       ]
       headers['Access-Control-Max-Age'] = [String(this.#options.maxAgeSeconds ?? 600)]
     }
-    return shortCircuit(new HttpApiResponse({ response: { statusCode: 204, headers } }))
+    return new HttpApiResponse({ response: { statusCode: 204, headers } })
   }
 
-  async success(request: HttpApiRequest<unknown, Principal>, response: HttpApiResponse): Promise<HttpApiResponse> {
+  #addHeaders(request: HttpApiRequest<unknown, Principal>, response: HttpApiResponse): HttpApiResponse {
     const origin = request.getHeader('Origin')
     if (origin !== undefined && this.#allow(origin)) {
       const headers: Record<string, string[]> = {}

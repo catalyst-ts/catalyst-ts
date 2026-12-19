@@ -71,7 +71,11 @@ describe('ScopeCleanupFilter', () => {
     })
     const error = new Error('original')
 
-    expect(await filter.success('e', 'result', undefined)).toBe('result')
-    await expect(filter.failure('e', error, undefined)).rejects.toBe(error)
+    expect(await filter.around('e', undefined, async () => 'result')).toBe('result')
+    await expect(
+      filter.around('e', undefined, async () => {
+        throw error
+      }),
+    ).rejects.toBe(error)
   })
 })

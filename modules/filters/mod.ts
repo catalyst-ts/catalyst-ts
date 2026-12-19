@@ -5,37 +5,42 @@
  * before reaching a target, with support for error handling and type transformations.
  *
  * Key features:
+ * - One filter primitive: `around(event, context, next)`. The filter code stays on the call stack while the rest
+ *   of the chain runs, so it can set an async context (a span, a transaction, a timeout) for it
+ * - `phaseFilter()` for filters with `before`, `success` and `failure` handlers
  * - Type-safe filter chains with support for type transformations
- * - Flexible error handling with recovery options
+ * - Error handling with recovery options, and the position of the failed filter
  * - Builder pattern for easy chain construction
- * - Comprehensive error context and phase tracking
  *
  * Basic usage:
  * ```typescript
- * // Define your event, result and context types
  * interface MyEvent { data: string }
  * interface MyResult { processed: boolean }
  * interface MyContext { userId: string }
  *
- * // Create a filter
- * const myFilter: Filter<MyEvent, MyResult, MyContext> = {
- *   before: async (event, context) => {
- *     // Transform or validate event
- *     return event
+ * // A filter that wraps the rest of the chain
+ * const timing: Filter<MyEvent, MyResult, MyContext> = {
+ *   async around(event, context, next) {
+ *     const start = Date.now()
+ *     try {
+ *       return await next(event)
+ *     } finally {
+ *       console.log('took', Date.now() - start)
+ *     }
  *   },
- *   success: async (event, result, context) => {
- *     // Transform or process result
- *     return result
- *   },
- *   failure: async (event, error, context) => {
- *     // Handle or transform error
- *     throw error
- *   }
  * }
  *
- * // Create and execute a chain
+ * // A filter in the phase form
+ * const validate = phaseFilter<MyEvent, MyResult, MyContext>({
+ *   before: async (event) => {
+ *     if (event.data === '') throw new Error('No data')
+ *     return event
+ *   },
+ * })
+ *
  * const chain = new DefaultFilterChainBuilder<MyEvent, MyResult, MyContext>()
- *   .addFilter(myFilter)
+ *   .addFilter(timing)
+ *   .addFilter(validate)
  *   .setTarget(async (event, context) => ({ processed: true }))
  *   .build()
  *
@@ -48,23 +53,22 @@
  * interface NumberEvent { value: number }
  * interface BooleanResult { success: boolean }
  *
- * // Transform string to number in before handler
+ * // Transform string to number for the rest of the chain
  * const transformFilter: Filter<StringEvent, BooleanResult, Context, NumberEvent, BooleanResult> = {
- *   before: async (event) => ({ value: event.text.length }),
- *   success: async (event, result) => result
+ *   around: (event, context, next) => next({ value: event.text.length }),
  * }
  * ```
  *
  * Error Handling:
  * ```typescript
- * const errorHandler: Filter<Event, Result, Context> = {
+ * const errorHandler = phaseFilter<Event, Result, Context>({
  *   failure: async (event, error, context) => {
- *     if (error instanceof ValidationError) {
+ *     if (unwrap(error) instanceof ValidationError) {
  *       return { success: false }
  *     }
  *     throw error
- *   }
- * }
+ *   },
+ * })
  * ```
  *
  * @see {@link Filter} for the filter interface
@@ -81,7 +85,8 @@ export type {
   Filter,
   FilterChain,
   FilterChainBuilder,
-  FilterPhase,
+  NextFn,
+  PhaseHandlers,
   ShortCircuit,
 } from './filter.ts'
 
@@ -92,6 +97,7 @@ export {
   FilterChainError,
   FilterOperationError,
   isShortCircuit,
+  phaseFilter,
   shortCircuit,
   TargetExecutionError,
   unwrap,

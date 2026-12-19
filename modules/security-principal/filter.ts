@@ -3,7 +3,7 @@
  *
  * @module
  */
-import { type Filter, type ShortCircuit, shortCircuit } from '@catalyst-ts/filters'
+import type { Filter, NextFn } from '@catalyst-ts/filters'
 
 import type { LoginPolicy } from './policy.ts'
 import type { SecurityPrincipal } from './types.ts'
@@ -18,7 +18,7 @@ export interface LoginPolicyFilterOptions<Event, Result, Context> {
   readonly principal: (event: Event, context: Context) => SecurityPrincipal | undefined
   /**
    * Gives the result when the policy refuses the principal, for example a 401 or 403 response. The chain stops
-   * with this result, and the outer filters see it in their success handlers. To throw an error instead, throw
+   * with this result, and the outer filters get it from `next`. To throw an error instead, throw
    * it here.
    */
   readonly reject: (
@@ -48,11 +48,11 @@ export class LoginPolicyFilter<Event, Result, Context> implements Filter<Event, 
     this.#options = options
   }
 
-  async before(event: Event, context: Context): Promise<Event | ShortCircuit<Result>> {
+  async around(event: Event, context: Context, next: NextFn<Event, Result>): Promise<Result> {
     const principal = this.#options.principal(event, context)
     if (await this.#options.policy(principal)) {
-      return event
+      return await next(event)
     }
-    return shortCircuit(await this.#options.reject(event, context, principal))
+    return await this.#options.reject(event, context, principal)
   }
 }

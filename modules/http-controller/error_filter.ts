@@ -1,5 +1,5 @@
 import { auditDetailOf } from '@catalyst-ts/audit'
-import { type Filter, unwrap } from '@catalyst-ts/filters'
+import { type Filter, type NextFn, unwrap } from '@catalyst-ts/filters'
 import {
   ContentTooLargeError,
   type HttpApiRequest,
@@ -41,7 +41,19 @@ export class ErrorFilter<Principal, Context>
     this.#logger = options.logger ?? getLibraryLogger('@catalyst-ts/http-controller')
   }
 
-  async failure(request: HttpApiRequest<unknown, Principal>, error: unknown): Promise<HttpApiResponse> {
+  async around(
+    request: HttpApiRequest<unknown, Principal>,
+    _context: Context,
+    next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+  ): Promise<HttpApiResponse> {
+    try {
+      return await next(request)
+    } catch (error: unknown) {
+      return this.#toResponse(request, error)
+    }
+  }
+
+  #toResponse(request: HttpApiRequest<unknown, Principal>, error: unknown): HttpApiResponse {
     const original = unwrap(error)
     const httpError = this.#toHttpError(original)
     const context = { requestId: request.requestId, method: request.method, path: request.path }

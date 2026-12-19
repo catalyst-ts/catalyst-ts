@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   DefaultFilterChainBuilder,
-  type Filter,
   FilterChainError,
   FilterOperationError,
   isShortCircuit,
+  type PhaseHandlers,
+  phaseFilter,
   shortCircuit,
   TargetExecutionError,
   unwrap,
@@ -16,8 +17,8 @@ type Calls = string[]
 function tracing(
   name: string,
   calls: Calls,
-  before?: Filter<string, string, Calls>['before'],
-): Filter<string, string, Calls> {
+  before?: PhaseHandlers<string, string, Calls>['before'],
+): PhaseHandlers<string, string, Calls> {
   return {
     before:
       before ??
@@ -40,14 +41,16 @@ describe('shortCircuit', () => {
   it('stops the chain: later filters and the target do not run, outer filters see a success', async () => {
     const calls: Calls = []
     const chain = new DefaultFilterChainBuilder<string, string, Calls>()
-      .addFilter(tracing('outer', calls))
+      .addFilter(phaseFilter(tracing('outer', calls)))
       .addFilter(
-        tracing('stop', calls, async () => {
-          calls.push('stop.before')
-          return shortCircuit('cached')
-        }),
+        phaseFilter(
+          tracing('stop', calls, async () => {
+            calls.push('stop.before')
+            return shortCircuit('cached')
+          }),
+        ),
       )
-      .addFilter(tracing('inner', calls))
+      .addFilter(phaseFilter(tracing('inner', calls)))
       .setTarget(async () => {
         calls.push('target')
         return 'target'
@@ -61,7 +64,7 @@ describe('shortCircuit', () => {
   it('returns the result directly when the first filter stops the chain', async () => {
     const calls: Calls = []
     const chain = new DefaultFilterChainBuilder<string, string, Calls>()
-      .addFilter(tracing('first', calls, async () => shortCircuit('early')))
+      .addFilter(phaseFilter(tracing('first', calls, async () => shortCircuit('early'))))
       .setTarget(async () => 'target')
       .build()
 
@@ -71,8 +74,8 @@ describe('shortCircuit', () => {
 
   it('lets an outer success handler change the short circuit result', async () => {
     const chain = new DefaultFilterChainBuilder<string, number, unknown>()
-      .addFilter<string, string>({ success: async (_event, result) => result.length })
-      .addFilter<string, string>({ before: async () => shortCircuit('four') })
+      .addFilter<string, string>(phaseFilter({ success: async (_event, result) => result.length }))
+      .addFilter(phaseFilter<string, string, unknown>({ before: async () => shortCircuit('four') }))
       .setTarget(async () => 'target')
       .build()
 
@@ -92,12 +95,14 @@ describe('unwrap', () => {
     const original = new RangeError('not found')
     let seen: unknown
     const chain = new DefaultFilterChainBuilder<string, string, unknown>()
-      .addFilter({
-        failure: async (_event, error) => {
-          seen = error
-          return 'recovered'
-        },
-      })
+      .addFilter(
+        phaseFilter({
+          failure: async (_event, error) => {
+            seen = error
+            return 'recovered'
+          },
+        }),
+      )
       .setTarget(async () => {
         throw original
       })
@@ -112,15 +117,17 @@ describe('unwrap', () => {
   it('follows the causes through nested chains', async () => {
     const original = { code: 'not-an-error' }
     const inner = new DefaultFilterChainBuilder<string, string, unknown>()
-      .addFilter({
-        before: async () => {
-          throw original
-        },
-      })
+      .addFilter(
+        phaseFilter({
+          before: async () => {
+            throw original
+          },
+        }),
+      )
       .setTarget(async () => 'target')
       .build()
     const outer = new DefaultFilterChainBuilder<string, string, unknown>()
-      .addFilter<string, string>({})
+      .addFilter<string, string>(phaseFilter({}))
       .setTarget(inner)
       .build()
 

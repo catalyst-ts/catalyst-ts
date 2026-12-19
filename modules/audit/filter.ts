@@ -1,4 +1,4 @@
-import { type Filter, unwrap } from '@catalyst-ts/filters'
+import { type Filter, type NextFn, unwrap } from '@catalyst-ts/filters'
 
 import { auditDetailOf } from './auditable_error.ts'
 import type { AuditRecord, Auditor } from './auditor.ts'
@@ -61,16 +61,9 @@ function defaultFailure(error: unknown): AuditEnd {
 export function createAuditFilter<Event, Result, Context>(
   options: AuditFilterOptions<Event, Result, Context>,
 ): Filter<Event, Result, Context> {
-  // The open record of each event. A filter instance is shared by concurrent events.
-  const records = new Map<Event, AuditRecord>()
   const flush = options.flush ?? true
 
-  const finish = async (event: Event, end: AuditEnd, detail: AuditDetail | undefined): Promise<void> => {
-    const record = records.get(event)
-    if (record === undefined) {
-      return
-    }
-    records.delete(event)
+  const finish = async (record: AuditRecord, end: AuditEnd, detail: AuditDetail | undefined): Promise<void> => {
     if (detail !== undefined) {
       record.detail(detail)
     }
@@ -81,21 +74,19 @@ export function createAuditFilter<Event, Result, Context>(
   }
 
   return {
-    async before(event: Event, context: Context): Promise<Event> {
-      records.set(event, options.auditor.start(await options.describe(event, context)))
-      return event
-    },
-
-    async success(event: Event, result: Result): Promise<Result> {
-      await finish(event, options.outcome?.(result, event) ?? { status: 'Success' }, auditDetailOf(result))
+    async around(event: Event, context: Context, next: NextFn<Event, Result>): Promise<Result> {
+      const record = options.auditor.start(await options.describe(event, context))
+      let result: Result
+      try {
+        result = await next(event)
+      } catch (error: unknown) {
+        // The chain wraps errors in FilterChainError: audit the original error
+        const original = unwrap(error)
+        await finish(record, (options.failure ?? defaultFailure)(original, event), auditDetailOf(original))
+        throw error
+      }
+      await finish(record, options.outcome?.(result, event) ?? { status: 'Success' }, auditDetailOf(result))
       return result
-    },
-
-    async failure(event: Event, error: unknown): Promise<Result> {
-      // The chain wraps errors in FilterChainError: audit the original error
-      const original = unwrap(error)
-      await finish(event, (options.failure ?? defaultFailure)(original, event), auditDetailOf(original))
-      throw error
     },
   }
 }

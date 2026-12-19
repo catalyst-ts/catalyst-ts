@@ -174,7 +174,7 @@ describe('HealthCheckFilter', () => {
         },
       },
     })
-    await filter.before('x', {})
+    expect(await filter.around('x', {}, async () => 'done')).toBe('done')
     expect(check).not.toHaveBeenCalled()
     expect(() => new HealthCheckFilter({ check, intervalMs: 0 })).toThrow("Invalid health check interval: '0'")
   })
