@@ -88,8 +88,17 @@ export {
 export type { CalculateRouteFn, ContentBasedRouterOptions } from './content_based_router.ts'
 export { ContentBasedRouter, RouteCalculationError } from './content_based_router.ts'
 
-export type { DynamicRouterOptions, ResolveTargetFn, Route, RouterCacheOptions } from './dynamic_router.ts'
+export type {
+  DynamicRouterOptions,
+  ResolvedTarget,
+  ResolveTargetFn,
+  Route,
+  RouterCacheOptions,
+} from './dynamic_router.ts'
 export { DynamicRouter, RouteResolutionError } from './dynamic_router.ts'
+
+export type { RegistryResolverOptions, TargetRegistry } from './registry_resolver.ts'
+export { registryResolver } from './registry_resolver.ts'
 
 export { getErrorRoute } from './route_errors.ts'
 

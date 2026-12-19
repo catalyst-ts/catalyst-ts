@@ -54,7 +54,22 @@ interface CacheEntry<Event, Result, Context> {
 }
 
 /**
- * Function type for resolving a route to a target.
+ * A resolved target, with a flag that says whether the router may cache it.
+ */
+export interface ResolvedTarget<Event, Result, Context> {
+  readonly target: FilterChainTarget<Event, Result, Context>
+
+  /**
+   * False when the target belongs to one event, for example an Event-scoped or Prototype-scoped component: the router
+   * then resolves the route again for the next event. The default is true.
+   */
+  readonly cacheable?: boolean
+}
+
+/**
+ * Function type for resolving a route to a target. It gets the event and the context too, so that it can resolve a
+ * target that belongs to one event. Return a `ResolvedTarget` with `cacheable: false` for such a target, so that the
+ * router does not cache it.
  *
  * @example
  * ```typescript
@@ -66,7 +81,18 @@ interface CacheEntry<Event, Result, Context> {
  */
 export type ResolveTargetFn<Event, Result, Context> = (
   route: Route,
-) => Promise<FilterChainTarget<Event, Result, Context> | undefined>
+  event: Event,
+  context: Context,
+) => Promise<FilterChainTarget<Event, Result, Context> | ResolvedTarget<Event, Result, Context> | undefined>
+
+/**
+ * A target is a function or an object with `execute`. Anything else with a `target` property is a ResolvedTarget.
+ */
+function isResolvedTarget<Event, Result, Context>(
+  value: FilterChainTarget<Event, Result, Context> | ResolvedTarget<Event, Result, Context>,
+): value is ResolvedTarget<Event, Result, Context> {
+  return typeof value === 'object' && value !== null && !('execute' in value) && 'target' in value
+}
 
 /**
  * Options for configuring a dynamic router target.
@@ -103,6 +129,10 @@ export interface DynamicRouterOptions<Event, Result, Context> {
   /**
    * Cache configuration for resolved routes.
    * When enabled, resolved targets will be cached to improve performance.
+   *
+   * Do not cache a target that belongs to one event, for example an Event-scoped component from the registry: the
+   * next events would get the same, stale instance. A resolver marks such a target with `cacheable: false`, and
+   * `registryResolver` does this for every component that is not Application-scoped.
    */
   cache?: RouterCacheOptions
 }
@@ -232,12 +262,20 @@ export class DynamicRouter<Event, Result, Context> implements ExecuteTarget<Even
     let target: FilterChainTarget<Event, Result, Context> | undefined = this.getCachedTarget(route)
     if (target === undefined) {
       try {
-        target = await this.options.resolve(route)
-        if (target === undefined) {
+        const resolved = await this.options.resolve(route, event, context)
+        if (resolved === undefined) {
           throw new Error(`Failed to resolve target for route: ${route}`)
         }
-        // Only cache targets that were actually resolved, never the default fallback
-        this.setCachedTarget(route, target)
+        // Only cache targets that were actually resolved, never the default fallback, and only when allowed
+        if (isResolvedTarget(resolved)) {
+          target = resolved.target
+          if (resolved.cacheable !== false) {
+            this.setCachedTarget(route, target)
+          }
+        } else {
+          target = resolved
+          this.setCachedTarget(route, target)
+        }
       } catch (error) {
         if (this.options.default) {
           target = this.options.default
