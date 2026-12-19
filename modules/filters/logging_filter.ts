@@ -114,11 +114,11 @@ export class LoggingFilter<Event, Result, Context> implements Filter<Event, Resu
   /**
    * Logs any errors that occur during event processing.
    * @param event - The original event
-   * @param error - The error that occurred
+   * @param error - The value that was thrown. It is not always an `Error`.
    * @param context - The shared context
-   * @throws The original error after logging
+   * @throws The original value after logging
    */
-  async failure(event: Event, error: Error, context: Context): Promise<Result> {
+  async failure(event: Event, error: unknown, context: Context): Promise<Result> {
     try {
       this.logFailure('Error occurred', { event, error, context })
     } catch {

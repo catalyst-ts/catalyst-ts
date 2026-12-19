@@ -143,6 +143,18 @@ describe('LoggingFilter', () => {
 
       await expect(filter.failure(testEvent, testError, testContext)).rejects.toBe(testError)
     })
+
+    it('should log and rethrow values that are not errors', async () => {
+      const logs: { message: string; details: unknown }[] = []
+      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({
+        failure: (message, details) => logs.push({ message, details }),
+      })
+
+      await expect(filter.failure(testEvent, 'plain string', testContext)).rejects.toBe('plain string')
+      expect(logs).toEqual([
+        { message: 'Error occurred', details: { event: testEvent, error: 'plain string', context: testContext } },
+      ])
+    })
   })
 
   describe('Error Handling', () => {
