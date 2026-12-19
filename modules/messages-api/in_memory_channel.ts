@@ -1,5 +1,5 @@
 import type { BasicMessage } from './basic_message.ts'
-import type { MessageReceiver } from './message_receiver.ts'
+import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
 import type {
   MessageSender,
   MessageSenderBatchOutput,
@@ -79,8 +79,8 @@ export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = Ba
    *
    * @param receiver - The receiver to add
    */
-  addReceiver(receiver: MessageReceiver<Message>): void {
-    this.receivers.push(receiver)
+  addReceiver(receiver: MessageReceiver<Message> | ReceiverFn<Message>): void {
+    this.receivers.push(asMessageReceiver(receiver))
   }
 
   /**

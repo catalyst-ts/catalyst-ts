@@ -60,4 +60,15 @@ describe('PredicateFilter', () => {
     expect(await chainOf(reject).execute('admin/users', [])).toBe('forbidden')
     expect(await chainOf(reject).execute('users', [])).toBe('ok:users')
   })
+
+  it('wraps a filter function', async () => {
+    const chain = chainOf(
+      new PredicateFilter<string, string, Calls>(async (event, _context, next) => `${await next(event)}?`, {
+        when: (event) => event === 'a',
+      }),
+    )
+
+    expect(await chain.execute('a', [])).toBe('ok:a?')
+    expect(await chain.execute('b', [])).toBe('ok:b')
+  })
 })

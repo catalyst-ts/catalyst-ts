@@ -7,6 +7,7 @@
  * Key features:
  * - One filter primitive: `around(event, context, next)`. The filter code stays on the call stack while the rest
  *   of the chain runs, so it can set an async context (a span, a transaction, a timeout) for it
+ * - A plain function `(event, context, next) => result` is also a filter (`FilterFn`)
  * - `phaseFilter()` for filters with `before`, `success` and `failure` handlers
  * - Type-safe filter chains with support for type transformations
  * - Error handling with recovery options, and the position of the failed filter
@@ -83,6 +84,7 @@ export type {
   ExecuteFn,
   ExecuteTarget,
   Filter,
+  FilterFn,
   FilterChain,
   FilterChainBuilder,
   NextFn,
@@ -91,6 +93,7 @@ export type {
 } from './filter.ts'
 
 export {
+  asFilter,
   DefaultFilterChain,
   DefaultFilterChainBuilder,
   FilterChainConfigError,

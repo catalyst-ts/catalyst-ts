@@ -1,5 +1,5 @@
 import type { BasicMessage } from './basic_message.ts'
-import type { MessageReceiver } from './message_receiver.ts'
+import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
 import { MessageDisposition, MessageResult, ProcessingStatus } from './message_result.ts'
 
 /**
@@ -61,15 +61,16 @@ const SKIPPED_AFTER_FAULT: MessageResult = Object.freeze({
  * ```
  *
  * @param messages - The batch
- * @param receiver - The receiver of each message
+ * @param receiver - The receiver of each message: a receiver object or a receiver function
  * @param options - Order, concurrency and the dead letter handler
  * @returns The result of each message, the ids to retry and the dead letters
  */
 export async function processBatch<Message extends BasicMessage<unknown, unknown>>(
   messages: readonly Message[],
-  receiver: MessageReceiver<Message>,
+  receiver: MessageReceiver<Message> | ReceiverFn<Message>,
   options: ProcessBatchOptions<Message> = {},
 ): Promise<BatchResult<Message>> {
+  const target = asMessageReceiver(receiver)
   const concurrency = options.ordered === true ? 1 : (options.concurrency ?? 1)
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) {
     throw new Error(`Invalid concurrency: '${concurrency}'`)
@@ -86,7 +87,7 @@ export async function processBatch<Message extends BasicMessage<unknown, unknown
     }
     let result: MessageResult
     try {
-      result = await receiver.onMessage(message)
+      result = await target.onMessage(message)
     } catch (error: unknown) {
       result = MessageResult.fromError(error)
     }

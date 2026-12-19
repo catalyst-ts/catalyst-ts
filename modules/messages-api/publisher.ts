@@ -1,5 +1,5 @@
 import type { EventMessage } from './event_message.ts'
-import type { MessageReceiver } from './message_receiver.ts'
+import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
 import { MessageResult } from './message_result.ts'
 import type {
   MessageSenderBatchOutput,
@@ -53,8 +53,8 @@ export class InMemoryTopic<Event extends EventMessage<unknown, unknown> = EventM
   /**
    * Adds a subscriber, and returns a function that removes it.
    */
-  subscribe(receiver: MessageReceiver<Event>): () => void {
-    const index = this.#subscribers.push(receiver) - 1
+  subscribe(receiver: MessageReceiver<Event> | ReceiverFn<Event>): () => void {
+    const index = this.#subscribers.push(asMessageReceiver(receiver)) - 1
     return () => {
       this.#subscribers[index] = undefined
     }

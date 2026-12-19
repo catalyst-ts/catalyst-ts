@@ -1,4 +1,4 @@
-import type { Filter, NextFn } from './filter.ts'
+import { asFilter, type Filter, type FilterFn, type NextFn } from './filter.ts'
 
 /**
  * A test that decides if the wrapped filter runs. It can be a constant.
@@ -41,11 +41,14 @@ export class PredicateFilter<Event, Result, Context> implements Filter<Event, Re
   readonly #when: FilterPredicate<[event: Event, context: Context]>
 
   /**
-   * @param filter - The filter to wrap
+   * @param filter - The filter to wrap: a filter object or a filter function
    * @param options - The predicate. Without a predicate, the filter always runs.
    */
-  constructor(filter: Filter<Event, Result, Context>, options: PredicateFilterOptions<Event, Context> = {}) {
-    this.#filter = filter
+  constructor(
+    filter: Filter<Event, Result, Context> | FilterFn<Event, Result, Context>,
+    options: PredicateFilterOptions<Event, Context> = {},
+  ) {
+    this.#filter = asFilter(filter)
     this.#when = options.when ?? true
   }
 

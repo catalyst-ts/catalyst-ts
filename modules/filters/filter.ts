@@ -55,7 +55,8 @@ export type NextFn<TargetEvent, TargetResult> = (event: TargetEvent) => Promise<
  *   Rethrow that error unchanged to pass it on to the outer filters.
  * - An error from the code of the filter itself reaches the outer filters as a {@link FilterOperationError}.
  *
- * For a filter with separate `before`, `success` and `failure` handlers, use {@link phaseFilter}.
+ * A plain function with the signature of `around` is also a filter: see {@link FilterFn}. For a filter with separate
+ * `before`, `success` and `failure` handlers, use {@link phaseFilter}.
  *
  * @example
  * ```typescript
@@ -87,6 +88,57 @@ export interface Filter<Event, Result, Context, TargetEvent = Event, TargetResul
    * @returns The result
    */
   around(event: Event, context: Context, next: NextFn<TargetEvent, TargetResult>): Promise<Result>
+}
+
+/**
+ * A filter as a plain function: the same as the `around` method of a {@link Filter}. The chain and
+ * {@link PredicateFilter} accept it where they accept a filter.
+ *
+ * @example
+ * ```typescript
+ * const timing: FilterFn<Request, Response, Context> = async (request, context, next) => {
+ *   const start = Date.now()
+ *   try {
+ *     return await next(request)
+ *   } finally {
+ *     context.metrics.record(Date.now() - start)
+ *   }
+ * }
+ * ```
+ *
+ * @template Event - The input event type for this filter
+ * @template Result - The result type this filter produces
+ * @template Context - The context type shared across the filter chain
+ * @template TargetEvent - The event type that this filter gives to the next filter (defaults to Event)
+ * @template TargetResult - The result type that this filter gets from the next filter (defaults to Result)
+ */
+export type FilterFn<Event, Result, Context, TargetEvent = Event, TargetResult = Result> = (
+  event: Event,
+  context: Context,
+  next: NextFn<TargetEvent, TargetResult>,
+) => Promise<Result>
+
+/**
+ * Returns the filter of a {@link FilterFn} or of a {@link Filter}. A filter object is returned as it is.
+ *
+ * @param filter - The filter function or object
+ * @returns The filter object
+ * @throws {FilterChainConfigError} When the value is not a function and has no `around` method
+ */
+export function asFilter<Event, Result, Context, TargetEvent = Event, TargetResult = Result>(
+  filter:
+    | Filter<Event, Result, Context, TargetEvent, TargetResult>
+    | FilterFn<Event, Result, Context, TargetEvent, TargetResult>,
+): Filter<Event, Result, Context, TargetEvent, TargetResult> {
+  if (typeof filter === 'function') {
+    return { around: filter }
+  }
+  if (typeof (filter as { around?: unknown } | undefined)?.around !== 'function') {
+    throw new FilterChainConfigError(
+      'A filter needs an around method. Use phaseFilter() for before, success and failure handlers',
+    )
+  }
+  return filter
 }
 
 /**
@@ -249,11 +301,13 @@ export interface FilterChainBuilder<
    * Adds a filter to the chain.
    * The filter's types determine how the chain's type parameters are transformed.
    *
-   * @param filter - The filter to add
+   * @param filter - The filter to add: a {@link Filter} or a {@link FilterFn}
    * @returns A new builder with updated type parameters
    */
   addFilter<EventNext = TargetEvent, ResultNext = TargetResult>(
-    filter: Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
+    filter:
+      | Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>
+      | FilterFn<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
   ): FilterChainBuilder<Event, Result, Context, EventNext, ResultNext>
 
   /**
@@ -388,14 +442,11 @@ export class DefaultFilterChainBuilder<
   private target?: FilterChainTarget<TargetEvent, TargetResult, Context>
 
   addFilter<EventNext = TargetEvent, ResultNext = TargetResult>(
-    filter: Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
+    filter:
+      | Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>
+      | FilterFn<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
   ): FilterChainBuilder<Event, Result, Context, EventNext, ResultNext> {
-    if (typeof (filter as Partial<Filter<unknown, unknown, Context>> | undefined)?.around !== 'function') {
-      throw new FilterChainConfigError(
-        'A filter needs an around method. Use phaseFilter() for before, success and failure handlers',
-      )
-    }
-    this.filters.push(filter as Filter<unknown, unknown, Context, unknown, unknown>)
+    this.filters.push(asFilter(filter) as Filter<unknown, unknown, Context, unknown, unknown>)
     // The same builder continues with the types of the new filter
     return this as unknown as FilterChainBuilder<Event, Result, Context, EventNext, ResultNext>
   }

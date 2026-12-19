@@ -2,8 +2,10 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 
 import { describe, expect, it } from 'vitest'
 import {
+  asFilter,
   DefaultFilterChainBuilder,
   type Filter,
+  type FilterFn,
   FilterChainConfigError,
   FilterOperationError,
   type PhaseHandlers,
@@ -429,6 +431,40 @@ describe('Filter Chain', () => {
       >
 
       expect(() => builder.addFilter(phases)).toThrow(FilterChainConfigError)
+    })
+  })
+
+  describe('filter functions', () => {
+    it('accepts a plain function as a filter, with the types of the chain', async () => {
+      const chain = new DefaultFilterChainBuilder<TestEvent, TestResult, TestContext>()
+        .addFilter(async (event, context, next) => {
+          const result = await next({ value: event.value * context.multiplier })
+          return { value: result.value + 1 }
+        })
+        .setTarget(testTarget)
+        .build()
+
+      expect(await chain.execute({ value: 2 }, { multiplier: 3 })).toEqual({ value: 7 })
+    })
+
+    it('changes types with a typed filter function', async () => {
+      const length: FilterFn<{ text: string }, string, TestContext, TestEvent, TestResult> = async (event, _c, next) =>
+        `length ${(await next({ value: event.text.length })).value}`
+      const chain = new DefaultFilterChainBuilder<{ text: string }, string, TestContext>()
+        .addFilter(length)
+        .setTarget(testTarget)
+        .build()
+
+      expect(await chain.execute({ text: 'abc' }, { multiplier: 1 })).toBe('length 3')
+    })
+
+    it('asFilter keeps a filter object and wraps a function', () => {
+      const object: Filter<TestEvent, TestResult, TestContext> = { around: (event, _context, next) => next(event) }
+      expect(asFilter(object)).toBe(object)
+      expect(typeof asFilter<TestEvent, TestResult, TestContext>(async (e, _c, next) => next(e)).around).toBe(
+        'function',
+      )
+      expect(() => asFilter({} as Filter<TestEvent, TestResult, TestContext>)).toThrow(FilterChainConfigError)
     })
   })
 

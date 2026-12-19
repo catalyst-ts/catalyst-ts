@@ -1,5 +1,5 @@
 import type { BasicMessage } from './basic_message.ts'
-import type { MessageReceiver } from './message_receiver.ts'
+import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
 import { MessageResult } from './message_result.ts'
 
 /**
@@ -14,7 +14,10 @@ export interface MessageDispatcherOptions<Message extends BasicMessage<unknown, 
    * Finds a receiver for a route that has no registered receiver, for example from the registry. Its result is not
    * cached, so it can use Event-scoped components.
    */
-  readonly resolve?: (route: string, message: Message) => Promise<MessageReceiver<Message> | undefined>
+  readonly resolve?: (
+    route: string,
+    message: Message,
+  ) => Promise<MessageReceiver<Message> | ReceiverFn<Message> | undefined>
 }
 
 /**
@@ -47,11 +50,11 @@ export class MessageDispatcher<Message extends BasicMessage<unknown, unknown> = 
   /**
    * Registers the receiver for a route. A route has one receiver.
    */
-  register(route: string, receiver: MessageReceiver<Message>): this {
+  register(route: string, receiver: MessageReceiver<Message> | ReceiverFn<Message>): this {
     if (this.#receivers.has(route)) {
       throw new Error(`Route already has a receiver: '${route}'`)
     }
-    this.#receivers.set(route, receiver)
+    this.#receivers.set(route, asMessageReceiver(receiver))
     return this
   }
 
@@ -66,6 +69,6 @@ export class MessageDispatcher<Message extends BasicMessage<unknown, unknown> = 
     if (receiver === undefined) {
       return MessageResult.error({ code: 'NoReceiver', message: `No receiver for route: '${route}'` })
     }
-    return await receiver.onMessage(message)
+    return await asMessageReceiver(receiver).onMessage(message)
   }
 }
