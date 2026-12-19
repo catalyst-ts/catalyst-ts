@@ -1,0 +1,161 @@
+import { inspect } from 'node:util'
+
+import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { describe, expect, it } from 'vitest'
+
+import { AuditableError, auditDetailOf } from './auditable_error.ts'
+import { type AuditSink, BufferedAuditor, InMemoryAuditSink, jsonLineAuditSink } from './auditor.ts'
+import { createAuditFilter } from './filter.ts'
+
+let tick = 0
+const now = () => new Date(Date.UTC(2026, 0, 1, 0, 0, tick++))
+
+describe('AuditableError', () => {
+  it('keeps the audit detail out of the logs', () => {
+    const error = new AuditableError('Transfer refused', { code: 'LimitExceeded', auditDetail: { account: 'A-1' } })
+    expect(error.name).toBe('AuditableError')
+    expect(error.getAuditDetail()).toEqual({ account: 'A-1' })
+    expect(JSON.stringify(error)).not.toContain('A-1')
+    expect(JSON.stringify({ ...error })).not.toContain('A-1')
+    expect(inspect(error)).not.toContain('A-1')
+    expect(auditDetailOf(error)).toEqual({ account: 'A-1' })
+    expect(auditDetailOf(new Error('x'))).toBeUndefined()
+    expect(auditDetailOf(undefined)).toBeUndefined()
+  })
+})
+
+describe('BufferedAuditor', () => {
+  it('keeps the records of concurrent operations apart, and writes them on flush', async () => {
+    tick = 0
+    const sink = new InMemoryAuditSink()
+    const auditor = new BufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' }, now })
+
+    const a = auditor.start({ requestId: 'r1', principal: 'User:ann' })
+    const b = auditor.start({ requestId: 'r2' })
+    a.detail({ orderId: 'o1' })
+    b.end({ status: 'Error' })
+    a.end({ status: 'Success', result: { created: 1 } })
+    auditor.append({ requestId: 'r3', start: 'x', details: [] })
+    expect(auditor.size).toBe(3)
+    expect(sink.entries).toEqual([])
+
+    await auditor.flush()
+    expect(auditor.size).toBe(0)
+    expect(sink.entries).toEqual([
+      {
+        requestId: 'r2',
+        status: 'Error',
+        start: '2026-01-01T00:00:01.000Z',
+        end: '2026-01-01T00:00:03.000Z',
+        details: [],
+        trigger: 'http',
+        resource: { 'service.name': 'orders' },
+      },
+      {
+        requestId: 'r1',
+        principal: 'User:ann',
+        status: 'Success',
+        result: { created: 1 },
+        start: '2026-01-01T00:00:00.000Z',
+        end: '2026-01-01T00:00:04.000Z',
+        details: [{ orderId: 'o1', timestamp: '2026-01-01T00:00:02.000Z' }],
+        trigger: 'http',
+        resource: { 'service.name': 'orders' },
+      },
+      { requestId: 'r3', start: 'x', details: [], trigger: 'http', resource: { 'service.name': 'orders' } },
+    ])
+    expect(() => a.end({ status: 'Success' })).toThrow("Audit record 'r1' has ended")
+    expect(() => a.detail({})).toThrow("Audit record 'r1' has ended")
+  })
+
+  it('keeps the records when a write fails, and flushes when the buffer is full', async () => {
+    let fail = true
+    const written: string[] = []
+    const sink: AuditSink = {
+      write: async (entries) => {
+        if (fail) throw new Error('store down')
+        written.push(...entries.map((e) => e.requestId))
+      },
+    }
+    const auditor = new BufferedAuditor({ sink, trigger: 'queue', maxBuffer: 2 })
+    auditor.start({ requestId: 'r1' }).end({ status: 'Success' })
+    await expect(auditor.flush()).rejects.toThrow('store down')
+    expect(auditor.size).toBe(1)
+
+    fail = false
+    auditor.start({ requestId: 'r2' }).end({ status: 'Success' })
+    await auditor.flush()
+    expect(written).toEqual(['r1', 'r2'])
+    expect(() => new BufferedAuditor({ sink, trigger: 'x', maxBuffer: 0 })).toThrow("Invalid audit buffer size: '0'")
+  })
+
+  it('writes JSON lines', async () => {
+    const lines: string[] = []
+    const auditor = new BufferedAuditor({ sink: jsonLineAuditSink((line) => void lines.push(line)), trigger: 'cli' })
+    auditor.start({ requestId: 'r1' }).end({ status: 'Success' })
+    await auditor.flush()
+    expect(JSON.parse(lines[0]).audit).toMatchObject({ requestId: 'r1', trigger: 'cli', status: 'Success' })
+  })
+})
+
+describe('createAuditFilter', () => {
+  interface Request {
+    readonly id: string
+    readonly fail?: unknown
+  }
+  class Response {
+    readonly statusCode: number
+    readonly #detail?: Record<string, unknown>
+    constructor(statusCode: number, detail?: Record<string, unknown>) {
+      this.statusCode = statusCode
+      this.#detail = detail
+    }
+    getAuditDetail() {
+      return this.#detail
+    }
+  }
+
+  const setup = () => {
+    const sink = new InMemoryAuditSink()
+    const auditor = new BufferedAuditor({ sink, trigger: 'http' })
+    const chain = new DefaultFilterChainBuilder<Request, Response, undefined>()
+      .addFilter<Request, Response>(
+        createAuditFilter<Request, Response, undefined>({
+          auditor,
+          describe: (request) => ({ requestId: request.id, route: 'POST /orders' }),
+          outcome: (response) => ({ status: response.statusCode < 400 ? 'Success' : 'Error' }),
+        }),
+      )
+      .setTarget(async (request) => {
+        if (request.fail !== undefined) throw request.fail
+        return new Response(201, { orderId: 'o-9' })
+      })
+      .build()
+    return { sink, chain }
+  }
+
+  it('writes a record with the outcome and the audit detail of the result', async () => {
+    const { sink, chain } = setup()
+    await chain.execute({ id: 'r1' }, undefined)
+    expect(sink.entries).toHaveLength(1)
+    expect(sink.entries[0]).toMatchObject({
+      requestId: 'r1',
+      route: 'POST /orders',
+      status: 'Success',
+      details: [{ orderId: 'o-9' }],
+    })
+  })
+
+  it('writes the audit detail of an AuditableError, without its message', async () => {
+    const { sink, chain } = setup()
+    const error = new AuditableError('limit for account A-1', { code: 'LimitExceeded', auditDetail: { limit: 5 } })
+    await expect(chain.execute({ id: 'r2', fail: error }, undefined)).rejects.toMatchObject({ cause: error })
+    expect(sink.entries[0]).toMatchObject({
+      requestId: 'r2',
+      status: 'Error',
+      result: { error: 'AuditableError', code: 'LimitExceeded' },
+      details: [{ limit: 5 }],
+    })
+    expect(JSON.stringify(sink.entries)).not.toContain('A-1')
+  })
+})

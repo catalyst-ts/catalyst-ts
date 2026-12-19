@@ -1,0 +1,38 @@
+{
+  "name": "@catalyst-ts/audit",
+  "version": "0.1.0",
+  "description": "Audit records for requests and messages: auditor, buffered sink, audit filter, auditable errors",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
+    "directory": "modules/audit"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/filters": "^0.1.0",
+    "@catalyst-ts/logger-api": "^0.1.0"
+  }
+}

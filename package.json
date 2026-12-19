@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "workspaces": [
+    "modules/audit",
     "modules/cache",
     "modules/filters",
     "modules/http-api",
