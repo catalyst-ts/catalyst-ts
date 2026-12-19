@@ -1,4 +1,5 @@
 // Publishes each workspace package whose version is not on npm yet, so a failed release can run again.
+// A version with a prerelease part (0.3.0-beta.1) is published with the dist-tag "next", other versions with "latest".
 // Usage: node scripts/publish.mjs [--dry-run]
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -27,10 +28,12 @@ for (const workspace of workspaces) {
     console.log(`${name}@${version} is on npm already`)
     continue
   }
-  const args = ['publish', '--workspace', workspace, '--access', 'public', '--registry', registry]
+  // A prerelease (0.3.0-beta.1) goes to the "next" dist-tag, so `npm install` keeps the latest stable version
+  const distTag = version.includes('-') ? 'next' : 'latest'
+  const args = ['publish', '--workspace', workspace, '--access', 'public', '--tag', distTag, '--registry', registry]
   if (dryRun) {
     args.push('--dry-run')
   }
-  console.log(`Publishing ${name}@${version}`)
+  console.log(`Publishing ${name}@${version} (${distTag})`)
   execFileSync('npm', args, { stdio: 'inherit', cwd: root })
 }

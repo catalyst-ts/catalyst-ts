@@ -2,9 +2,11 @@ name: Release
 
 # Push a tag v<version> on a commit where every package has that version (scripts/set-version.mjs).
 # npm trusted publishing: no token. Each package on npmjs.com trusts this workflow (see docs/RELEASING.md).
+# Run it by hand (Actions → Release → Run workflow) for a dry run: it runs every step, but publishes nothing.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,10 +29,38 @@ jobs:
         run: npm install -g npm@^11.5.1
       - run: npm ci
       - name: Check the tag
+        if: github.ref_type == 'tag'
         run: node scripts/set-version.mjs --check "${GITHUB_REF_NAME#v}"
+      - name: Check that all packages have one version
+        if: github.ref_type != 'tag'
+        run: node scripts/set-version.mjs --check "$(node -p "require('./modules/filters/package.json').version")"
       - name: Check
         run: npm run check
       - name: Check the packages
         run: node scripts/check-packages.mjs
       - name: Publish
+        if: github.ref_type == 'tag'
         run: node scripts/publish.mjs
+      - name: Publish (dry run)
+        if: github.ref_type != 'tag'
+        run: node scripts/publish.mjs --dry-run
+
+  github-release:
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub Release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the notes need the commits and the tags since the previous release
+      - name: Write the release notes
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > release-notes.md
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md "${flags[@]}"
