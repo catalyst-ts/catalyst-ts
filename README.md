@@ -1,19 +1,20 @@
 # catalyst-ts
 
 Runtime-neutral TypeScript building blocks for services: dependency injection, filter chains, an HTTP request/response
-model and messaging patterns. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
+model, messaging patterns and MCP server types. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
 
 ## Packages
 
-| Package                                                         | Content                                                                       |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [`@catalyst-ts/registry`](modules/registry)                     | Dependency injection registry with scopes, builders and field decorators      |
-| [`@catalyst-ts/stereotypes`](modules/stereotypes)               | Component stereotype decorators and a component catalog                       |
-| [`@catalyst-ts/filters`](modules/filters)                       | Type-safe filter chains, content-based and dynamic routers                    |
-| [`@catalyst-ts/http-api`](modules/http-api)                     | HTTP request and response model, routing and content negotiation              |
-| [`@catalyst-ts/messages-api`](modules/messages-api)             | Commands, events, documents, RPC, queries, sequences and an in-memory channel |
-| [`@catalyst-ts/logger-api`](modules/logger-api)                 | Logging API with a no-op default provider                                     |
-| [`@catalyst-ts/security-principal`](modules/security-principal) | Security principal, identity and authentication types                         |
+| Package                                                         | Content                                                                                           |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [`@catalyst-ts/registry`](modules/registry)                     | Dependency injection registry with scopes, builders and field decorators                          |
+| [`@catalyst-ts/stereotypes`](modules/stereotypes)               | Component stereotype decorators and a component catalog                                           |
+| [`@catalyst-ts/filters`](modules/filters)                       | Type-safe filter chains, content-based and dynamic routers                                        |
+| [`@catalyst-ts/http-api`](modules/http-api)                     | HTTP request and response model, routing and content negotiation                                  |
+| [`@catalyst-ts/messages-api`](modules/messages-api)             | Commands, events, documents, RPC, queries, sequences and an in-memory channel                     |
+| [`@catalyst-ts/mcp-api`](modules/mcp-api)                       | Model Context Protocol types, controller interfaces, tool/resource/prompt definitions and helpers |
+| [`@catalyst-ts/logger-api`](modules/logger-api)                 | Logging API with a no-op default provider                                                         |
+| [`@catalyst-ts/security-principal`](modules/security-principal) | Security principal, identity and authentication types                                             |
 
 ## Requirements
 

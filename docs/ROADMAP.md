@@ -57,13 +57,13 @@ abstraction works.
 
 ## Phase 2: new controller types
 
-| Module    | Content                                                                                                                                                | Size      |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| `tasks`   | `ScheduledTask`, `TaskResult`, `AdHocCommand`, `@task`; `DurableTask` + `DurableExecutionContext{ step, logger }` (replay-safe steps)                  | S core    |
-| `mcp-api` | stateless Streamable-HTTP MCP endpoint, `@mcpTool/@mcpResource/@mcpPrompt`, JSON-RPC, RFC 9728 protected-resource document, pluggable schema validator | L (~2.3k) |
+| Module    | Content                                                                                                                                                                                                                                                                       | Size           |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `tasks`   | `ScheduledTask`, `TaskResult`, `AdHocCommand`, `@task`; `DurableTask` + `DurableExecutionContext{ step, logger }` (replay-safe steps)                                                                                                                                         | S core         |
+| `mcp-api` | interfaces done (wire types, requests, results, controller interfaces, definitions, URI templates, header values). Next: stateless Streamable-HTTP endpoint, `@mcpTool/@mcpResource/@mcpPrompt`, MCP filter chain, RFC 9728 protected-resource document, Ajv schema validator | L (~1.6k left) |
 
-`mcp-api` needs only `http-api` and `http-controller`, so it can start in parallel with Phase 1. Each runtime binding of
-durable tasks (Lambda durable functions, Cloudflare Workflows, Temporal) is size M.
+The `mcp-api` endpoint needs only `http-api` and `http-controller`, so it can start in parallel with Phase 1. Each
+runtime binding of durable tasks (Lambda durable functions, Cloudflare Workflows, Temporal) is size M.
 
 ## Phase 3: infrastructure adapters
 
