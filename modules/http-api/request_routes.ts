@@ -46,6 +46,8 @@ interface RouteSegment {
   readonly prefix: string
   readonly param?: string
   readonly suffix?: string
+  /** A greedy placeholder like `{proxy+}`: it matches one or more whole segments, and must be last. */
+  readonly greedy?: boolean
 }
 
 const PARAM_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -74,8 +76,12 @@ function parseRoutePattern(route: string): RouteSegment[] {
         throw new Error(`Invalid route '${route}': unmatched '{' in segment '${segment}'`)
       }
       const prefix = segment.slice(0, open)
-      const param = segment.slice(open + 1, close)
+      let param = segment.slice(open + 1, close)
       const suffix = segment.slice(close + 1)
+      const greedy = param.endsWith('+')
+      if (greedy) {
+        param = param.slice(0, -1)
+      }
       if (prefix.includes('}') || suffix.includes('{') || suffix.includes('}')) {
         throw new Error(`Invalid route '${route}': segment '${segment}' can have only one placeholder`)
       }
@@ -86,7 +92,16 @@ function parseRoutePattern(route: string): RouteSegment[] {
         throw new Error(`Invalid route '${route}': parameter '${param}' is used more than once`)
       }
       names.add(param)
-      return { prefix, param, suffix }
+      if (greedy && (prefix !== '' || suffix !== '')) {
+        throw new Error(`Invalid route '${route}': greedy placeholder '{${param}+}' must be a whole segment`)
+      }
+      return greedy ? { prefix, param, suffix, greedy } : { prefix, param, suffix }
+    })
+    .map((segment, index, segments) => {
+      if (segment.greedy === true && index !== segments.length - 1) {
+        throw new Error(`Invalid route '${route}': greedy placeholder '{${segment.param}+}' must be the last segment`)
+      }
+      return segment
     })
 }
 
@@ -95,7 +110,12 @@ function parseRoutePattern(route: string): RouteSegment[] {
  * Two routes with the same shape match the same paths.
  */
 function routeShape(segments: RouteSegment[]): string {
-  return '/' + segments.map((s) => (s.param === undefined ? s.prefix : `${s.prefix}{}${s.suffix}`)).join('/')
+  return (
+    '/' +
+    segments
+      .map((s) => (s.param === undefined ? s.prefix : s.greedy === true ? '{+}' : `${s.prefix}{}${s.suffix}`))
+      .join('/')
+  )
 }
 
 function escapeRegExp(text: string): string {
@@ -168,11 +188,14 @@ export class RegexRouteMatcher implements RouteMatcher {
       // Literal text is escaped, so it matches only itself. A placeholder like {user_id} becomes a
       // named capture group; [^/]+ matches one or more characters that are not a forward slash.
       // With at most one placeholder per segment, matching time stays linear in the path length.
+      // A greedy placeholder like {proxy+} is last, and matches the rest of the path.
       const pattern = segments
         .map((s) =>
           s.param === undefined
             ? escapeRegExp(s.prefix)
-            : `${escapeRegExp(s.prefix)}(?<${s.param}>[^/]+)${escapeRegExp(s.suffix ?? '')}`,
+            : s.greedy === true
+              ? `(?<${s.param}>.+)`
+              : `${escapeRegExp(s.prefix)}(?<${s.param}>[^/]+)${escapeRegExp(s.suffix ?? '')}`,
         )
         .join('/')
       // Create a regex that matches the entire path from start (^) to finish ($)
@@ -226,6 +249,8 @@ class TrieNode {
   children: Map<string, TrieNode> = new Map()
   /** A wildcard child for dynamic segments (e.g., {user_id}) */
   wildcard: TrieNode | null = null
+  /** The route with a greedy placeholder (e.g., {proxy+}) at this position, and its parameter names */
+  greedy: { readonly route: string; readonly paramNames: readonly string[] } | null = null
   /** If this node is the terminal for a route, store the original route string */
   route: string | null = null
   /**
@@ -240,8 +265,12 @@ class TrieNode {
  *
  * This implementation:
  * - Builds a trie from the route patterns
- * - Supports both literal segments ("/users") and parameters ("/{user_id}")
- * - Provides O(m) matching time where m is the number of path segments
+ * - Supports literal segments ("/users"), parameters ("/{user_id}") and a greedy last parameter ("/{proxy+}") that
+ *   matches one or more segments, like API Gateway proxy resources
+ * - Ranks by specificity at each segment: a literal segment wins over a parameter, and a parameter wins over a
+ *   greedy parameter. When the more specific branch fails later in the path, the matcher goes back and tries the
+ *   next one. So `/users/me/settings` and `/users/{id}/orders` both match as expected.
+ * - Visits each trie node at most once, so matching time is linear in the size of the trie
  *
  * Advantages:
  * - Fast matching (O(m) where m is path length)
@@ -288,6 +317,13 @@ export class TrieRouteMatcher implements RouteMatcher {
     const paramNames: string[] = []
 
     for (const segment of parseRoutePattern(route)) {
+      if (segment.greedy === true) {
+        if (node.greedy !== null) {
+          throw new Error(`Duplicate route: '${route}' matches the same paths as '${node.greedy.route}'`)
+        }
+        node.greedy = { route, paramNames: [...paramNames, segment.param!] }
+        return
+      }
       if (segment.param !== undefined) {
         if (segment.prefix !== '' || segment.suffix !== '') {
           throw new Error(
@@ -344,26 +380,50 @@ export class TrieRouteMatcher implements RouteMatcher {
 
     // Split the incoming path into segments
     const segments = normalizedPath.split('/').filter((segment) => segment.length > 0)
-    let node = this.root
-    const values: string[] = []
+    const found = this.search(this.root, segments, 0, [])
+    if (found === undefined) {
+      return undefined
+    }
+    const params: { [key: string]: string } = {}
+    found.paramNames.forEach((name, i) => {
+      params[name] = found.values[i]
+    })
+    return { route: found.route, path: normalizedPath, parameters: params }
+  }
 
-    for (const segment of segments) {
-      if (node.children.has(segment)) {
-        node = node.children.get(segment)!
-      } else if (node.wildcard) {
-        node = node.wildcard
-        values.push(segment)
-      } else {
-        return undefined
+  /**
+   * Depth-first search in order of specificity: literal, then parameter, then greedy parameter. The segment index
+   * is the depth of the node, so each node is visited at most once.
+   */
+  private search(
+    node: TrieNode,
+    segments: readonly string[],
+    index: number,
+    values: string[],
+  ): { route: string; paramNames: readonly string[]; values: string[] } | undefined {
+    if (index === segments.length) {
+      return node.route === null ? undefined : { route: node.route, paramNames: node.paramNames, values }
+    }
+    const segment = segments[index]
+    const child = node.children.get(segment)
+    if (child !== undefined) {
+      const found = this.search(child, segments, index + 1, values)
+      if (found !== undefined) {
+        return found
       }
     }
-
-    if (node.route) {
-      const params: { [key: string]: string } = {}
-      node.paramNames.forEach((name, i) => {
-        params[name] = values[i]
-      })
-      return { route: node.route, path: normalizedPath, parameters: params }
+    if (node.wildcard !== null) {
+      const found = this.search(node.wildcard, segments, index + 1, [...values, segment])
+      if (found !== undefined) {
+        return found
+      }
+    }
+    if (node.greedy !== null) {
+      return {
+        route: node.greedy.route,
+        paramNames: node.greedy.paramNames,
+        values: [...values, segments.slice(index).join('/')],
+      }
     }
     return undefined
   }

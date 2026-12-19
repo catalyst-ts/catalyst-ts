@@ -186,7 +186,17 @@ export interface HttpApiResponseType<T = unknown> {
   readonly body?: T
 }
 
-export type HttpApiResponseInput<T = unknown> = Omit<HttpApiResponseType<T>, 'rawBody'> & { readonly accept?: Accept }
+/**
+ * Details about a response for the audit record only, for example the ids of the records that were changed or the
+ * reason for a refusal. They are never sent to the client and are not in the enumerable fields of the response,
+ * so a logger that writes the response does not write them. Read them with `getAuditDetail()`.
+ */
+export type AuditDetail = Readonly<Record<string, unknown>>
+
+export type HttpApiResponseInput<T = unknown> = Omit<HttpApiResponseType<T>, 'rawBody'> & {
+  readonly accept?: Accept
+  readonly auditDetail?: AuditDetail
+}
 
 export interface HttpApiResponseParams<T = unknown> {
   readonly response: HttpApiResponseInput<T>
@@ -218,6 +228,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
   readonly contentType?: ContentType
   readonly rawBody?: HttpResponseBody
   readonly body?: T
+  #auditDetail?: AuditDetail
 
   static of(params: HttpApiResponseInput, options: HttpApiResponseOptions = {}): HttpApiResponse {
     const serializers = options.serializers ?? defaultBodySerializers
@@ -268,6 +279,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
         traceContext,
         body,
         contentType,
+        auditDetail: params.auditDetail,
       },
       serializer,
       serializers,
@@ -279,6 +291,9 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
 
     this.statusCode = parseHttpStatusCode(response.statusCode)
     this.headers = parseResponseHeaders(response.headers)
+    if (response.auditDetail !== undefined) {
+      this.#auditDetail = Object.freeze({ ...response.auditDetail })
+    }
 
     if (response.traceContext !== undefined) {
       this.traceContext = response.traceContext
@@ -324,6 +339,21 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
    *
    * @param name - The header name.
    */
+  /**
+   * Returns the audit detail of the response. See {@link AuditDetail}.
+   */
+  getAuditDetail(): AuditDetail | undefined {
+    return this.#auditDetail
+  }
+
+  /**
+   * Adds to the audit detail of the response, for example in a filter. Later values replace earlier values with the
+   * same name.
+   */
+  addAuditDetail(detail: AuditDetail): void {
+    this.#auditDetail = Object.freeze({ ...this.#auditDetail, ...detail })
+  }
+
   getHeader(name: string): string | undefined {
     const values = this.getHeaders(name)
     return values.length > 0 ? values[0] : undefined

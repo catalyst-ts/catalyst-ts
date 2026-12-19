@@ -196,6 +196,23 @@ export interface RawHttpRequest {
    * The raw body/payload of the request (if any).
    */
   readonly body?: HttpRequestBody
+
+  /**
+   * The id that the platform gave the request, for example the API Gateway request id. When it is missing, the
+   * `X-Request-Id` header is used, or a new UUID.
+   */
+  readonly requestId?: string
+}
+
+/**
+ * The form of a request id or correlation id that is taken from a header: 1 to 128 letters, digits, `.`, `_`, `:`
+ * or `-`. Other values are ignored, so a client cannot write arbitrary text into the logs.
+ */
+const ID_FORM = /^[A-Za-z0-9._:-]{1,128}$/
+
+function headerId(headers: Record<string, string[]>, name: string): string | undefined {
+  const values = headers[normalizeRequestHeader(name)]
+  return values?.length === 1 && ID_FORM.test(values[0]) ? values[0] : undefined
 }
 
 /**
@@ -244,6 +261,17 @@ export interface HttpApiRequestType<T = unknown, Principal = SecurityPrincipal> 
   readonly principal?: Principal
 
   /**
+   * The id of this request, for logs and audit records. See {@link RawHttpRequest.requestId}.
+   */
+  readonly requestId?: string
+
+  /**
+   * The id that connects this request to the work that caused it, across services: the `X-Correlation-Id` header,
+   * or the request id when there is no such header. Send it on to the services that this request calls.
+   */
+  readonly correlationId?: string
+
+  /**
    * The trace context of the message.
    */
   readonly traceContext?: TraceContext
@@ -287,6 +315,11 @@ export interface ParseRawHttpRequestParams<Principal = SecurityPrincipal> {
    * A function that parses the principal from the request headers.
    */
   readonly parsePrincipal?: (headers: Record<string, string[]>) => Principal | undefined
+
+  /**
+   * Makes a new request id when the platform and the headers do not give one. The default is `crypto.randomUUID`.
+   */
+  readonly generateId?: () => string
 }
 
 /**
@@ -322,6 +355,10 @@ export function parseRawHttpRequest<T = unknown, Principal = SecurityPrincipal>(
 
   const principal = params.parsePrincipal?.(headers)
 
+  const requestId =
+    params.raw.requestId ?? headerId(headers, 'x-request-id') ?? (params.generateId ?? (() => crypto.randomUUID()))()
+  const correlationId = headerId(headers, 'x-correlation-id') ?? requestId
+
   const traceContext = parseTraceContext(headers)
 
   const contentTypeHeader = headers[HttpRequestHeaders.Content_Type]
@@ -342,6 +379,8 @@ export function parseRawHttpRequest<T = unknown, Principal = SecurityPrincipal>(
     queryParameters,
     headers,
     principal,
+    requestId,
+    correlationId,
     traceContext,
     contentType,
     accept,
@@ -361,6 +400,8 @@ export class HttpApiRequest<T = unknown, Principal = SecurityPrincipal> implemen
   readonly queryParameters: Record<string, string[]>
   readonly headers: Record<string, string[]>
   readonly principal?: Principal
+  readonly requestId: string
+  readonly correlationId: string
   readonly traceContext?: TraceContext
   readonly contentType?: ContentType
   readonly accept?: Accept
@@ -419,6 +460,8 @@ export class HttpApiRequest<T = unknown, Principal = SecurityPrincipal> implemen
     this.queryParameters = parsed.queryParameters
     this.headers = parsed.headers
     this.principal = parsed.principal
+    this.requestId = parsed.requestId ?? crypto.randomUUID()
+    this.correlationId = parsed.correlationId ?? this.requestId
     this.traceContext = parsed.traceContext
     this.contentType = parsed.contentType
     this.accept = parsed.accept
