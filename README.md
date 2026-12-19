@@ -1,4 +1,4 @@
-# catalyst
+# catalyst-ts
 
 Runtime-neutral TypeScript building blocks for services: dependency injection, filter chains, an HTTP request/response
 model and messaging patterns. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.

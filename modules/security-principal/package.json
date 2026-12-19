@@ -22,7 +22,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/catalyst-ts/catalyst.git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
     "directory": "modules/security-principal"
   },
   "publishConfig": {
