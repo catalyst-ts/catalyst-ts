@@ -78,16 +78,26 @@ Notes for Phase 1:
 
 ## Phase 1: runtime adapters (unlocks the most)
 
-| Module               | Content                                                                                                                                                                                                                                                                                                                              | Size |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
-| `aws-events`         | event → message/request mappers for API Gateway, SQS (with `BatchResult`), SNS, EventBridge                                                                                                                                                                                                                                          | M    |
-| `runtime-lambda`     | `lambdaHandler(...)` for HTTP, SQS, SNS, EventBridge, schedule and durable                                                                                                                                                                                                                                                           | M    |
-| `runtime-node`       | HTTP server on `Request → Response` (`node:http`), body size limit while reading (default 4.5 MB), graceful shutdown, a local scheduler for development                                                                                                                                                                              | S    |
-| `runtime-cloudflare` | Workers `fetch` for HTTP, Cron Triggers for scheduled tasks, Queues for messaging (`nodejs_compat` flag)                                                                                                                                                                                                                             | M    |
-| `otel`               | Optional bridge to the official OpenTelemetry libraries (peer dependencies only): a `LoggerFactoryProvider` on the Logs API, the active span as the trace-context provider, propagation for messages, an `around` tracing filter (spans per route and per message, with the semantic conventions), health and message-result metrics | M    |
+Work order: `runtime-node`, then `aws-events` and `runtime-lambda`, then `runtime-cloudflare`, then `otel`. Each
+runtime maps its own request form straight to `RawHttpRequest`, and `RawHttpResponse` straight back: there is no Web
+`Request` in between on Node.js or Lambda.
+
+| Module               | Content                                                                                                                                                                                                                                                                                                                              | Size | Status |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- | ------ |
+| `http-api`           | A response body can be a `ReadableStream<Uint8Array>` (no serializer, no `Content-Length`), for server-sent events, downloads and Lambda response streaming                                                                                                                                                                          | S    | #33    |
+| `runtime-node`       | HTTP server on `node:http` (`IncomingMessage` → `RawHttpRequest`, `RawHttpResponse` → `ServerResponse`), body size limit while reading (default 4.5 MB), streaming, graceful shutdown, a local scheduler for development                                                                                                             | S    | #34    |
+| `aws-events`         | Event mappers: API Gateway REST API (v1), HTTP API and Function URL (v2), ALB → `RawHttpRequest` and back; SQS (with `BatchResult` → `batchItemFailures`), SNS, EventBridge and schedules → messages. `@types/aws-lambda` is a peer dependency                                                                                       | M    | #35    |
+| `runtime-lambda`     | `lambdaHandler(...)` for HTTP (v1, v2, ALB, response streaming for Function URLs), SQS, SNS, EventBridge and schedules                                                                                                                                                                                                               | M    | #36    |
+| `runtime-cloudflare` | Workers `fetch` for HTTP, Cron Triggers for scheduled tasks, Queues for messaging (`nodejs_compat` flag)                                                                                                                                                                                                                             | M    | #37    |
+| `otel`               | Optional bridge to the official OpenTelemetry libraries (peer dependencies only): a `LoggerFactoryProvider` on the Logs API, the active span as the trace-context provider, propagation for messages, an `around` tracing filter (spans per route and per message, with the semantic conventions), health and message-result metrics | M    | #38    |
 
 Exit criteria: **the same controller runs unchanged on Lambda and on Cloudflare Workers**. This is the proof that the
-abstraction works.
+abstraction works. One shared application module runs in two e2e tests: Lambda events through the `runtime-lambda`
+handlers in Node.js, and the Worker in `workerd` with `@cloudflare/vitest-plugin` (#39). A nightly test with real
+deployments can come later.
+
+Lambda durable functions are not in Phase 1: they are a runtime binding of `DurableTask` in Phase 2, with Cloudflare
+Workflows.
 
 ## Phase 2: new controller types
 
