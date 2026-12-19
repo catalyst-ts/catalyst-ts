@@ -110,8 +110,10 @@ export function parseTraceContext(headers: Readonly<Record<string, string | stri
 }
 
 /**
- * Builds a new W3C Trace Context with the provided parameters.
- * If no parameters are provided, generates random values for traceId and spanId.
+ * Builds a new W3C Trace Context with the provided parameters. Without a trace id or span id, it makes random ones.
+ *
+ * The trace flags default to `0` (not sampled): random ids belong to no recorded span, so a receiver must not take
+ * them as a sampling decision. Set `traceFlags: 1` only for a span that a tracer records.
  *
  * @param params Optional parameters to build the trace context
  * @returns A new TraceContext instance
@@ -132,8 +134,8 @@ export function buildTraceContext(params?: {
     params?.spanId ??
     Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
-  // Default trace flags to 1 (sampled) if not provided
-  const traceFlags = params?.traceFlags ?? 1
+  // Not sampled unless the caller says so
+  const traceFlags = params?.traceFlags ?? 0
 
   return {
     traceId,

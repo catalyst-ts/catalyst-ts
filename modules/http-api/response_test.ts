@@ -411,7 +411,7 @@ describe('HttpApiResponse', () => {
   })
 
   describe('Trace Context', () => {
-    it('should set trace context headers', () => {
+    it('should set the traceresponse header, not the request headers', () => {
       const traceContext: TraceContext = {
         traceId: '12345678901234567890123456789012',
         spanId: '1234567890123456',
@@ -425,10 +425,11 @@ describe('HttpApiResponse', () => {
       })
 
       expect(response.traceContext).toBe(traceContext)
-      expect(response.getHeader('traceparent')).toBe('00-12345678901234567890123456789012-1234567890123456-01')
+      expect(response.getHeader('traceresponse')).toBe('00-12345678901234567890123456789012-1234567890123456-01')
+      expect(response.getHeader('traceparent')).toBeUndefined()
     })
 
-    it('should include tracestate if present', () => {
+    it('should not send tracestate on a response', () => {
       const traceContext: TraceContext = {
         traceId: '12345678901234567890123456789012',
         spanId: '1234567890123456',
@@ -442,7 +443,7 @@ describe('HttpApiResponse', () => {
         traceContext,
       })
 
-      expect(response.getHeader('tracestate')).toBe('vendor1=value1,vendor2=value2')
+      expect(response.getHeader('tracestate')).toBeUndefined()
     })
   })
 

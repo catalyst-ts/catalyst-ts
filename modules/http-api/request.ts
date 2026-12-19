@@ -272,7 +272,9 @@ export interface HttpApiRequestType<T = unknown, Principal = SecurityPrincipal> 
   readonly correlationId?: string
 
   /**
-   * The trace context of the message.
+   * The trace context of the caller, from the `traceparent` and `tracestate` headers: the remote parent of this
+   * request. With a tracer, the current server span is a different span, a child of this one. Use
+   * `TraceContextAPI.active()` from `@catalyst-ts/trace-context` for the current span.
    */
   readonly traceContext?: TraceContext
 

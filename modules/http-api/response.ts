@@ -1,4 +1,4 @@
-import { type TraceContext, traceContextToHeaders } from '@catalyst-ts/trace-context'
+import { formatTraceparent, type TraceContext } from '@catalyst-ts/trace-context'
 import { type ContentType, contentTypeToHeader } from './http_content_type.ts'
 import { HttpResponseHeaders, normalizeResponseHeader, parseResponseHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
@@ -166,7 +166,9 @@ export interface HttpApiResponseType<T = unknown> {
   readonly headers: Record<string, string[]>
 
   /**
-   * The trace context of the message.
+   * The trace context of the span that handled the request. When it is set, the response gets a `traceresponse`
+   * header (W3C Trace Context Level 2), so the client can find the server span. `traceparent` and `tracestate` are
+   * request headers only.
    */
   readonly traceContext?: TraceContext
 
@@ -297,10 +299,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
 
     if (response.traceContext !== undefined) {
       this.traceContext = response.traceContext
-      const traceHeaders = traceContextToHeaders(response.traceContext)
-      for (const [key, value] of Object.entries(traceHeaders)) {
-        this.headers[key] = [value]
-      }
+      this.headers.traceresponse = [formatTraceparent(response.traceContext)]
     }
 
     // A body without a content type is serialized as JSON. Compute the content type once: it is readonly.

@@ -19,8 +19,8 @@ describe('OpenTelemetry Trace Context', () => {
       // Verify spanId format (16 hex chars)
       expect(context.spanId).toMatch(/^[0-9a-f]{16}$/)
 
-      // Verify default trace flags
-      expect(context.traceFlags).toBe(1)
+      // Not sampled by default
+      expect(context.traceFlags).toBe(0)
 
       // Verify traceState is undefined by default
       expect(context.traceState).toBeUndefined()
@@ -57,7 +57,7 @@ describe('OpenTelemetry Trace Context', () => {
 
       expect(context.traceId).toBe('12345678901234567890123456789012')
       expect(context.spanId).toMatch(/^[0-9a-f]{16}$/)
-      expect(context.traceFlags).toBe(1)
+      expect(context.traceFlags).toBe(0)
       expect(context.traceState).toBeUndefined()
     })
   })
@@ -177,7 +177,7 @@ describe('OpenTelemetry Trace Context', () => {
       const headers = traceContextToHeaders(context)
 
       expect(headers.traceparent).toBeDefined()
-      expect(headers.traceparent).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/)
+      expect(headers.traceparent).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-00$/)
     })
 
     it('should create headers that can be parsed back', () => {
