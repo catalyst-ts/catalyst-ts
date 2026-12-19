@@ -1,0 +1,31 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": ".",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "include": ["*.ts"],
+  "exclude": ["*_test.ts", "dist"],
+  "references": [
+    {
+      "path": "../aws-events"
+    },
+    {
+      "path": "../http-api"
+    },
+    {
+      "path": "../logger-api"
+    },
+    {
+      "path": "../messages-api"
+    },
+    {
+      "path": "../runtime"
+    },
+    {
+      "path": "../security-principal"
+    }
+  ]
+}

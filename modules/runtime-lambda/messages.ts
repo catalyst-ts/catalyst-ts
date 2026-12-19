@@ -1,0 +1,198 @@
+import {
+  awsEventSource,
+  type DeadLetterHandling,
+  type EventBridgeMessageBody,
+  type FromRecordOptions,
+  fromEventBridgeEvent,
+  fromSnsEvent,
+  fromSqsEvent,
+  resourceName,
+  type SchedulerInput,
+  toScheduledEvent,
+  toSqsBatchResponse,
+} from '@catalyst-ts/aws-events'
+import { getLibraryLogger } from '@catalyst-ts/logger-api'
+import {
+  type BasicMessage,
+  type BatchResult,
+  MessageDisposition,
+  type MessageReceiver,
+  type ProcessBatchOptions,
+  processBatch,
+  type ReceiverFn,
+} from '@catalyst-ts/messages-api'
+import type { ScheduledHandler } from '@catalyst-ts/runtime'
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { Context, EventBridgeEvent, SNSEvent, SQSBatchResponse, SQSEvent } from 'aws-lambda'
+import type { LambdaInvocation } from './http.ts'
+
+const logger = getLibraryLogger('@catalyst-ts/runtime-lambda')
+
+/**
+ * Options of the message handlers.
+ */
+export interface LambdaMessageOptions<Body = unknown, Principal = SecurityPrincipal>
+  extends FromRecordOptions<Body, Principal>,
+    Omit<ProcessBatchOptions<BasicMessage<Body, Principal>>, 'ordered'> {
+  /**
+   * Process the messages one at a time, in order, and stop at the first failure. The default is true for a FIFO queue
+   * (a name that ends with `.fifo`), and false otherwise.
+   */
+  readonly ordered?: boolean
+
+  /**
+   * What to do with a message that must go to the dead letters, when `onDeadLetter` did not take it. See
+   * `DeadLetterHandling` of `@catalyst-ts/aws-events`. The default is `retry`.
+   */
+  readonly deadLetters?: DeadLetterHandling
+}
+
+type Receiver<Message extends BasicMessage<unknown, unknown>> = MessageReceiver<Message> | ReceiverFn<Message>
+
+function logResult(source: string, result: BatchResult<BasicMessage<unknown, unknown>>, invalid: readonly object[]) {
+  const failed = result.items.filter((item) => item.disposition !== MessageDisposition.Acknowledge)
+  if (failed.length > 0 || invalid.length > 0) {
+    logger.warn('Some messages were not processed', {
+      source,
+      failed: failed.map((item) => ({ messageId: item.message.messageId, status: item.result.status })),
+      invalid: invalid.length,
+    })
+  }
+}
+
+/**
+ * Makes a Lambda handler for an SQS event source mapping. It maps the records to messages, runs them through the
+ * receiver with `processBatch()`, and returns the partial batch response: only the failed messages are delivered
+ * again. Turn on `ReportBatchItemFailures` on the event source mapping.
+ */
+export function lambdaSqsHandler<Body = unknown, Principal = SecurityPrincipal>(
+  receiver: Receiver<BasicMessage<Body, Principal>>,
+  options: LambdaMessageOptions<Body, Principal> = {},
+): (event: SQSEvent, context: Context) => Promise<SQSBatchResponse> {
+  return async (event) => {
+    const { messages, invalid } = fromSqsEvent<Body, Principal>(event, options)
+    const queue = resourceName(event.Records[0]?.eventSourceARN ?? '')
+    const result = await processBatch(messages, receiver, {
+      ...options,
+      ordered: options.ordered ?? queue.endsWith('.fifo'),
+    })
+    logResult(queue, result, invalid)
+    return toSqsBatchResponse(result, { invalid, deadLetters: options.deadLetters })
+  }
+}
+
+/**
+ * Throws when a message must be delivered again: for an SNS or EventBridge invocation, the error makes Lambda retry
+ * the event, then send it to the on-failure destination or the dead-letter queue of the function.
+ */
+function throwOnFailure(
+  source: string,
+  result: BatchResult<BasicMessage<unknown, unknown>>,
+  invalid: readonly object[],
+  deadLetters: DeadLetterHandling | undefined,
+): void {
+  logResult(source, result, invalid)
+  const retry = result.items.some((item) => item.disposition === MessageDisposition.Retry)
+  const dead =
+    deadLetters !== 'delete' &&
+    (invalid.length > 0 || result.items.some((item) => item.disposition === MessageDisposition.DeadLetter))
+  if (retry || dead) {
+    throw new Error(`Some messages from '${source}' were not processed`)
+  }
+}
+
+/**
+ * Makes a Lambda handler for an SNS subscription. A failed message throws, so Lambda retries the invocation.
+ */
+export function lambdaSnsHandler<Body = unknown, Principal = SecurityPrincipal>(
+  receiver: Receiver<BasicMessage<Body, Principal>>,
+  options: LambdaMessageOptions<Body, Principal> = {},
+): (event: SNSEvent, context: Context) => Promise<void> {
+  return async (event) => {
+    const { messages, invalid } = fromSnsEvent<Body, Principal>(event, options)
+    const result = await processBatch(messages, receiver, { ...options, ordered: options.ordered ?? false })
+    throwOnFailure(resourceName(event.Records[0]?.Sns.TopicArn ?? ''), result, invalid, options.deadLetters)
+  }
+}
+
+/**
+ * Makes a Lambda handler for an EventBridge rule. The event becomes one message with an `EventBridgeMessageBody`. A
+ * failure throws, so Lambda retries the invocation.
+ */
+export function lambdaEventBridgeHandler<Detail = unknown, Principal = SecurityPrincipal>(
+  receiver: Receiver<BasicMessage<EventBridgeMessageBody<Detail>, Principal>>,
+  options: {
+    readonly channel?: string
+    readonly principal?: (source: string) => Principal
+    readonly deadLetters?: DeadLetterHandling
+  } = {},
+): (event: EventBridgeEvent<string, Detail>, context: Context) => Promise<void> {
+  return async (event) => {
+    const message = fromEventBridgeEvent<Detail, Principal>(event, options)
+    const result = await processBatch([message], receiver)
+    throwOnFailure(message.channel, result, [], options.deadLetters)
+  }
+}
+
+/**
+ * Makes a Lambda handler for an EventBridge scheduled rule, or an EventBridge Scheduler schedule with a
+ * `SchedulerInput` (see `@catalyst-ts/aws-events`). An error of the task goes to Lambda, which retries it.
+ */
+export function lambdaScheduleHandler(
+  handler: ScheduledHandler<LambdaInvocation>,
+): (event: EventBridgeEvent<'Scheduled Event', unknown> | SchedulerInput, context: Context) => Promise<void> {
+  return async (event, context) => {
+    await handler(toScheduledEvent(event), { event, context })
+  }
+}
+
+/**
+ * The handlers of {@link lambdaHandler}, one for each kind of event that the function gets.
+ */
+export interface LambdaHandlers {
+  readonly http?: (event: never, context: Context) => Promise<unknown>
+  readonly sqs?: (event: SQSEvent, context: Context) => Promise<SQSBatchResponse>
+  readonly sns?: (event: SNSEvent, context: Context) => Promise<void>
+  readonly eventBridge?: (event: EventBridgeEvent<string, never>, context: Context) => Promise<void>
+  /** Also gets each event that no other handler takes, such as an EventBridge Scheduler input. */
+  readonly schedule?: (event: never, context: Context) => Promise<void>
+}
+
+/**
+ * Makes one Lambda handler for a function with several triggers: it finds the kind of each event from its shape,
+ * and calls the matching handler.
+ *
+ * @example
+ * ```ts
+ * export const handler = lambdaHandler({
+ *   http: lambdaHttpHandler(httpHandler(app)),
+ *   sqs: lambdaSqsHandler(dispatcher),
+ *   schedule: lambdaScheduleHandler(cleanup),
+ * })
+ * ```
+ */
+export function lambdaHandler(handlers: LambdaHandlers): (event: unknown, context: Context) => Promise<unknown> {
+  return async (event, context) => {
+    const source = awsEventSource(event)
+    const call = <E>(target: ((event: E, context: Context) => Promise<unknown>) | undefined, name: string) => {
+      if (target === undefined) {
+        throw new Error(`The function has no ${name} handler for this event`)
+      }
+      return target(event as E, context)
+    }
+    switch (source) {
+      case 'apigateway-v1':
+      case 'apigateway-v2':
+      case 'alb':
+        return await call(handlers.http as (event: unknown, context: Context) => Promise<unknown>, 'http')
+      case 'sqs':
+        return await call(handlers.sqs, 'sqs')
+      case 'sns':
+        return await call(handlers.sns, 'sns')
+      case 'eventbridge':
+        return await call(handlers.eventBridge, 'eventBridge')
+      default:
+        return await call(handlers.schedule as (event: unknown, context: Context) => Promise<unknown>, 'schedule')
+    }
+  }
+}

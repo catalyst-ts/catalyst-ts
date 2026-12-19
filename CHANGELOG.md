@@ -28,6 +28,11 @@ version. Breaking changes start with **Breaking:**.
   (with `toSqsBatchResponse()` for partial batch failures, and SNS notifications through SQS), SNS and EventBridge.
   Schedules: EventBridge scheduled rules and EventBridge Scheduler. `awsEventSource()` finds the kind of an event.
   `@catalyst-ts/aws-events/testing` builds events for tests. `@types/aws-lambda` is a peer dependency.
+- `@catalyst-ts/runtime-lambda`: Lambda handlers on top of `aws-events`. `lambdaHttpHandler` serves API Gateway REST
+  APIs, HTTP APIs, Function URLs and Application Load Balancers, and answers `500` with problem details when the
+  handler fails. `lambdaStreamingHttpHandler` streams the response of a Function URL. `lambdaSqsHandler` returns
+  partial batch failures, and processes a FIFO queue in order. `lambdaSnsHandler`, `lambdaEventBridgeHandler` and
+  `lambdaScheduleHandler` serve the other triggers, and `lambdaHandler` serves a function with several triggers.
 
 ### Changed
 

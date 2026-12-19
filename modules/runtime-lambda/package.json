@@ -1,0 +1,45 @@
+{
+  "name": "@catalyst-ts/runtime-lambda",
+  "version": "0.2.0",
+  "description": "Lambda handlers for catalyst applications: HTTP (API Gateway, Function URLs with streaming, ALB), SQS, SNS, EventBridge and schedules",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
+    "directory": "modules/runtime-lambda"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/aws-events": "^0.2.0",
+    "@catalyst-ts/http-api": "^0.2.0",
+    "@catalyst-ts/logger-api": "^0.2.0",
+    "@catalyst-ts/messages-api": "^0.2.0",
+    "@catalyst-ts/runtime": "^0.2.0",
+    "@catalyst-ts/security-principal": "^0.2.0"
+  },
+  "peerDependencies": {
+    "@types/aws-lambda": "^8.10.165"
+  }
+}

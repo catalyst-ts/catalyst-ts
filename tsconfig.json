@@ -38,6 +38,9 @@
       "path": "modules/runtime"
     },
     {
+      "path": "modules/runtime-lambda"
+    },
+    {
       "path": "modules/runtime-node"
     },
     {

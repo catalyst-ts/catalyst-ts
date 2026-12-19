@@ -1,0 +1,57 @@
+# @catalyst-ts/runtime-lambda
+
+Lambda handlers for catalyst applications:
+
+- HTTP from API Gateway REST APIs (payload 1.0), HTTP APIs and Function URLs (payload 2.0), and Application Load
+  Balancers, with `lambdaHttpHandler`. The handler finds the source from each event. `lambdaStreamingHttpHandler`
+  streams the response of a Function URL.
+- SQS with partial batch failures (`lambdaSqsHandler`, in order for a FIFO queue), SNS (`lambdaSnsHandler`) and
+  EventBridge (`lambdaEventBridgeHandler`), through a message receiver of `@catalyst-ts/messages-api`.
+- Scheduled tasks from EventBridge rules and EventBridge Scheduler (`lambdaScheduleHandler`).
+- `lambdaHandler` serves a function with several triggers.
+
+The same HTTP handler and receivers run on Node.js (`@catalyst-ts/runtime-node`) and on Cloudflare Workers.
+
+## Install
+
+```sh
+npm install @catalyst-ts/runtime-lambda @types/aws-lambda
+```
+
+## Example
+
+```ts
+import { apiGatewayV2Event, sqsEvent } from '@catalyst-ts/aws-events/testing'
+import { HttpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
+import { MessageResult } from '@catalyst-ts/messages-api'
+import { lambdaHandler, lambdaHttpHandler, lambdaSqsHandler } from '@catalyst-ts/runtime-lambda'
+import type { Context } from 'aws-lambda'
+
+const dispatcher = new HttpDispatcher().route('GET', '/orders/{id}', async (request) => ({
+  statusCode: 200,
+  headers: {},
+  body: { id: request.pathParameters.id },
+}))
+
+// One function for HTTP and for an SQS queue
+export const handler = lambdaHandler({
+  http: lambdaHttpHandler(
+    httpHandler({ chain: { execute: (request) => dispatcher.dispatch(request) }, matchRoute: dispatcher.matchRoute }),
+  ),
+  sqs: lambdaSqsHandler<{ orderId: string }>(async (message) => {
+    console.log('placing', message.body.orderId)
+    return MessageResult.success()
+  }),
+})
+
+// What Lambda does: here with test events
+const context = {} as Context
+console.log(await handler(apiGatewayV2Event({ path: '/orders/o-1' }), context))
+console.log(await handler(sqsEvent('order-commands', [{ body: { orderId: 'o-1' } }]), context))
+```
+
+## More
+
+This package is part of [catalyst-ts](https://github.com/catalyst-ts/catalyst-ts), runtime-neutral TypeScript
+building blocks for services. See the repository for the other packages and the
+[roadmap](https://github.com/catalyst-ts/catalyst-ts/blob/main/docs/ROADMAP.md). MIT License.

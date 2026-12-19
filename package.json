@@ -15,6 +15,7 @@
     "modules/registry",
     "modules/repository",
     "modules/runtime",
+    "modules/runtime-lambda",
     "modules/runtime-node",
     "modules/security-principal",
     "modules/stereotypes",
