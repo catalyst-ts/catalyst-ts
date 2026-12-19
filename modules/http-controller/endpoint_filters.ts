@@ -5,11 +5,11 @@ import { getLibraryLogger } from '@catalyst-ts/logger-api'
 const logger = getLibraryLogger('@catalyst-ts/http-controller')
 
 /**
- * The result of a health check. `aggregateHealth()` of `@catalyst-ts/repository` gives this shape.
+ * The result of a health check: a status, and other fields for the response body. `aggregateHealth()` of
+ * `@catalyst-ts/repository` gives this shape.
  */
 export interface HealthReport {
   readonly status: 'OK' | 'DEGRADED' | 'ERROR' | 'UNKNOWN'
-  readonly [field: string]: unknown
 }
 
 /**
