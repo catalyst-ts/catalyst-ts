@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { BodySerializer, HttpApiResponse } from './response.ts'
+import { BodySerializer, HttpApiResponse, type HttpApiResponseInput, NotAcceptableError } from './response.ts'
+import { parseAccept } from './request_accept.ts'
 import { HttpStatusCode } from './http_status_code.ts'
 import { HttpResponseHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
@@ -289,7 +290,80 @@ describe('HttpApiResponse', () => {
           },
           body: { key: 'value' },
         }),
-      ).toThrow('No serializer found for media ranges in accept request header')
+      ).toThrow(NotAcceptableError)
+    })
+
+    const respond = (ranges: string, extra: Partial<HttpApiResponseInput> = {}) =>
+      HttpApiResponse.of({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        accept: parseAccept([ranges]),
+        body: { key: 'value' },
+        ...extra,
+      })
+
+    it('should use the default serializer for */*', () => {
+      const response = respond('*/*')
+      expect(response.contentType?.mediaType).toBe(MediaType.Json)
+      expect(response.rawBody).toBe('{"key":"value"}')
+    })
+
+    it('should match a type/* range', () => {
+      expect(respond('text/html, application/*;q=0.5').contentType?.mediaType).toBe(MediaType.Json)
+    })
+
+    it('should treat q=0 as not acceptable', () => {
+      expect(() => respond('application/json;q=0')).toThrow(NotAcceptableError)
+    })
+
+    it('should let the most specific range set the quality', () => {
+      // application/json is excluded even though */* allows everything else.
+      const bytes = new Uint8Array([1, 2, 3])
+      expect(respond('application/json;q=0, */*', { body: bytes }).contentType?.mediaType).toBe(MediaType.Binary)
+      // */* has a lower quality than the specific range, but JSON still wins as the only match with q > 0.
+      expect(respond('*/*;q=0.1, application/json').contentType?.mediaType).toBe(MediaType.Json)
+    })
+
+    it('should keep the parameters of an exact range but not of a wildcard', () => {
+      expect(respond('application/json;charset=utf-8').contentType?.parameters).toEqual({ charset: 'utf-8' })
+      expect(respond('*/*;level=1').contentType?.parameters).toEqual({})
+    })
+
+    it('should accept anything when there are no media ranges', () => {
+      const response = HttpApiResponse.of({
+        statusCode: HttpStatusCode.Ok,
+        headers: {},
+        accept: { mediaRanges: [] },
+        body: { key: 'value' },
+      })
+      expect(response.contentType?.mediaType).toBe(MediaType.Json)
+    })
+
+    it('should check a content type set by the caller against the Accept header', () => {
+      const contentType = { contentType: MediaType.Json, mediaType: MediaType.Json, parameters: {} }
+      expect(respond('*/*', { contentType }).contentType).toEqual(contentType)
+      expect(respond('application/*', { contentType }).contentType).toEqual(contentType)
+
+      let error: unknown
+      try {
+        respond('text/html', { contentType })
+      } catch (e) {
+        error = e
+      }
+      expect(error).toBeInstanceOf(NotAcceptableError)
+      expect((error as NotAcceptableError).statusCode).toBe(406)
+      expect((error as NotAcceptableError).supported).toEqual([MediaType.Json])
+    })
+
+    it('should list the supported media types in NotAcceptableError', () => {
+      try {
+        respond('text/html')
+        expect.unreachable()
+      } catch (error) {
+        expect(error).toBeInstanceOf(NotAcceptableError)
+        expect((error as NotAcceptableError).name).toBe('NotAcceptableError')
+        expect((error as NotAcceptableError).supported).toEqual([MediaType.Json, MediaType.Binary])
+      }
     })
   })
 

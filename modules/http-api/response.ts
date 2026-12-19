@@ -3,7 +3,7 @@ import { HttpResponseHeaders, normalizeResponseHeader, parseResponseHeaders } fr
 import { MediaType } from './http_media_types.ts'
 import { type HttpStatusCode, parseHttpStatusCode } from './http_status_code.ts'
 import { type TraceContext, traceContextToHeaders } from './otel_trace_context.ts'
-import type { Accept } from './request_accept.ts'
+import type { Accept, MediaRange } from './request_accept.ts'
 
 /**
  * Limiting the types to text and smaller binary data structures.
@@ -36,11 +36,65 @@ export class BodySerializerRegistry {
   getSerializer(mediaType: string): BodySerializer | undefined {
     return this.serializers[mediaType] as BodySerializer | undefined
   }
+
+  /**
+   * Returns the media types that have a serializer, in the order they were first registered.
+   * Content negotiation uses this order to break ties, so the first registered type is the default.
+   */
+  mediaTypes(): string[] {
+    return Object.keys(this.serializers)
+  }
 }
 
 /**
  * A registry of body serializers.
  */
+/**
+ * Thrown when a response cannot be produced in any media type that the request's Accept header allows.
+ * Map it to `406 Not Acceptable`.
+ */
+export class NotAcceptableError extends Error {
+  readonly statusCode = 406
+  /** The media types the server could have produced. */
+  readonly supported: readonly string[]
+
+  constructor(supported: readonly string[], options?: ErrorOptions) {
+    super(`None of the media types in the Accept header can be produced. Supported: ${supported.join(', ')}`, options)
+    this.name = 'NotAcceptableError'
+    this.supported = supported
+  }
+}
+
+/**
+ * Returns the most specific media range in `accept` that matches `mediaType`
+ * (an exact `type/subtype`, then a `type/*` wildcard, then the any-type wildcard), or undefined if no range matches.
+ * See RFC 9110 Section 12.5.1.
+ */
+function matchMediaRange(accept: Accept, mediaType: string): MediaRange | undefined {
+  const target = mediaType.toLowerCase()
+  const slash = target.indexOf('/')
+  const type = target.slice(0, slash)
+  let best: MediaRange | undefined
+  let bestSpecificity = -1
+  // Ranges are sorted by descending quality, so for equal specificity the first one has the highest quality.
+  for (const range of accept.mediaRanges) {
+    const candidate = range.mediaType.toLowerCase()
+    const specificity = candidate === target ? 2 : candidate === `${type}/*` ? 1 : candidate === '*/*' ? 0 : -1
+    if (specificity > bestSpecificity) {
+      best = range
+      bestSpecificity = specificity
+    }
+  }
+  return best
+}
+
+/**
+ * Returns the quality that `accept` gives to `mediaType`. 0 means not acceptable.
+ */
+function acceptQuality(accept: Accept, mediaType: string): number {
+  return matchMediaRange(accept, mediaType)?.quality ?? 0
+}
+
 export const BodySerializer: BodySerializerRegistry = new BodySerializerRegistry()
 
 /**
@@ -146,24 +200,35 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
     let contentType = 'contentType' in params ? params.contentType : undefined
     let serializer: BodySerializer | undefined = undefined
 
-    if (body !== undefined && accept !== undefined) {
-      // Try each media range in order of quality
-      for (const mediaRange of accept.mediaRanges) {
-        serializer = BodySerializer.getSerializer(mediaRange.mediaType)
-        if (serializer !== undefined) {
-          // Only update content type if one wasn't provided
-          if (contentType === undefined) {
-            contentType = {
-              contentType: mediaRange.mediaType,
-              mediaType: mediaRange.mediaType,
-              parameters: mediaRange.parameters,
-            }
-          }
-          break
+    // An Accept header with no media ranges is the same as no Accept header: any type is acceptable.
+    if (body !== undefined && accept !== undefined && accept.mediaRanges.length > 0) {
+      if (contentType !== undefined) {
+        // The caller chose the content type. Check that the client accepts it, by its full or normalized type.
+        if (
+          acceptQuality(accept, contentType.contentType) === 0 &&
+          acceptQuality(accept, contentType.mediaType) === 0
+        ) {
+          throw new NotAcceptableError([contentType.contentType])
         }
-      }
-      if (serializer === undefined) {
-        throw new Error('No serializer found for media ranges in accept request header')
+      } else {
+        // Choose the registered media type with the highest quality. Ties go to the first registered type.
+        let chosen: { mediaType: string; quality: number; range: MediaRange } | undefined
+        for (const mediaType of BodySerializer.mediaTypes()) {
+          const range = matchMediaRange(accept, mediaType)
+          if (range !== undefined && range.quality > 0 && (chosen === undefined || range.quality > chosen.quality)) {
+            chosen = { mediaType, quality: range.quality, range }
+          }
+        }
+        if (chosen === undefined) {
+          throw new NotAcceptableError(BodySerializer.mediaTypes())
+        }
+        serializer = BodySerializer.getSerializer(chosen.mediaType)
+        contentType = {
+          contentType: chosen.mediaType,
+          mediaType: chosen.mediaType,
+          // Parameters only apply when the range names this exact type, not a wildcard.
+          parameters: chosen.range.mediaType.toLowerCase() === chosen.mediaType ? chosen.range.parameters : {},
+        }
       }
     }
 
@@ -193,30 +258,27 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
       }
     }
 
-    if (response.contentType !== undefined) {
-      this.contentType = response.contentType
-      this.headers[HttpResponseHeaders.Content_Type] = [contentTypeToHeader(response.contentType)]
+    // A body without a content type is serialized as JSON. Compute the content type once: it is readonly.
+    const contentType: ContentType | undefined =
+      response.contentType ??
+      (response.body !== undefined
+        ? { contentType: MediaType.Json, mediaType: MediaType.Json, parameters: {} }
+        : undefined)
+
+    if (contentType !== undefined) {
+      this.contentType = contentType
+      this.headers[HttpResponseHeaders.Content_Type] = [contentTypeToHeader(contentType)]
     }
 
-    if (response.body !== undefined) {
+    if (response.body !== undefined && contentType !== undefined) {
       this.body = response.body
 
-      const mediaType = this.contentType?.mediaType ?? MediaType.Json
-      const serializer = params.serializer ?? BodySerializer.getSerializer(mediaType)
+      const serializer = params.serializer ?? BodySerializer.getSerializer(contentType.mediaType)
       if (serializer === undefined) {
-        throw new Error(`No serializer found for content type: ${mediaType}`)
+        throw new Error(`No serializer found for content type: ${contentType.mediaType}`)
       }
 
-      if (this.contentType === undefined) {
-        this.contentType = {
-          contentType: mediaType,
-          mediaType: mediaType,
-          parameters: {},
-        }
-      }
-      this.headers[HttpResponseHeaders.Content_Type] = [contentTypeToHeader(this.contentType)]
-
-      const rawBody = serializer(response.body, this.contentType)
+      const rawBody = serializer(response.body, contentType)
       this.rawBody = rawBody
 
       const contentLength = typeof rawBody === 'string' ? new TextEncoder().encode(rawBody).length : rawBody.byteLength
