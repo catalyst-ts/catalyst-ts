@@ -35,6 +35,9 @@
       "path": "modules/runtime"
     },
     {
+      "path": "modules/runtime-cloudflare"
+    },
+    {
       "path": "modules/runtime-lambda"
     },
     {

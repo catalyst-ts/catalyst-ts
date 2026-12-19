@@ -66,6 +66,33 @@ describe('MessageResult', () => {
       expect(result2.status).toEqual(ProcessingStatus.Fault)
       expect(result2.details?.message).toEqual('Unknown exception')
     })
+    it('takes retryAfter of a thrown value for a Fault only', () => {
+      const fault = MessageResult.fromError(Object.assign(new Error('Too many requests'), { retryAfter: 30 }))
+      expect(fault).toEqual({
+        status: 'Fault',
+        details: { code: undefined, message: 'Too many requests' },
+        retryAfter: 30,
+      })
+      const invalid = MessageResult.fromError({ message: 'x', retryAfter: -1 })
+      expect(invalid.retryAfter).toBeUndefined()
+      const error = MessageResult.fromError({ message: 'x', exceptionType: 'Error', retryAfter: 30 })
+      expect(error.retryAfter).toBeUndefined()
+    })
+  })
+
+  describe('fault', () => {
+    it('adds a valid retryAfter only', () => {
+      expect(MessageResult.fault({ message: 'busy' }, { retryAfter: 5 })).toEqual({
+        status: 'Fault',
+        details: { message: 'busy' },
+        retryAfter: 5,
+      })
+      expect(MessageResult.fault({ message: 'busy' }, { retryAfter: Number.NaN })).toEqual({
+        status: 'Fault',
+        details: { message: 'busy' },
+      })
+      expect(MessageResult.fault({ message: 'busy' })).toEqual({ status: 'Fault', details: { message: 'busy' } })
+    })
   })
 
   describe('ProcessingStatus', () => {

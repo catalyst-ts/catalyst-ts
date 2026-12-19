@@ -47,6 +47,13 @@ export interface MessageResult {
    * Additional details about the message processing, such as error codes, messages, etc.
    */
   readonly details?: ExceptionDetails
+
+  /**
+   * For a Fault: the number of seconds to wait before the next attempt, for example from the `Retry-After` header of
+   * a service that answered 429. It is a hint: a runtime that can delay a single message uses it (Cloudflare Queues),
+   * and another runtime retries at its usual time (SQS retries when the visibility timeout ends).
+   */
+  readonly retryAfter?: number
 }
 
 /**
@@ -89,9 +96,15 @@ export class InvalidMessageError extends Error {
   }
 }
 
+/** A valid `retryAfter`: a finite number of seconds that is not negative. */
+function retryAfterOf(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+}
+
 /**
  * Convert a thrown value to a message result. A value with `exceptionType: 'Error'` (for example an
- * {@link InvalidMessageError}) gives an Error result; any other value gives a Fault result.
+ * {@link InvalidMessageError}) gives an Error result; any other value gives a Fault result. A Fault takes the
+ * `retryAfter` (seconds) of the thrown value, see {@link MessageResult.retryAfter}.
  *
  * @param error
  * @returns
@@ -128,9 +141,14 @@ function fromError(error: unknown): MessageResult {
     message = 'Unknown exception'
   }
 
+  if (_error.exceptionType === 'Error') {
+    return { status: ProcessingStatus.Error, details: { code, message } }
+  }
+  const retryAfter = typeof _error === 'object' ? retryAfterOf(_error.retryAfter) : undefined
   return {
-    status: _error.exceptionType === 'Error' ? ProcessingStatus.Error : ProcessingStatus.Fault,
+    status: ProcessingStatus.Fault,
     details: { code, message },
+    ...(retryAfter === undefined ? {} : { retryAfter }),
   }
 }
 
@@ -161,8 +179,16 @@ export const MessageResult = {
     message === undefined
       ? { status: ProcessingStatus.Skipped }
       : { status: ProcessingStatus.Skipped, details: { message } },
-  /** A Fault result: the message is retried. */
-  fault: (details: ExceptionDetails): MessageResult => ({ status: ProcessingStatus.Fault, details }),
+  /**
+   * A Fault result: the message is retried, after `retryAfter` seconds when the runtime can delay a message (see
+   * {@link MessageResult.retryAfter}).
+   */
+  fault: (details: ExceptionDetails, options: { readonly retryAfter?: number } = {}): MessageResult => {
+    const retryAfter = retryAfterOf(options.retryAfter)
+    return retryAfter === undefined
+      ? { status: ProcessingStatus.Fault, details }
+      : { status: ProcessingStatus.Fault, details, retryAfter }
+  },
   /** An Error result: the message goes to the dead letter channel. */
   error: (details: ExceptionDetails): MessageResult => ({ status: ProcessingStatus.Error, details }),
 }

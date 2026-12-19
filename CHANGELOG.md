@@ -8,6 +8,23 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+### Added
+
+- `@catalyst-ts/runtime-cloudflare`: run an application as a Cloudflare Worker (`nodejs_compat` flag).
+  `workerFetchHandler` maps each Web `Request` straight to a `RawHttpRequest` and the response back, with streaming
+  bodies, a body size limit and the `cf-ray` header as the request id. `workerScheduledHandler` serves Cron Triggers.
+  `workerQueueHandler` processes a queue batch with `processBatch()`, then acknowledges or retries each message; dead
+  letters are retried (default), acknowledged, or sent to a dead letter queue binding. The package has its own small
+  types for the Workers runtime, so it needs no Cloudflare package.
+- messages-api: a Fault result can carry `retryAfter`, the seconds to wait before the next attempt:
+  `MessageResult.fault(details, { retryAfter })`, or a thrown value with a `retryAfter` number. It is a hint:
+  Cloudflare Queues use it, and SQS retries at the end of the visibility timeout.
+
+### Fixed
+
+- runtime-lambda: a dead letter that `onDeadLetter` took is removed. Before, the SQS, SNS and EventBridge handlers
+  retried it, so `onDeadLetter` got it again on each delivery.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added
