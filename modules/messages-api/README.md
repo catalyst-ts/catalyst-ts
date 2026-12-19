@@ -1,0 +1,49 @@
+# @catalyst-ts/messages-api
+
+Messaging with the [Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com): command, event
+and document messages, senders and receivers, a dispatcher, request-reply, notify/acknowledge, RPC, batches with
+retry and dead letters, and in-memory channels and topics for tests.
+
+## Install
+
+```sh
+npm install @catalyst-ts/messages-api
+```
+
+## Example
+
+```ts
+import {
+  type CommandMessage,
+  InMemoryChannel,
+  InMemoryChannelSender,
+  MessageDispatcher,
+  MessageResult,
+} from '@catalyst-ts/messages-api'
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+
+type PlaceOrder = CommandMessage<{ command: 'PlaceOrder'; parameters: { item: string } }>
+
+const service: SecurityPrincipal = {
+  subject: { id: 'orders-service', type: 'System' },
+  authentication: { id: 'boot', method: 'IAM' },
+}
+
+const channel = new InMemoryChannel<PlaceOrder>('order-commands', service)
+channel.addReceiver(
+  new MessageDispatcher<PlaceOrder>().register('order-commands', async (message) => {
+    console.log('placing', message.body.parameters.item)
+    return MessageResult.success()
+  }),
+)
+
+await new InMemoryChannelSender(channel).sendMessage({
+  body: { command: 'PlaceOrder', parameters: { item: 'book' } },
+})
+```
+
+## More
+
+This package is part of [catalyst-ts](https://github.com/catalyst-ts/catalyst-ts), runtime-neutral TypeScript
+building blocks for services. See the repository for the other packages and the
+[roadmap](https://github.com/catalyst-ts/catalyst-ts/blob/main/docs/ROADMAP.md). MIT License.

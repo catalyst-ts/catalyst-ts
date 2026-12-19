@@ -30,7 +30,8 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome lint --error-on-warnings .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:readmes",
+    "check:readmes": "node scripts/check-readmes.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

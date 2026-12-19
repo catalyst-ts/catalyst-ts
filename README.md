@@ -3,6 +3,54 @@
 Runtime-neutral TypeScript building blocks for services: dependency injection, filter chains, an HTTP request/response
 model, messaging patterns and MCP server types. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
 
+## Getting started
+
+```sh
+npm install @catalyst-ts/filters @catalyst-ts/http-api @catalyst-ts/http-controller @catalyst-ts/runtime
+```
+
+An HTTP API is a filter chain in front of a route dispatcher. The result is a plain Request → Response function:
+a platform adapter (Lambda, Node.js, Cloudflare Workers; see the [roadmap](docs/ROADMAP.md)) or a test calls it.
+
+```ts
+import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
+import { ErrorFilter, HttpDispatcher, HttpError } from '@catalyst-ts/http-controller'
+import { startup } from '@catalyst-ts/runtime'
+
+// Built once, on the first request
+const app = startup(async () => {
+  const dispatcher = new HttpDispatcher().route('GET', '/hello/{name}', async (request) => {
+    if (request.pathParameters.name === 'nobody') {
+      throw HttpError.notFound('Nobody is here')
+    }
+    return { statusCode: 200, headers: {}, body: { hello: request.pathParameters.name } }
+  })
+  const chain = new DefaultFilterChainBuilder<HttpApiRequest, HttpApiResponse, undefined>()
+    .addFilter(new ErrorFilter()) // errors become RFC 9457 problem details
+    .addFilter(async (request, _context, next) => {
+      console.log(request.method, request.path)
+      return await next(request)
+    })
+    .setTarget(async (request) => await dispatcher.dispatch(request))
+    .build()
+  return { dispatcher, chain }
+})
+
+export async function handle(raw: RawHttpRequest): Promise<RawHttpResponse> {
+  const { dispatcher, chain } = await app()
+  const response = await chain.execute(new HttpApiRequest({ raw, matchRoute: dispatcher.matchRoute }), undefined)
+  return { statusCode: response.statusCode, headers: response.headers, rawBody: response.rawBody }
+}
+
+console.log(await handle({ method: 'GET', url: 'https://api.example.com/hello/ann', headers: {} }))
+console.log(await handle({ method: 'GET', url: 'https://api.example.com/hello/nobody', headers: {} }))
+```
+
+Each package has a README with an example. [`modules/e2e/phase0_test.ts`](modules/e2e/phase0_test.ts) shows a
+complete application: controllers from the registry, message receivers, audit, CORS, health checks and login
+policies.
+
 ## Packages
 
 | Package                                                         | Content                                                                                                                                                                                                 |
@@ -35,10 +83,11 @@ model, messaging patterns and MCP server types. See [docs/ROADMAP.md](docs/ROADM
 
 ```sh
 npm install
-npm run check        # format check, type check, tests and build
+npm run check        # format and lint check, type check, tests, build and the README examples
 npm test             # tests only (Vitest)
 npm run build        # tsc -b, writes modules/*/dist
 npm run format       # Biome
+npm run check:readmes  # type checks and runs the TypeScript examples of the READMEs
 ```
 
 Error messages use one style: sentence case, no final period, and the value that failed in single quotes, for
