@@ -89,7 +89,7 @@ describe('McpError', () => {
     expect(McpError.internalError()).toMatchObject({ code: -32603, message: 'Internal error' })
     expect(McpError.methodNotFound('foo/bar')).toMatchObject({
       code: -32601,
-      message: 'Method not found: foo/bar',
+      message: "Method not found: 'foo/bar'",
       statusCode: 404,
     })
     expect(McpError.missingClientCapability({ elicitation: {} })).toMatchObject({

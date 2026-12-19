@@ -57,29 +57,29 @@ function validateMediaRange(value: string): string {
   const [type, subtype, ...extra] = mediaType.trim().split('/')
 
   if (type === undefined || type.trim().length === 0 || subtype === undefined || subtype.trim().length === 0) {
-    throw new Error('Media range must include both type and subtype')
+    throw new Error(`Invalid media range '${value}': must include both type and subtype`)
   }
 
   if (extra.length > 0) {
-    throw new Error('Media range cannot contain multiple forward slashes')
+    throw new Error(`Invalid media range '${value}': must have only one '/'`)
   }
 
   // Disallow certain characters in type and subtype (except "*" is allowed)
   const invalidPattern = /^.*[?#<>:\[\]\\ ].*$/
 
   if (type !== '*' && invalidPattern.test(type)) {
-    throw new Error('Media range contains invalid characters in type')
+    throw new Error(`Invalid media range '${value}': invalid characters in the type`)
   }
 
   // For subtype, handle the optional +suffix case.
   const subtypeParts = subtype.split('+')
   if (subtypeParts.length > 2) {
-    throw new Error('Media range can only have one suffix')
+    throw new Error(`Invalid media range '${value}': can have only one suffix`)
   }
 
   for (const part of subtypeParts) {
     if (part !== '*' && invalidPattern.test(part)) {
-      throw new Error('Media range contains invalid characters in subtype')
+      throw new Error(`Invalid media range '${value}': invalid characters in the subtype`)
     }
   }
 
@@ -93,7 +93,7 @@ function validateMediaRange(value: string): string {
 function parseQuality(value: string): number {
   const q = parseFloat(value)
   if (isNaN(q) || q < 0 || q > 1) {
-    throw new Error('Quality value must be between 0 and 1')
+    throw new Error(`Quality value must be between 0 and 1: '${value}'`)
   }
   // RFC specifies a maximum of 3 decimal digits.
   return Math.round(q * 1000) / 1000

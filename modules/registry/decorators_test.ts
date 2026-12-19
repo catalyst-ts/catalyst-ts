@@ -47,7 +47,7 @@ describe('Decorators', () => {
           private testKey = $optional()
         }
         new TestClass()
-      }).toThrow('fields with a @key decorator must be assigned $required()')
+      }).toThrow("Field 'testKey' with a @key decorator must be assigned $required()")
     })
 
     it('should throw error when used on static fields', () => {
@@ -67,7 +67,7 @@ describe('Decorators', () => {
           private testKey = 'some value'
         }
         new TestClass()
-      }).toThrow('fields with a @key decorator must be assigned $required()')
+      }).toThrow("Field 'testKey' with a @key decorator must be assigned $required()")
     })
 
     it('should throw error when used on methods', () => {
@@ -100,7 +100,7 @@ describe('Decorators', () => {
           private opts = $optional()
         }
         new TestClass()
-      }).toThrow('fields with a @parameters decorator must be assigned $required()')
+      }).toThrow("Field 'opts' with a @parameters decorator must be assigned $required()")
     })
 
     it('should throw error when used on static fields', () => {
@@ -120,7 +120,7 @@ describe('Decorators', () => {
           private opts = 'some value'
         }
         new TestClass()
-      }).toThrow('fields with a @parameters decorator must be assigned $required()')
+      }).toThrow("Field 'opts' with a @parameters decorator must be assigned $required()")
     })
 
     it('should throw error when used on methods', () => {
@@ -153,7 +153,7 @@ describe('Decorators', () => {
           private reg = $optional()
         }
         new TestClass()
-      }).toThrow('fields with a @registry decorator must be assigned $required()')
+      }).toThrow("Field 'reg' with a @registry decorator must be assigned $required()")
     })
 
     it('should throw error when used on static fields', () => {
@@ -173,7 +173,7 @@ describe('Decorators', () => {
           private reg = 'some value'
         }
         new TestClass()
-      }).toThrow('fields with a @registry decorator must be assigned $required()')
+      }).toThrow("Field 'reg' with a @registry decorator must be assigned $required()")
     })
 
     it('should throw error when used on methods', () => {
@@ -227,7 +227,7 @@ describe('Decorators', () => {
           private evt = 'some value'
         }
         new TestClass()
-      }).toThrow('fields with a @event decorator must be assigned $required()')
+      }).toThrow("Field 'evt' with a @event decorator must be assigned $required() or $optional()")
     })
 
     it('should throw error when used on methods', () => {
@@ -358,7 +358,7 @@ describe('Decorators', () => {
           private cfg = 'some value'
         }
         new TestClass()
-      }).toThrow('fields with a @locate decorator must be assigned $required() or $optional()')
+      }).toThrow("Field 'cfg' with a @locate decorator must be assigned $required() or $optional()")
     })
 
     it('should throw error when used on methods', () => {
@@ -758,7 +758,7 @@ describe('Decorators', () => {
 
         // Try to locate a component with missing path parameter
         await expect(registry.locate<any>('connection/{timeout}')).rejects.toThrow(
-          'Key requires the following path parameters: timeout',
+          "Key 'connection/{timeout}' requires the path parameters: 'timeout'",
         )
       })
 
@@ -772,7 +772,7 @@ describe('Decorators', () => {
             key: 'connection/test',
             parameters: { extraParam: 'value' },
           }),
-        ).rejects.toThrow('Key does not contain the following path parameters: extraParam')
+        ).rejects.toThrow("Key 'connection/test' does not contain the path parameters: 'extraParam'")
       })
 
       it('should detect circular dependencies between builders with @locate decorators', async () => {

@@ -126,7 +126,7 @@ describe('Accept Header', () => {
     })
 
     it('should throw for invalid parameter names', () => {
-      expect(() => parseAccept(['text/html;foo(=bar'])).toThrow('Invalid parameter name: foo(')
+      expect(() => parseAccept(['text/html;foo(=bar'])).toThrow("Invalid parameter name: 'foo('")
     })
 
     it('should trim whitespace around media types and parameters', () => {
@@ -161,6 +161,14 @@ describe('Accept Header', () => {
 
     it('should throw for empty header values', () => {
       expect(() => parseAccept([''])).toThrow('Media range cannot be empty')
+    })
+  })
+  describe('Error messages', () => {
+    it('name the value that failed', () => {
+      expect(() => parseAccept(['text'])).toThrow("Invalid media range 'text': must include both type and subtype")
+      expect(() => parseAccept(['a/b/c'])).toThrow("Invalid media range 'a/b/c': must have only one '/'")
+      expect(() => parseAccept(['text/a+b+c'])).toThrow("Invalid media range 'text/a+b+c': can have only one suffix")
+      expect(() => parseAccept(['text/html;q=2'])).toThrow("Quality value must be between 0 and 1: '2'")
     })
   })
 })

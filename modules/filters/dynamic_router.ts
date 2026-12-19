@@ -8,7 +8,7 @@ import { routeTargetError } from './route_errors.ts'
 export class RouteResolutionError extends Error {
   override readonly name = 'RouteResolutionError'
   constructor(route: string, cause?: unknown) {
-    super(`Failed to resolve route: ${route}`, { cause })
+    super(`Failed to resolve route: '${route}'`, { cause })
   }
 }
 
@@ -264,7 +264,7 @@ export class DynamicRouter<Event, Result, Context> implements ExecuteTarget<Even
       try {
         const resolved = await this.options.resolve(route, event, context)
         if (resolved === undefined) {
-          throw new Error(`Failed to resolve target for route: ${route}`)
+          throw new Error(`No target for route: '${route}'`)
         }
         // Only cache targets that were actually resolved, never the default fallback, and only when allowed
         if (isResolvedTarget(resolved)) {

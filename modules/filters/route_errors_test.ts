@@ -34,7 +34,7 @@ describe('router target errors', () => {
     })
     const error = await router.execute({ type: 'b' }, {}).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(Error)
-    expect((error as Error).message).toBe('Target execution failed for route: b')
+    expect((error as Error).message).toBe("Target execution failed for route: 'b'")
     expect((error as Error).cause).toBe('plain string')
     expect(getErrorRoute(error)).toBe('b')
   })

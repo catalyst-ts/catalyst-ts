@@ -117,7 +117,7 @@ export function key(): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error('fields with a @key decorator must be assigned $required()')
+        throw new Error(`Field '${String(context.name)}' with a @key decorator must be assigned $required()`)
       }
       return initialValue
     }
@@ -149,7 +149,7 @@ export function parameters(): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error('fields with a @parameters decorator must be assigned $required()')
+        throw new Error(`Field '${String(context.name)}' with a @parameters decorator must be assigned $required()`)
       }
       return initialValue
     }
@@ -182,7 +182,7 @@ export function registry(): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error('fields with a @registry decorator must be assigned $required()')
+        throw new Error(`Field '${String(context.name)}' with a @registry decorator must be assigned $required()`)
       }
       return initialValue
     }
@@ -215,7 +215,9 @@ export function event(): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
-        throw new Error('fields with a @event decorator must be assigned $required() or $optional()')
+        throw new Error(
+          `Field '${String(context.name)}' with a @event decorator must be assigned $required() or $optional()`,
+        )
       }
       return initialValue
     }
@@ -251,7 +253,9 @@ export function locate(key: string, parameters?: KeyParameters): any {
 
     return function (initialValue: unknown) {
       if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
-        throw new Error('fields with a @locate decorator must be assigned $required() or $optional()')
+        throw new Error(
+          `Field '${String(context.name)}' with a @locate decorator must be assigned $required() or $optional()`,
+        )
       }
       return initialValue
     }

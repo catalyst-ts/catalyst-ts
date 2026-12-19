@@ -32,7 +32,7 @@ export function normalizePath(path: string): string {
 
   // Check for consecutive slashes
   if (path.includes('//')) {
-    throw new Error('Invalid path: consecutive slashes')
+    throw new Error(`Invalid path '${path}': consecutive slashes`)
   }
 
   return path

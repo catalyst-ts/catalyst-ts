@@ -320,7 +320,7 @@ describe('HttpApiRequest', () => {
       // Other requests and the default registry do not see the parser
       expect(defaultBodyParsers.getParser('text/csv')).toBeUndefined()
       const other = createTestRequest({ headers: { 'Content-Type': ['text/csv'] }, body: 'a,b,c' })
-      expect(() => other.body).toThrow('No body parser registered for media type: text/csv')
+      expect(() => other.body).toThrow("No body parser registered for media type: 'text/csv'")
     })
 
     it('should throw when parsing body without content type', () => {
@@ -339,7 +339,7 @@ describe('HttpApiRequest', () => {
         body: 'some data',
       })
 
-      expect(() => request.body).toThrow('No body parser registered for media type: application/unknown')
+      expect(() => request.body).toThrow("No body parser registered for media type: 'application/unknown'")
     })
 
     it('should throw when parsing non-string body as JSON', () => {

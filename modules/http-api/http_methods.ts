@@ -26,11 +26,11 @@ const _validMethods = new Set<string>(Object.values(HttpMethod))
  */
 export function parseHttpMethod(method: string): HttpMethod {
   if (typeof method !== 'string') {
-    throw new Error('Not a valid http method.')
+    throw new Error(`Invalid HTTP method: '${String(method)}'`)
   }
   const value = method.toUpperCase()
   if (!_validMethods.has(value)) {
-    throw new Error('Not a valid http method.')
+    throw new Error(`Invalid HTTP method: '${method}'`)
   }
   return value as HttpMethod
 }

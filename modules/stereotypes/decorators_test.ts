@@ -104,7 +104,7 @@ describe('Stereotype Decorators', () => {
           throw new Error('wrong error')
         } catch (error) {
           expect(error).toBeInstanceOf(Error)
-          expect((error as Error).message).toBe(`Invalid stereotype kind: ${kind}`)
+          expect((error as Error).message).toBe(`Invalid stereotype kind: '${kind}'`)
         }
       })
     })
@@ -247,7 +247,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe('Invalid component name: 1invalid-name')
+        expect((error as Error).message).toBe("Invalid component name: '1invalid-name'")
       }
     })
 
@@ -261,7 +261,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe('Invalid component namespace: invalid..namespace')
+        expect((error as Error).message).toBe("Invalid component namespace: 'invalid..namespace'")
       }
     })
 
@@ -272,7 +272,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe('Invalid component name: 1invalid-name')
+        expect((error as Error).message).toBe("Invalid component name: '1invalid-name'")
       }
     })
 
@@ -524,7 +524,7 @@ describe('Stereotype Decorators', () => {
         throw new Error('wrong error')
       } catch (error) {
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toBe('Invalid mapping pattern: /users')
+        expect((error as Error).message).toBe("Invalid mapping pattern: '/users'")
       }
     })
 

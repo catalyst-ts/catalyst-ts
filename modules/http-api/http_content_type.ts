@@ -69,11 +69,11 @@ function validateContentType(value: string): string {
   const [type, subtype, ...extra] = mediaType.trim().split('/')
 
   if (type === undefined || type.trim().length === 0 || subtype === undefined || subtype.trim().length === 0) {
-    throw new Error('Content type must include both type and subtype')
+    throw new Error(`Invalid content type '${value}': must include both type and subtype`)
   }
 
   if (extra.length > 0) {
-    throw new Error('Media type cannot contain multiple forward slashes')
+    throw new Error(`Invalid content type '${value}': must have only one '/'`)
   }
 
   // Validate that type and subtype do not contain invalid characters.
@@ -81,18 +81,18 @@ function validateContentType(value: string): string {
   const invalidPattern = /^.*[?#<>:\[\]\\ ].*$/
 
   if (invalidPattern.test(type)) {
-    throw new Error('Content type contains invalid characters in type')
+    throw new Error(`Invalid content type '${value}': invalid characters in the type`)
   }
 
   // Handle the optional +suffix in the subtype.
   const subtypeParts = subtype.split('+')
   if (subtypeParts.length > 2) {
-    throw new Error('Content type can only have one suffix')
+    throw new Error(`Invalid content type '${value}': can have only one suffix`)
   }
 
   for (const part of subtypeParts) {
     if (invalidPattern.test(part)) {
-      throw new Error('Content type contains invalid characters in subtype')
+      throw new Error(`Invalid content type '${value}': invalid characters in the subtype`)
     }
   }
 
@@ -119,7 +119,7 @@ export function parseContentType(value: string): ContentType {
 
     const [key, val] = parseParameter(trimmedPart)
     if (parameters[key] !== undefined) {
-      throw new Error(`Duplicate parameter: ${key}`)
+      throw new Error(`Duplicate parameter: '${key}'`)
     }
     parameters[key] = val
   }

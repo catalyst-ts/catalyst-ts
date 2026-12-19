@@ -52,7 +52,11 @@ export class McpError extends Error {
   }
 
   static methodNotFound(method: string): McpError {
-    return new McpError({ code: McpErrorCode.MethodNotFound, message: `Method not found: ${method}`, statusCode: 404 })
+    return new McpError({
+      code: McpErrorCode.MethodNotFound,
+      message: `Method not found: '${method}'`,
+      statusCode: 404,
+    })
   }
 
   /**

@@ -33,6 +33,9 @@ npm run build        # tsc -b, writes modules/*/dist
 npm run format       # Biome
 ```
 
+Error messages use one style: sentence case, no final period, and the value that failed in single quotes, for
+example `Invalid route '/a/{': unmatched '{' in segment '{'`.
+
 Tests and the type check resolve `@catalyst-ts/*` packages to their TypeScript source (the `catalyst-source` export
 condition), so they do not need a build first. The source uses only erasable TypeScript syntax, so Node.js can also
 run it directly:

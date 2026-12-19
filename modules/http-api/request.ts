@@ -137,7 +137,7 @@ export interface HttpApiRequestOptions {
  */
 defaultBodyParsers.register([MediaType.Json], (body, _contentType) => {
   if (typeof body !== 'string') {
-    throw new Error('Unable to parse a non-string request body.')
+    throw new Error('Unable to parse a non-string request body')
   }
   return JSON.parse(body)
 })
@@ -148,7 +148,7 @@ defaultBodyParsers.register([MediaType.Json], (body, _contentType) => {
  */
 defaultBodyParsers.register([MediaType.FormUrlEncoded], (body, _contentType) => {
   if (typeof body !== 'string') {
-    throw new Error('Unable to parse a non-string request body.')
+    throw new Error('Unable to parse a non-string request body')
   }
   return searchParamsToRecord(new URLSearchParams(body))
 })
@@ -385,7 +385,7 @@ export class HttpApiRequest<T = unknown, Principal = unknown> implements HttpApi
       return undefined
     }
     if (this.contentType === undefined) {
-      throw new Error('Unable to parse request body without a Content-Type header.')
+      throw new Error('Unable to parse request body without a Content-Type header')
     }
     if (isLargerThan(this.rawBody, this.#maxBodySize)) {
       throw new ContentTooLargeError(this.#maxBodySize)
@@ -393,7 +393,7 @@ export class HttpApiRequest<T = unknown, Principal = unknown> implements HttpApi
 
     const parser = this.#bodyParsers.getParser<T>(this.contentType.mediaType)
     if (parser === undefined) {
-      throw new Error(`No body parser registered for media type: ${this.contentType.mediaType}`)
+      throw new Error(`No body parser registered for media type: '${this.contentType.mediaType}'`)
     }
 
     this.#body = parser(this.rawBody, this.contentType)

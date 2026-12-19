@@ -64,7 +64,10 @@ export class NotAcceptableError extends Error {
   readonly supported: readonly string[]
 
   constructor(supported: readonly string[], options?: ErrorOptions) {
-    super(`None of the media types in the Accept header can be produced. Supported: ${supported.join(', ')}`, options)
+    super(
+      `None of the media types in the Accept header can be produced (supported: ${supported.map((type) => `'${type}'`).join(', ')})`,
+      options,
+    )
     this.name = 'NotAcceptableError'
     this.supported = supported
   }
@@ -303,7 +306,7 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
       const serializer =
         params.serializer ?? (params.serializers ?? defaultBodySerializers).getSerializer(contentType.mediaType)
       if (serializer === undefined) {
-        throw new Error(`No serializer found for content type: ${contentType.mediaType}`)
+        throw new Error(`No serializer found for content type: '${contentType.mediaType}'`)
       }
 
       const rawBody = serializer(response.body, contentType)

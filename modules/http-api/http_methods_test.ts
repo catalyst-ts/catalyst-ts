@@ -74,7 +74,7 @@ describe('HTTP Method', () => {
       ]
 
       invalidMethods.forEach((method) => {
-        expect(() => parseHttpMethod(method)).toThrow('Not a valid http method.')
+        expect(() => parseHttpMethod(method)).toThrow(`Invalid HTTP method: '${method}'`)
       })
     })
 
@@ -83,7 +83,7 @@ describe('HTTP Method', () => {
 
       invalidInputs.forEach((input) => {
         // @ts-ignore: Testing invalid types
-        expect(() => parseHttpMethod(input)).toThrow('Not a valid http method.')
+        expect(() => parseHttpMethod(input)).toThrow('Invalid HTTP method:')
       })
     })
 

@@ -84,7 +84,7 @@ describe('DefaultRegistry', () => {
         for (const key of invalidKeys) {
           expect(() => {
             registry.add(key, Scope.Application, factory)
-          }).toThrow('Invalid key format')
+          }).toThrow('Invalid key:')
         }
       })
 
@@ -133,7 +133,7 @@ describe('DefaultRegistry', () => {
             key: 'test-service',
             scope: Scope.Application,
           } as any)
-        }).toThrow('Either factory or builder must be provided')
+        }).toThrow("Registration 'test-service' needs a factory or a builder")
       })
     })
 
@@ -342,7 +342,7 @@ describe('DefaultRegistry', () => {
         for (const key of invalidKeys) {
           expect(() => {
             registry.alias(key, 'original-service')
-          }).toThrow('Invalid alias key format')
+          }).toThrow('Invalid alias key:')
         }
       })
 
@@ -354,7 +354,7 @@ describe('DefaultRegistry', () => {
         for (const key of invalidKeys) {
           expect(() => {
             registry.alias('valid-alias', key)
-          }).toThrow('Invalid target key format')
+          }).toThrow('Invalid target key:')
         }
       })
     })
@@ -363,7 +363,7 @@ describe('DefaultRegistry', () => {
       it('should throw when target does not exist', () => {
         expect(() => {
           registry.alias('alias-service', 'non-existent-service')
-        }).toThrow('No registration found for target key: non-existent-service')
+        }).toThrow("No registration found for target key: 'non-existent-service'")
       })
 
       it('should throw when alias key is already in use as a registration', () => {
@@ -536,7 +536,7 @@ describe('DefaultRegistry', () => {
             key: 'user/{id}/profile/{type}',
             parameters: { id: '123' }, // missing type parameter
           }),
-        ).rejects.toThrow('Key requires the following path parameters: type')
+        ).rejects.toThrow("Key 'user/{id}/profile/{type}' requires the path parameters: 'type'")
       })
 
       it('should throw if extra path parameters are passed', async () => {
@@ -548,7 +548,7 @@ describe('DefaultRegistry', () => {
             key: 'profile/{type}',
             parameters: { type: '123', extra: '456' },
           }),
-        ).rejects.toThrow('Key does not contain the following path parameters: extra')
+        ).rejects.toThrow("Key 'profile/{type}' does not contain the path parameters: 'extra'")
       })
 
       it('should handle multiple path parameters', async () => {
@@ -620,7 +620,7 @@ describe('DefaultRegistry', () => {
         registry.add('event-service', Scope.Event, factory)
 
         await expect(registry.locate('event-service')).rejects.toThrow(
-          'Context with eventId is required for Event scoped instances',
+          'Context with eventId is required for Event-scoped component',
         )
       })
     })
@@ -753,7 +753,7 @@ describe('DefaultRegistry', () => {
         }
         r.add('service', Scope.Application, TestServiceBuilder)
         await expect(r.locate('service')).rejects.toThrow(
-          /Invalid dependency: eventService \(Event\) cannot be injected into Application scoped component/,
+          /Invalid dependency: 'eventService' \(Event\) cannot be injected into an Application-scoped component/,
         )
       })
     })

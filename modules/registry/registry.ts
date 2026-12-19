@@ -90,15 +90,15 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     }
 
     if (!isValidComponentKey(keyOrOptions.key)) {
-      throw new Error('Invalid key format')
+      throw new Error(`Invalid key: '${String(keyOrOptions.key)}'`)
     }
 
     if (this.registrations.has(keyOrOptions.key) || this.aliases.has(keyOrOptions.key)) {
-      throw new Error(`Key already in use: ${String(keyOrOptions.key)}`)
+      throw new Error(`Key already in use: '${String(keyOrOptions.key)}'`)
     }
 
     if (keyOrOptions.factory === undefined && keyOrOptions.builder === undefined) {
-      throw new Error('Either factory or builder must be provided in RegisterOpts')
+      throw new Error(`Registration '${String(keyOrOptions.key)}' needs a factory or a builder`)
     }
 
     const registration: Registration<T> = {
@@ -114,17 +114,17 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
 
   alias(alias: ComponentKey, target: ComponentKey): void {
     if (!isValidComponentKey(alias)) {
-      throw new Error('Invalid alias key format')
+      throw new Error(`Invalid alias key: '${String(alias)}'`)
     }
     if (!isValidComponentKey(target)) {
-      throw new Error('Invalid target key format')
+      throw new Error(`Invalid target key: '${String(target)}'`)
     }
 
     if (this.registrations.has(alias) || this.aliases.has(alias)) {
-      throw new Error(`Key already in use: ${String(alias)}`)
+      throw new Error(`Key already in use: '${String(alias)}'`)
     }
     if (!this.registrations.has(target) && !this.aliases.has(target)) {
-      throw new Error(`No registration found for target key: ${String(target)}`)
+      throw new Error(`No registration found for target key: '${String(target)}'`)
     }
     this.aliases.set(alias, target)
   }
@@ -171,7 +171,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
         }
       }
       if (missing.length > 0) {
-        throw new Error(`Key requires the following path parameters: ${missing.join(', ')}`)
+        throw new Error(`Key '${key}' requires the path parameters: ${missing.map((name) => `'${name}'`).join(', ')}`)
       }
     }
 
@@ -184,7 +184,9 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
         }
       }
       if (extra.length > 0) {
-        throw new Error(`Key does not contain the following path parameters: ${extra.join(', ')}`)
+        throw new Error(
+          `Key '${key}' does not contain the path parameters: ${extra.map((name) => `'${name}'`).join(', ')}`,
+        )
       }
     }
 
@@ -223,7 +225,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     const registration = this.registrations.get(targetKey)
     if (registration === undefined) {
       if (required) {
-        throw new Error(`No registration found for key: ${String(targetKey)}`)
+        throw new Error(`No registration found for key: '${String(targetKey)}'`)
       } else {
         return undefined as T
       }
@@ -246,7 +248,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
 
         case Scope.Event:
           if (eventArg?.eventId === undefined) {
-            throw new Error('Context with eventId is required for Event scoped instances')
+            throw new Error(`Context with eventId is required for Event-scoped component '${String(targetKey)}'`)
           }
           return await this.getOrCreateInstance(
             targetKey,
@@ -268,7 +270,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
           )
 
         default:
-          throw new Error(`Unknown scope: ${String(registration.scope)}`)
+          throw new Error(`Unknown scope: '${String(registration.scope)}'`)
       }
     })
   }
@@ -328,7 +330,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       // Get the target scope from the registration
       const targetRegistration = this.registrations.get(targetKey)
       if (targetRegistration === undefined) {
-        throw new Error(`Target service not found: ${String(targetKey)}`)
+        throw new Error(`Target service not found: '${String(targetKey)}'`)
       }
 
       // Create builder instance with resolved dependencies
@@ -368,7 +370,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
         const dependencyKey = this.aliases.get(meta.key) ?? meta.key
         const dependencyReg = this.registrations.get(dependencyKey)
         if (dependencyReg === undefined) {
-          throw new Error(`No registration found for dependency: ${String(dependencyKey)}`)
+          throw new Error(`No registration found for dependency: '${String(dependencyKey)}'`)
         }
 
         // Validate dependency scope
@@ -504,7 +506,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
   private validateScopeDependency(targetScope: Scope, dependencyScope: Scope, dependencyKey: string): void {
     if (targetScope === Scope.Application && dependencyScope === Scope.Event) {
       throw new Error(
-        `Invalid dependency: ${dependencyKey} (${dependencyScope}) cannot be injected into Application scoped component`,
+        `Invalid dependency: '${dependencyKey}' (${dependencyScope}) cannot be injected into an Application-scoped component`,
       )
     }
   }

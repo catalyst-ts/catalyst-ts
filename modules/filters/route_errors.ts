@@ -30,7 +30,7 @@ export function getErrorRoute(error: unknown): string | undefined {
  */
 export function routeTargetError(error: unknown, route: string): Error {
   const thrown =
-    error instanceof Error ? error : new Error(`Target execution failed for route: ${route}`, { cause: error })
+    error instanceof Error ? error : new Error(`Target execution failed for route: '${route}'`, { cause: error })
   setErrorRoute(thrown, route)
   return thrown
 }

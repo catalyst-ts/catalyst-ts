@@ -18,16 +18,16 @@ export function parseParameter(param: string): [string, string] {
     throw new Error('Parameter string cannot be empty')
   }
   if (!trimmedParam.includes('=')) {
-    throw new Error('Parameter must be a key=value pair')
+    throw new Error(`Parameter must be a key=value pair: '${trimmedParam}'`)
   }
 
   const [key, ...valueParts] = trimmedParam.split('=')
   if (key === undefined || key.trim().length === 0) {
-    throw new Error('Parameter name cannot be empty')
+    throw new Error(`Parameter name cannot be empty: '${trimmedParam}'`)
   }
   const trimmedKey = key.trim().toLowerCase()
   if (!TOKEN.test(trimmedKey)) {
-    throw new Error(`Invalid parameter name: ${trimmedKey}`)
+    throw new Error(`Invalid parameter name: '${trimmedKey}'`)
   }
 
   // Join the remainder in case the value contains '=' characters.

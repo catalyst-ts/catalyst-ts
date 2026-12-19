@@ -123,17 +123,17 @@ export function Component(
 
     // Validate stereotype if custom kind provided
     if (options.stereotype !== undefined && !isValidStereotypeKind(options.stereotype)) {
-      throw new Error(`Invalid stereotype kind: ${String(options.stereotype)}`)
+      throw new Error(`Invalid stereotype kind: '${String(options.stereotype)}'`)
     }
 
     // Validate name if provided
     if (options.name !== undefined && !isValidComponentName(options.name)) {
-      throw new Error(`Invalid component name: ${String(options.name)}`)
+      throw new Error(`Invalid component name: '${String(options.name)}'`)
     }
 
     // Validate namespace if provided
     if (options.namespace !== undefined && !isValidComponentNamespace(options.namespace)) {
-      throw new Error(`Invalid component namespace: ${String(options.namespace)}`)
+      throw new Error(`Invalid component namespace: '${String(options.namespace)}'`)
     }
 
     const details: ComponentDetails = {
@@ -292,7 +292,7 @@ export function mapping(pattern: MappingPattern, metadata?: Record<string | numb
       throw new Error('Mapping decorator can only be used on public instance methods')
     }
     if (!isValidMappingPattern(pattern)) {
-      throw new Error(`Invalid mapping pattern: ${pattern}`)
+      throw new Error(`Invalid mapping pattern: '${pattern}'`)
     }
 
     const temp: Map<string | symbol, MappingDetails> = (context.metadata[MAPPING_DETAILS] as any) ?? new Map()

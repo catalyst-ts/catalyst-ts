@@ -238,7 +238,7 @@ describe('Content Type', () => {
     it('should throw error for duplicate parameters', () => {
       // Duplicate parameters should cause an error.
       expect(() => parseContentType('application/json; charset=utf-8; charset=ascii')).toThrow(
-        /Duplicate parameter: charset/,
+        "Duplicate parameter: 'charset'",
       )
     })
 
@@ -419,6 +419,21 @@ describe('Content Type', () => {
       }
       // The profile attribute should take precedence over a profile in parameters
       expect(contentTypeToHeader(input)).toBe('application/json; profile="https://example.com/schema"')
+    })
+  })
+  describe('Error messages', () => {
+    it('name the value that failed', () => {
+      expect(() => parseContentType('text')).toThrow("Invalid content type 'text': must include both type and subtype")
+      expect(() => parseContentType('a/b/c')).toThrow("Invalid content type 'a/b/c': must have only one '/'")
+      expect(() => parseContentType('te[xt/plain')).toThrow(
+        "Invalid content type 'te[xt/plain': invalid characters in the type",
+      )
+      expect(() => parseContentType('text/a+b+c')).toThrow(
+        "Invalid content type 'text/a+b+c': can have only one suffix",
+      )
+      expect(() => parseContentType('text/pl#ain')).toThrow(
+        "Invalid content type 'text/pl#ain': invalid characters in the subtype",
+      )
     })
   })
 })

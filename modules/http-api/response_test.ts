@@ -216,7 +216,7 @@ describe('HttpApiResponse', () => {
       expect(defaultBodySerializers.getSerializer('text/csv')).toBeUndefined()
       expect(() =>
         HttpApiResponse.of({ statusCode: HttpStatusCode.Ok, headers: {}, contentType: csv, body: ['a'] }),
-      ).toThrow('No serializer found for content type: text/csv')
+      ).toThrow("No serializer found for content type: 'text/csv'")
     })
   })
 
@@ -469,7 +469,7 @@ describe('HttpApiResponse', () => {
           },
           body: 'data',
         }),
-      ).toThrow('No serializer found for content type: application/unknown')
+      ).toThrow("No serializer found for content type: 'application/unknown'")
     })
 
     it('should throw for invalid body type', () => {

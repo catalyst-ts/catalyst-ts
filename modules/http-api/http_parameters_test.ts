@@ -20,7 +20,7 @@ describe('Media type parameters', () => {
   it('should reject an empty parameter, an empty name and a name that is not a token', () => {
     expect(() => parseParameter('  ')).toThrow('Parameter string cannot be empty')
     expect(() => parseParameter('=x')).toThrow('Parameter name cannot be empty')
-    expect(() => parseParameter('a b=x')).toThrow('Invalid parameter name: a b')
+    expect(() => parseParameter('a b=x')).toThrow("Invalid parameter name: 'a b'")
   })
 
   it('should not unquote a single quote character', () => {
