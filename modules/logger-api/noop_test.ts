@@ -38,8 +38,19 @@ describe('NoopLoggerFactoryProvider', () => {
         version,
         options,
       })
-      expect(diagWarnSpy).toHaveBeenCalledTimes(1)
-      expect(diagWarnSpy).toHaveBeenNthCalledWith(1, 'Creating a NoopLoggerFactory, no logs will be emitted')
+      expect(diagWarnSpy).not.toHaveBeenCalled()
+    })
+
+    it('notes the no-op factory at most once, as a debug message', () => {
+      const diagDebugSpy = vi.spyOn(_diag, 'debug')
+      const diagWarnSpy = vi.spyOn(_diag, 'warn')
+
+      provider.getLoggerFactory('a')
+      provider.getLoggerFactory('b')
+      new NoopLoggerFactoryProvider().getLoggerFactory('c')
+
+      expect(diagDebugSpy.mock.calls.length).toBeLessThanOrEqual(1)
+      expect(diagWarnSpy).not.toHaveBeenCalled()
     })
   })
 })

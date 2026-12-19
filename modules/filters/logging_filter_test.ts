@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LoggingFilter } from './logging_filter.ts'
+import { type Logger, LoggingAPI } from '@catalyst-ts/logger-api'
 
 // Test interfaces
 interface TestEvent {
@@ -24,46 +25,69 @@ describe('LoggingFilter', () => {
   const testError = new Error('Test error')
 
   describe('Default Logging', () => {
-    it('should use console.log/error by default', async () => {
-      const originalLog = console.log
-      const originalError = console.error
-      const logs: [string, unknown][] = []
-      const errors: [string, unknown][] = []
-
-      try {
-        console.log = (...args: [string, unknown]) => logs.push(args)
-        console.error = (...args: [string, unknown]) => errors.push(args)
-
-        const filter = new LoggingFilter<TestEvent, TestResult, TestContext>()
-
-        // Test before handler
-        await filter.before(testEvent, testContext)
-        expect(logs.length).toBe(1)
-        const [beforeMsg, beforeDetails] = logs[0]
-        expect(beforeMsg).toBe('Incoming event')
-        expect(beforeDetails).toEqual({ event: testEvent, context: testContext })
-
-        // Test success handler
-        await filter.success(testEvent, testResult, testContext)
-        expect(logs.length).toBe(2)
-        const [successMsg, successDetails] = logs[1]
-        expect(successMsg).toBe('Successful result')
-        expect(successDetails).toEqual({ event: testEvent, result: testResult, context: testContext })
-
-        // Test failure handler
-        try {
-          await filter.failure(testEvent, testError, testContext)
-        } catch {
-          // Expected
+    it('uses the library logger by default', async () => {
+      const calls: unknown[][] = []
+      const record =
+        (level: string) =>
+        (...args: unknown[]): void => {
+          calls.push([level, ...args])
         }
-        expect(errors.length).toBe(1)
-        const [errorMsg, errorDetails] = errors[0]
-        expect(errorMsg).toBe('Error occurred')
-        expect(errorDetails).toEqual({ event: testEvent, error: testError, context: testContext })
-      } finally {
-        console.log = originalLog
-        console.error = originalError
+      const logger: Logger = {
+        setSpanContext: record('setSpanContext'),
+        clearSpanContext: record('clearSpanContext'),
+        trace: record('trace'),
+        debug: record('debug'),
+        info: record('info'),
+        warn: record('warn'),
+        error: record('error'),
+        fatal: record('fatal'),
+        write: record('write'),
       }
+      LoggingAPI.setGlobalFactoryProvider({
+        getLoggerFactory: (name) => ({
+          createLogger: () => {
+            calls.push(['create', name])
+            return logger
+          },
+        }),
+      })
+      try {
+        const filter = new LoggingFilter<TestEvent, TestResult, TestContext>()
+        await filter.before(testEvent, testContext)
+        await filter.success(testEvent, testResult, testContext)
+        await expect(filter.failure(testEvent, testError, testContext)).rejects.toBe(testError)
+
+        expect(calls).toEqual([
+          ['create', '@catalyst-ts/filters'],
+          ['info', 'Incoming event', { event: testEvent, context: testContext }, undefined],
+          ['info', 'Successful result', { event: testEvent, result: testResult, context: testContext }, undefined],
+          ['error', 'Error occurred', { event: testEvent, error: testError, context: testContext }, undefined],
+        ])
+      } finally {
+        LoggingAPI.disable()
+      }
+    })
+
+    it('uses the given logger, and a handler replaces the logger for its phase', async () => {
+      const calls: unknown[][] = []
+      const record =
+        (level: string) =>
+        (...args: unknown[]): void => {
+          calls.push([level, ...args])
+        }
+      const logger = {
+        info: record('info'),
+        error: record('error'),
+      } as unknown as Logger
+      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({
+        logger,
+        success: record('handler'),
+      })
+      await filter.before(testEvent, testContext)
+      await filter.success(testEvent, testResult, testContext)
+      await expect(filter.failure(testEvent, testError, testContext)).rejects.toBe(testError)
+
+      expect(calls.map((call) => call[0])).toEqual(['info', 'handler', 'error'])
     })
   })
 

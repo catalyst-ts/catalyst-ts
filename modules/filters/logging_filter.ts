@@ -1,10 +1,21 @@
+import { getLibraryLogger, type Logger } from '@catalyst-ts/logger-api'
+
 import type { Filter } from './filter.ts'
+
+const libraryLogger = getLibraryLogger('@catalyst-ts/filters')
 
 /**
  * Configuration options for the LoggingFilter.
  * Each handler is optional and defaults to a no-op function if not provided.
  */
 export interface LoggingFilterOptions {
+  /**
+   * The logger to use. `before` and `success` write at INFO, and `failure` writes at ERROR. A handler below
+   * replaces the logger for its phase. When no logger and no handlers are given, the filter uses the library
+   * logger `@catalyst-ts/filters`.
+   */
+  logger?: Logger
+
   /**
    * Handler for logging before event processing.
    * Called with a message and details about the incoming event and context.
@@ -37,13 +48,16 @@ export interface LoggingFilterOptions {
  * 2. After successful processing (with result)
  * 3. After failed processing (with error)
  *
- * The filter can be configured with custom logging handlers or will default
- * to using console.log/error if no options are provided.
+ * The filter can be configured with a logger or with custom logging handlers. Without options, it uses the
+ * library logger `@catalyst-ts/filters`, which writes to the global logger factory provider.
  *
  * @example
  * ```typescript
- * // Using default console logging
+ * // Using the library logger
  * const logger = new LoggingFilter()
+ *
+ * // Using an application logger
+ * const logger = new LoggingFilter({ logger: appLogger })
  *
  * // Using custom logging handlers
  * const logger = new LoggingFilter({
@@ -69,15 +83,15 @@ export class LoggingFilter<Event, Result, Context> implements Filter<Event, Resu
   private readonly logFailure: (message: string, details: unknown) => void
 
   constructor(options?: LoggingFilterOptions) {
-    if (typeof options === 'object') {
-      this.logBefore = options?.before ?? (() => {})
-      this.logSuccess = options?.success ?? (() => {})
-      this.logFailure = options?.failure ?? (() => {})
-    } else {
-      this.logBefore = console.log
-      this.logSuccess = console.log
-      this.logFailure = console.error
-    }
+    const handlers = options?.before !== undefined || options?.success !== undefined || options?.failure !== undefined
+    const logger = options?.logger ?? (handlers ? undefined : libraryLogger)
+    const none = (): void => {}
+    this.logBefore =
+      options?.before ?? (logger === undefined ? none : (message, details) => logger.info(message, details))
+    this.logSuccess =
+      options?.success ?? (logger === undefined ? none : (message, details) => logger.info(message, details))
+    this.logFailure =
+      options?.failure ?? (logger === undefined ? none : (message, details) => logger.error(message, details))
   }
 
   /**

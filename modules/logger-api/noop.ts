@@ -9,6 +9,8 @@ import type {
 } from './api.ts'
 import { _diag } from './internal.ts'
 
+let noopFactoryNoted = false
+
 /**
  * A factory provider that creates NoopLoggerFactory instances.
  */
@@ -27,7 +29,12 @@ export class NoopLoggerFactoryProvider implements LoggerFactoryProvider {
       version,
       options,
     })
-    _diag.warn('Creating a NoopLoggerFactory, no logs will be emitted')
+    // A library logger asks for a factory before the application sets a provider. That is normal, so write this
+    // only once, as a debug message.
+    if (!noopFactoryNoted) {
+      noopFactoryNoted = true
+      _diag.debug('Creating a NoopLoggerFactory, no logs will be emitted')
+    }
     return new NoopLoggerFactory()
   }
 }
