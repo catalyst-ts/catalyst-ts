@@ -289,13 +289,13 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
       if (error === undefined && filter.success !== undefined) {
         try {
           backward = await filter.success(events[depth], results[depth + 1], context)
-          error = undefined
         } catch (e: unknown) {
           error = new FilterOperationError(`Filter ${depth} success operation failed`, 'after', depth, e)
         }
       } else if (error !== undefined && filter.failure !== undefined) {
         try {
           backward = await filter.failure(events[depth], error, context)
+          // The handler recovered: outer filters see a success.
           error = undefined
         } catch (e: unknown) {
           // A handler that rethrows the error it was given passes it on to the outer filters
