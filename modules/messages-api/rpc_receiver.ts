@@ -51,10 +51,6 @@ function toMessageReceiver<Request extends RPCMessage = RPCMessage, Result exten
         result = MessageResult.fromError(error)
       }
 
-      if (result.status === ProcessingStatus.Skipped) {
-        return result
-      }
-
       // Send the RPC result or exception
       try {
         if (result.status === ProcessingStatus.Success) {

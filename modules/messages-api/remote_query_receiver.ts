@@ -54,10 +54,6 @@ function toMessageReceiver<
         result = MessageResult.fromError(error)
       }
 
-      if (result.status === ProcessingStatus.Skipped) {
-        return result
-      }
-
       // Send the query result or exception
       try {
         if (result.status === ProcessingStatus.Success) {
