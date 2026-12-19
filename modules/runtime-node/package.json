@@ -1,0 +1,39 @@
+{
+  "name": "@catalyst-ts/runtime-node",
+  "version": "0.2.0",
+  "description": "Run catalyst HTTP applications on node:http: body size limit, streaming, graceful shutdown, local scheduler",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
+    "directory": "modules/runtime-node"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/http-api": "^0.2.0",
+    "@catalyst-ts/logger-api": "^0.2.0",
+    "@catalyst-ts/runtime": "^0.2.0"
+  }
+}

@@ -14,6 +14,15 @@ version. Breaking changes start with **Breaking:**.
   without `Content-Length`, as `application/octet-stream` unless you give a content type. `readResponseBody()` reads a
   stream into memory, `isResponseStream()` checks a value, and `MediaType.EventStream` is `text/event-stream`.
 - http-controller: the dispatcher cancels the stream body of a `HEAD` response.
+- http-api: `RawHttpHandler<Context>`, the function that each runtime adapter calls for an HTTP request.
+- http-controller: `httpHandler()` makes a `RawHttpHandler` from a filter chain and a route matcher. It can build the
+  application on the first request.
+- runtime: `ScheduledEvent` and `ScheduledHandler`, a scheduled task that runs on each runtime.
+- `@catalyst-ts/runtime-node`: `serve()` runs a `RawHttpHandler` on `node:http`, with a body size limit while it
+  reads (default 4.5 MB), stream bodies, `X-Forwarded-*` headers behind a trusted proxy, and a graceful shutdown on
+  `SIGTERM` and `SIGINT`. `LocalScheduler` runs scheduled tasks in development, with cron expressions in UTC
+  (`parseCron`, `nextCronTime`) or intervals. `readRequestBody`, `toRawHttpRequest` and `writeRawHttpResponse` are
+  the parts, for another `node:http` server.
 
 ### Changed
 
