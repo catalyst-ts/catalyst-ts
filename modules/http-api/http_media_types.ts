@@ -7,6 +7,7 @@ export const MediaType = {
   Text: 'text/plain',
   Html: 'text/html',
   Csv: 'text/csv',
+  EventStream: 'text/event-stream',
   FormUrlEncoded: 'application/x-www-form-urlencoded',
   MultipartFormData: 'multipart/form-data',
   Binary: 'application/octet-stream',

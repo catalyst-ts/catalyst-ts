@@ -6,14 +6,71 @@ import { type HttpStatusCode, parseHttpStatusCode } from './http_status_code.ts'
 import type { Accept, MediaRange } from './request_accept.ts'
 
 /**
- * Limiting the types to text and smaller binary data structures.
+ * A response body that is all in memory: text, or binary data.
  */
-export type HttpResponseBody = string | Uint8Array
+export type HttpResponseBytes = string | Uint8Array
+
+/**
+ * The raw body of a response: text or binary data in memory, or a stream of bytes. A runtime sends a stream as it
+ * comes, without a `Content-Length` header, when it can (Node.js, Workers, Lambda response streaming). Otherwise it
+ * reads the stream first, see {@link readResponseBody}.
+ */
+export type HttpResponseBody = HttpResponseBytes | ReadableStream<Uint8Array>
 
 /**
  * A function that serializes a typed object into a raw HTTP response body.
  */
-export type BodySerializer = (body: unknown, contentType: ContentType) => HttpResponseBody
+export type BodySerializer = (body: unknown, contentType: ContentType) => HttpResponseBytes
+
+/**
+ * Returns true when the value is a stream of bytes (a `ReadableStream`), which a response sends as it is. It checks
+ * the shape, not the class, because the stream can come from another realm or runtime.
+ */
+export function isResponseStream(value: unknown): value is ReadableStream<Uint8Array> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { getReader?: unknown }).getReader === 'function' &&
+    typeof (value as { cancel?: unknown }).cancel === 'function'
+  )
+}
+
+/**
+ * Reads a response body into memory. A stream is read to its end, and its chunks are joined. Use it in a runtime that
+ * cannot send a stream, for example a buffered Lambda response.
+ *
+ * @param maxBytes the largest stream to read; a longer stream is canceled, and the function throws
+ */
+export async function readResponseBody(
+  body: HttpResponseBody,
+  maxBytes = Number.POSITIVE_INFINITY,
+): Promise<HttpResponseBytes> {
+  if (!isResponseStream(body)) {
+    return body
+  }
+  const chunks: Uint8Array[] = []
+  let length = 0
+  const reader = body.getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) {
+      break
+    }
+    length += value.byteLength
+    if (length > maxBytes) {
+      await reader.cancel()
+      throw new RangeError(`The response body is larger than ${maxBytes} bytes`)
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(length)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return bytes
+}
 
 /**
  * A registry of body serializers, by media type.
@@ -183,10 +240,14 @@ export interface HttpApiResponseType<T = unknown> {
   readonly rawBody?: HttpResponseBody
 
   /**
-   * The higher-level representation of the body.
+   * The higher-level representation of the body. A `ReadableStream` of bytes is not serialized: it becomes the raw
+   * body as it is, with no `Content-Length`, and its content type is `application/octet-stream` unless you give one
+   * (for example `text/event-stream`).
    */
   readonly body?: T
 }
+
+const STREAM_CONTENT_TYPE: ContentType = { contentType: MediaType.Binary, mediaType: MediaType.Binary, parameters: {} }
 
 /**
  * Details about a response for the audit record only, for example the ids of the records that were changed or the
@@ -241,6 +302,9 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
     const body = 'body' in params ? params.body : undefined
     let contentType = 'contentType' in params ? params.contentType : undefined
     let serializer: BodySerializer | undefined
+    if (isResponseStream(body) && contentType === undefined) {
+      contentType = STREAM_CONTENT_TYPE
+    }
 
     // An Accept header with no media ranges is the same as no Accept header: any type is acceptable.
     if (body !== undefined && accept !== undefined && accept.mediaRanges.length > 0) {
@@ -302,19 +366,27 @@ export class HttpApiResponse<T = unknown> implements HttpApiResponseType<T> {
       this.headers.traceresponse = [formatTraceparent(response.traceContext)]
     }
 
-    // A body without a content type is serialized as JSON. Compute the content type once: it is readonly.
+    // A body without a content type is serialized as JSON, and a stream is sent as binary data. Compute the content
+    // type once: it is readonly.
+    const stream = isResponseStream(response.body)
     const contentType: ContentType | undefined =
       response.contentType ??
-      (response.body !== undefined
-        ? { contentType: MediaType.Json, mediaType: MediaType.Json, parameters: {} }
-        : undefined)
+      (stream
+        ? STREAM_CONTENT_TYPE
+        : response.body !== undefined
+          ? { contentType: MediaType.Json, mediaType: MediaType.Json, parameters: {} }
+          : undefined)
 
     if (contentType !== undefined) {
       this.contentType = contentType
       this.headers[HttpResponseHeaders.Content_Type] = [contentTypeToHeader(contentType)]
     }
 
-    if (response.body !== undefined && contentType !== undefined) {
+    if (stream) {
+      // A stream is sent as it is: it has no serializer, and its length is not known
+      this.body = response.body
+      this.rawBody = response.body
+    } else if (response.body !== undefined && contentType !== undefined) {
       this.body = response.body
 
       const serializer =

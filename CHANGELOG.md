@@ -8,6 +8,18 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+### Added
+
+- http-api: a response body can be a `ReadableStream<Uint8Array>`. It is sent as it comes, without a serializer and
+  without `Content-Length`, as `application/octet-stream` unless you give a content type. `readResponseBody()` reads a
+  stream into memory, `isResponseStream()` checks a value, and `MediaType.EventStream` is `text/event-stream`.
+- http-controller: the dispatcher cancels the stream body of a `HEAD` response.
+
+### Changed
+
+- **Breaking:** http-api: `HttpResponseBody`, the type of `rawBody`, includes `ReadableStream<Uint8Array>`. Code that
+  reads `rawBody` must handle a stream, or call `readResponseBody()`. `HttpResponseBytes` is the old type.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added

@@ -119,6 +119,20 @@ describe('HttpDispatcher', () => {
     expect(options.headers.Allow).toEqual(['GET, HEAD, OPTIONS'])
   })
 
+  it('cancels a stream body for HEAD', async () => {
+    let canceled = false
+    const stream = new ReadableStream<Uint8Array>({
+      cancel() {
+        canceled = true
+      },
+    })
+    const d = new HttpDispatcher().route('GET', '/events', async () => ({ statusCode: 200, headers: {}, body: stream }))
+    const head = await d.dispatch(request('HEAD', '/events'))
+    expect(head.rawBody).toBeUndefined()
+    expect(head.headers['Content-Type']).toEqual(['application/octet-stream'])
+    expect(canceled).toBe(true)
+  })
+
   it('negotiates the content type with the Accept header', async () => {
     const d = dispatcher()
     await expect(d.dispatch(request('GET', '/orders', { Accept: ['text/csv'] }))).rejects.toBeInstanceOf(

@@ -2,6 +2,7 @@ import {
   type HttpApiRequest,
   HttpApiResponse,
   type HttpApiResponseInput,
+  isResponseStream,
   normalizePath,
   normalizeResponseHeader,
   type RouteMatcher,
@@ -247,6 +248,10 @@ export class HttpDispatcher<Principal = SecurityPrincipal> {
     const value = await entry.handler(routed)
     let response = value instanceof HttpApiResponse ? value : HttpApiResponse.of({ accept: routed.accept, ...value })
     if (isHead && response.rawBody !== undefined) {
+      if (isResponseStream(response.rawBody)) {
+        // Nothing reads the body of a HEAD response, so free the stream
+        await response.rawBody.cancel().catch(() => undefined)
+      }
       const head = new HttpApiResponse({ response: { statusCode: response.statusCode, headers: response.headers } })
       const detail = response.getAuditDetail()
       if (detail !== undefined) head.addAuditDetail(detail)
