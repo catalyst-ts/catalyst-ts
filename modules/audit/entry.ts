@@ -37,6 +37,13 @@ export interface AuditStart {
   readonly principal?: string
   /** The request body, when the audit policy captures it. */
   readonly body?: unknown
+  /**
+   * The W3C trace id of the operation, so the record links to its trace. Without it, `BufferedAuditor` takes the
+   * active trace context of `TraceContextAPI` from `@catalyst-ts/trace-context`.
+   */
+  readonly traceId?: string
+  /** The W3C span id of the operation, with `traceId`. */
+  readonly spanId?: string
 }
 
 /**

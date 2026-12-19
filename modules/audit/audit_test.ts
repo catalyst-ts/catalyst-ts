@@ -1,6 +1,7 @@
 import { inspect } from 'node:util'
 
 import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
 
 import { AuditableError, auditDetailOf } from './auditable_error.ts'
@@ -25,6 +26,28 @@ describe('AuditableError', () => {
 })
 
 describe('BufferedAuditor', () => {
+  it('adds the active trace ids to a record, unless the caller gives them', async () => {
+    const sink = new InMemoryAuditSink()
+    const auditor = new BufferedAuditor({ sink, trigger: 'http' })
+    TraceContextAPI.setGlobalProvider({
+      active: () => ({ traceId: '0af7651916cd43dd8448eb211c80319c', spanId: 'b7ad6b7169203331', traceFlags: 1 }),
+    })
+    try {
+      auditor.start({ requestId: 'r1' }).end({ status: 'Success' })
+      auditor.start({ requestId: 'r2', traceId: 'own' }).end({ status: 'Success' })
+    } finally {
+      TraceContextAPI.disable()
+    }
+    auditor.start({ requestId: 'r3' }).end({ status: 'Success' })
+    await auditor.flush()
+
+    expect(sink.entries.map(({ requestId, traceId, spanId }) => ({ requestId, traceId, spanId }))).toEqual([
+      { requestId: 'r1', traceId: '0af7651916cd43dd8448eb211c80319c', spanId: 'b7ad6b7169203331' },
+      { requestId: 'r2', traceId: 'own', spanId: undefined },
+      { requestId: 'r3', traceId: undefined, spanId: undefined },
+    ])
+  })
+
   it('keeps the records of concurrent operations apart, and writes them on flush', async () => {
     tick = 0
     const sink = new InMemoryAuditSink()

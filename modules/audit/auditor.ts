@@ -1,4 +1,5 @@
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
 import type { AuditDetail, AuditEnd, AuditEntry, AuditResource, AuditStart, TimedAuditDetail } from './entry.ts'
 
@@ -78,8 +79,10 @@ export class BufferedAuditor implements Auditor {
     return this.#entries.length
   }
 
-  start(start: AuditStart): AuditRecord {
+  start(given: AuditStart): AuditRecord {
     const begin = this.#time()
+    const active = given.traceId === undefined ? TraceContextAPI.active() : undefined
+    const start = active === undefined ? given : { ...given, traceId: active.traceId, spanId: active.spanId }
     const details: TimedAuditDetail[] = []
     let ended = false
     return {
