@@ -1,6 +1,6 @@
 import type { SNSEvent, SQSEvent } from 'aws-lambda'
-import { isAlbEvent, isApiGatewayV1Event, isApiGatewayV2Event } from './http.ts'
-import { isScheduledRuleEvent } from './messages.ts'
+import { isAlbEvent, isApiGatewayV1Event, isApiGatewayV2Event } from './events_http.ts'
+import { isScheduledRuleEvent } from './events_messages.ts'
 
 /**
  * The kinds of Lambda events that this package maps.

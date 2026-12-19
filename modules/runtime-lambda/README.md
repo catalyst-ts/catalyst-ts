@@ -9,6 +9,8 @@ Lambda handlers for catalyst applications:
   EventBridge (`lambdaEventBridgeHandler`), through a message receiver of `@catalyst-ts/messages-api`.
 - Scheduled tasks from EventBridge rules and EventBridge Scheduler (`lambdaScheduleHandler`).
 - `lambdaHandler` serves a function with several triggers.
+- The event mappers that the handlers use, for example `fromSqsEvent` and `toApiGatewayV2Result`, and event builders
+  for tests in `@catalyst-ts/runtime-lambda/testing`.
 
 The same HTTP handler and receivers run on Node.js (`@catalyst-ts/runtime-node`) and on Cloudflare Workers.
 
@@ -21,7 +23,7 @@ npm install @catalyst-ts/runtime-lambda @types/aws-lambda
 ## Example
 
 ```ts
-import { apiGatewayV2Event, sqsEvent } from '@catalyst-ts/aws-events/testing'
+import { apiGatewayV2Event, sqsEvent } from '@catalyst-ts/runtime-lambda/testing'
 import { HttpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import { MessageResult } from '@catalyst-ts/messages-api'
 import { lambdaHandler, lambdaHttpHandler, lambdaSqsHandler } from '@catalyst-ts/runtime-lambda'

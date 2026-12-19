@@ -1,16 +1,3 @@
-import {
-  awsEventSource,
-  type DeadLetterHandling,
-  type EventBridgeMessageBody,
-  type FromRecordOptions,
-  fromEventBridgeEvent,
-  fromSnsEvent,
-  fromSqsEvent,
-  resourceName,
-  type SchedulerInput,
-  toScheduledEvent,
-  toSqsBatchResponse,
-} from '@catalyst-ts/aws-events'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 import {
   type BasicMessage,
@@ -24,6 +11,19 @@ import {
 import type { ScheduledHandler } from '@catalyst-ts/runtime'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { Context, EventBridgeEvent, SNSEvent, SQSBatchResponse, SQSEvent } from 'aws-lambda'
+import { awsEventSource } from './event_source.ts'
+import {
+  type DeadLetterHandling,
+  type EventBridgeMessageBody,
+  type FromRecordOptions,
+  fromEventBridgeEvent,
+  fromSnsEvent,
+  fromSqsEvent,
+  resourceName,
+  type SchedulerInput,
+  toScheduledEvent,
+  toSqsBatchResponse,
+} from './events_messages.ts'
 import type { LambdaInvocation } from './http.ts'
 
 const logger = getLibraryLogger('@catalyst-ts/runtime-lambda')
@@ -42,7 +42,7 @@ export interface LambdaMessageOptions<Body = unknown, Principal = SecurityPrinci
 
   /**
    * What to do with a message that must go to the dead letters, when `onDeadLetter` did not take it. See
-   * `DeadLetterHandling` of `@catalyst-ts/aws-events`. The default is `retry`.
+   * {@link DeadLetterHandling}. The default is `retry`.
    */
   readonly deadLetters?: DeadLetterHandling
 }
@@ -136,7 +136,7 @@ export function lambdaEventBridgeHandler<Detail = unknown, Principal = SecurityP
 
 /**
  * Makes a Lambda handler for an EventBridge scheduled rule, or an EventBridge Scheduler schedule with a
- * `SchedulerInput` (see `@catalyst-ts/aws-events`). An error of the task goes to Lambda, which retries it.
+ * {@link SchedulerInput}. An error of the task goes to Lambda, which retries it.
  */
 export function lambdaScheduleHandler(
   handler: ScheduledHandler<LambdaInvocation>,

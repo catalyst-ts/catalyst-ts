@@ -7,7 +7,7 @@ import {
   scheduledRuleEvent,
   snsEvent,
   sqsEvent,
-} from '@catalyst-ts/aws-events/testing'
+} from './testing.ts'
 import type { RawHttpHandler } from '@catalyst-ts/http-api'
 import { type BasicMessage, MessageResult } from '@catalyst-ts/messages-api'
 import type { ScheduledEvent } from '@catalyst-ts/runtime'

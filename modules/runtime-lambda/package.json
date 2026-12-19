@@ -9,6 +9,11 @@
       "catalyst-source": "./mod.ts",
       "types": "./dist/mod.d.ts",
       "default": "./dist/mod.js"
+    },
+    "./testing": {
+      "catalyst-source": "./testing.ts",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
     }
   },
   "files": [
@@ -32,7 +37,6 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/aws-events": "^0.2.0",
     "@catalyst-ts/http-api": "^0.2.0",
     "@catalyst-ts/logger-api": "^0.2.0",
     "@catalyst-ts/messages-api": "^0.2.0",

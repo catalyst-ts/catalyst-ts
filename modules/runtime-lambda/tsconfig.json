@@ -10,9 +10,6 @@
   "exclude": ["*_test.ts", "dist"],
   "references": [
     {
-      "path": "../aws-events"
-    },
-    {
       "path": "../http-api"
     },
     {

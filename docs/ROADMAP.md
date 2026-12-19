@@ -70,7 +70,7 @@ registry resolver and the cache warning for `DynamicRouter` (#24, #25), error ro
 
 Notes for Phase 1:
 
-- `processBatch()` in `messages-api` gives the ids to retry and the dead letters of a batch. `aws-events` maps it to
+- `processBatch()` in `messages-api` gives the ids to retry and the dead letters of a batch. `runtime-lambda` maps it to
   the SQS `batchItemFailures` response.
 - A runtime adapter builds an `HttpApiRequest` with `matchRoute: dispatcher.matchRoute`, runs the filter chain, and
   writes the `statusCode`, `headers` and `rawBody` of the response. The e2e test shows the chain order.
@@ -78,18 +78,17 @@ Notes for Phase 1:
 
 ## Phase 1: runtime adapters (unlocks the most)
 
-Work order: `runtime-node`, then `aws-events` and `runtime-lambda`, then `runtime-cloudflare`, then `otel`. Each
+Work order: `runtime-node`, then `runtime-lambda`, then `runtime-cloudflare`, then `otel`. Each
 runtime maps its own request form straight to `RawHttpRequest`, and `RawHttpResponse` straight back: there is no Web
 `Request` in between on Node.js or Lambda.
 
-| Module               | Content                                                                                                                                                                                                                                                                                                                              | Size | Status |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- | ------ |
-| `http-api`           | A response body can be a `ReadableStream<Uint8Array>` (no serializer, no `Content-Length`), for server-sent events, downloads and Lambda response streaming                                                                                                                                                                          | S    | #33    |
-| `runtime-node`       | HTTP server on `node:http` (`IncomingMessage` → `RawHttpRequest`, `RawHttpResponse` → `ServerResponse`), body size limit while reading (default 4.5 MB), streaming, graceful shutdown, a local scheduler for development                                                                                                             | S    | #34    |
-| `aws-events`         | Event mappers: API Gateway REST API (v1), HTTP API and Function URL (v2), ALB → `RawHttpRequest` and back; SQS (with `BatchResult` → `batchItemFailures`), SNS, EventBridge and schedules → messages. `@types/aws-lambda` is a peer dependency                                                                                       | M    | #35    |
-| `runtime-lambda`     | `lambdaHandler(...)` for HTTP (v1, v2, ALB, response streaming for Function URLs), SQS, SNS, EventBridge and schedules                                                                                                                                                                                                               | M    | #36    |
-| `runtime-cloudflare` | Workers `fetch` for HTTP, Cron Triggers for scheduled tasks, Queues for messaging (`nodejs_compat` flag)                                                                                                                                                                                                                             | M    | #37    |
-| `otel`               | Optional bridge to the official OpenTelemetry libraries (peer dependencies only): a `LoggerFactoryProvider` on the Logs API, the active span as the trace-context provider, propagation for messages, an `around` tracing filter (spans per route and per message, with the semantic conventions), health and message-result metrics | M    | #38    |
+| Module               | Content                                                                                                                                                                                                                                                                                                                              | Size | Status   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- | -------- |
+| `http-api`           | A response body can be a `ReadableStream<Uint8Array>` (no serializer, no `Content-Length`), for server-sent events, downloads and Lambda response streaming                                                                                                                                                                          | S    | #33      |
+| `runtime-node`       | HTTP server on `node:http` (`IncomingMessage` → `RawHttpRequest`, `RawHttpResponse` → `ServerResponse`), body size limit while reading (default 4.5 MB), streaming, graceful shutdown, a local scheduler for development                                                                                                             | S    | #34      |
+| `runtime-lambda`     | `lambdaHandler(...)` for HTTP (API Gateway REST API v1, HTTP API and Function URL v2, ALB, response streaming for Function URLs), SQS (`BatchResult` → `batchItemFailures`), SNS, EventBridge and schedules, with the event mappers and event builders for tests. `@types/aws-lambda` is a peer dependency                           | M    | #35, #36 |
+| `runtime-cloudflare` | Workers `fetch` for HTTP, Cron Triggers for scheduled tasks, Queues for messaging (`nodejs_compat` flag)                                                                                                                                                                                                                             | M    | #37      |
+| `otel`               | Optional bridge to the official OpenTelemetry libraries (peer dependencies only): a `LoggerFactoryProvider` on the Logs API, the active span as the trace-context provider, propagation for messages, an `around` tracing filter (spans per route and per message, with the semantic conventions), health and message-result metrics | M    | #38      |
 
 Exit criteria: **the same controller runs unchanged on Lambda and on Cloudflare Workers**. This is the proof that the
 abstraction works. One shared application module runs in two e2e tests: Lambda events through the `runtime-lambda`

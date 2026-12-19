@@ -12,7 +12,7 @@ import {
   toAlbResult,
   toApiGatewayV1Result,
   toApiGatewayV2Result,
-} from '@catalyst-ts/aws-events'
+} from './events_http.ts'
 import { isResponseStream, type RawHttpHandler, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 import type {

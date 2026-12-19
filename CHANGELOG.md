@@ -23,16 +23,14 @@ version. Breaking changes start with **Breaking:**.
   `SIGTERM` and `SIGINT`. `LocalScheduler` runs scheduled tasks in development, with cron expressions in UTC
   (`parseCron`, `nextCronTime`) or intervals. `readRequestBody`, `toRawHttpRequest` and `writeRawHttpResponse` are
   the parts, for another `node:http` server.
-- `@catalyst-ts/aws-events`: maps Lambda events to catalyst requests and messages, and results back. HTTP: API Gateway
-  REST APIs (payload 1.0), HTTP APIs and Function URLs (payload 2.0), and Application Load Balancers. Messages: SQS
-  (with `toSqsBatchResponse()` for partial batch failures, and SNS notifications through SQS), SNS and EventBridge.
-  Schedules: EventBridge scheduled rules and EventBridge Scheduler. `awsEventSource()` finds the kind of an event.
-  `@catalyst-ts/aws-events/testing` builds events for tests. `@types/aws-lambda` is a peer dependency.
-- `@catalyst-ts/runtime-lambda`: Lambda handlers on top of `aws-events`. `lambdaHttpHandler` serves API Gateway REST
-  APIs, HTTP APIs, Function URLs and Application Load Balancers, and answers `500` with problem details when the
-  handler fails. `lambdaStreamingHttpHandler` streams the response of a Function URL. `lambdaSqsHandler` returns
-  partial batch failures, and processes a FIFO queue in order. `lambdaSnsHandler`, `lambdaEventBridgeHandler` and
-  `lambdaScheduleHandler` serve the other triggers, and `lambdaHandler` serves a function with several triggers.
+- `@catalyst-ts/runtime-lambda`: Lambda handlers. `lambdaHttpHandler` serves API Gateway REST APIs (payload 1.0),
+  HTTP APIs and Function URLs (payload 2.0), and Application Load Balancers, and answers `500` with problem details
+  when the handler fails. `lambdaStreamingHttpHandler` streams the response of a Function URL. `lambdaSqsHandler`
+  returns partial batch failures, and processes a FIFO queue in order. `lambdaSnsHandler`, `lambdaEventBridgeHandler`
+  and `lambdaScheduleHandler` serve the other triggers, and `lambdaHandler` serves a function with several triggers.
+  The event mappers are exported too (`fromSqsEvent`, `toSqsBatchResponse`, `toApiGatewayV2Result`, `awsEventSource`
+  and others), and `@catalyst-ts/runtime-lambda/testing` builds events for tests. `@types/aws-lambda` is a peer
+  dependency.
 
 ### Changed
 

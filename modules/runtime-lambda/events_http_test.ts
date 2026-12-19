@@ -7,8 +7,8 @@ import {
   toAlbResult,
   toApiGatewayV1Result,
   toApiGatewayV2Result,
-} from './http.ts'
-import { awsEventSource } from './source.ts'
+} from './events_http.ts'
+import { awsEventSource } from './event_source.ts'
 
 const v1Event = (overrides: Partial<APIGatewayProxyEvent> = {}): APIGatewayProxyEvent => ({
   resource: '/orders/{id}',

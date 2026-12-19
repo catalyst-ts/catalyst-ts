@@ -5,9 +5,6 @@
       "path": "modules/audit"
     },
     {
-      "path": "modules/aws-events"
-    },
-    {
       "path": "modules/cache"
     },
     {
