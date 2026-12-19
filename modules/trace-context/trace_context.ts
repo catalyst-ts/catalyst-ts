@@ -1,5 +1,6 @@
 /**
- * The W3C Trace Context specification defines a standard format for trace context.
+ * The trace context of a span, in the W3C Trace Context format. It has the same fields as the OpenTelemetry
+ * `SpanContext`, with `traceState` as the `tracestate` text.
  * @see https://www.w3.org/TR/trace-context/
  */
 export interface TraceContext {
@@ -45,24 +46,16 @@ function singleValue(value: string | string[] | undefined): string | undefined {
 }
 
 /**
- * Parses W3C Trace Context from HTTP headers.
+ * Parses a W3C `traceparent` value, and adds a `tracestate` value when one is given.
  *
- * Returns undefined when the `traceparent` header is missing **or** invalid: more than one `traceparent` header, a
- * malformed value, version `ff`, or a trace id or parent id of all zeros. The specification treats both cases the
- * same: the receiver ignores the headers and starts a new trace, for example with `buildTraceContext()`. Use the
- * headers directly if you must tell the cases apart, for example for metrics.
+ * Returns undefined when the value is invalid: a malformed value, version `ff`, version `00` with more than four
+ * fields, or a trace id or parent id of all zeros.
  *
- * More than one `tracestate` header is allowed: the values are joined with commas (RFC 9110, section 5.3).
- *
- * @param headers HTTP headers with lowercase names, each with one value or a list of values
+ * @param traceparent The `traceparent` value
+ * @param tracestate The `tracestate` value, if any
  * @returns TraceContext if valid, undefined otherwise
  */
-export function parseTraceContext(headers: Record<string, string | string[]>): TraceContext | undefined {
-  const traceparent = singleValue(headers[TRACEPARENT_HEADER])
-  if (traceparent === undefined) {
-    return undefined
-  }
-
+export function parseTraceparent(traceparent: string, tracestate?: string): TraceContext | undefined {
   const matches = TRACEPARENT_REGEX.exec(traceparent)
   if (matches === null) {
     return undefined
@@ -76,17 +69,44 @@ export function parseTraceContext(headers: Record<string, string | string[]>): T
   if (traceId === INVALID_TRACE_ID || spanId === INVALID_SPAN_ID) {
     return undefined
   }
-  const traceFlags = parseInt(flags, 16)
-
-  const tracestate = headers[TRACESTATE_HEADER]
-  const traceState = Array.isArray(tracestate) ? tracestate.join(',') || undefined : tracestate
-
   return {
     traceId,
     spanId,
-    traceFlags,
-    traceState,
+    traceFlags: parseInt(flags, 16),
+    traceState: tracestate === '' ? undefined : tracestate,
   }
+}
+
+/**
+ * Formats the `traceparent` value of a trace context (version `00`).
+ *
+ * @param context The trace context
+ * @returns The `traceparent` value
+ */
+export function formatTraceparent(context: TraceContext): string {
+  return `00-${context.traceId}-${context.spanId}-${context.traceFlags.toString(16).padStart(2, '0')}`
+}
+
+/**
+ * Parses W3C Trace Context from HTTP headers.
+ *
+ * Returns undefined when the `traceparent` header is missing **or** invalid: more than one `traceparent` header, or a
+ * value that {@link parseTraceparent} refuses. The specification treats both cases the same: the receiver ignores
+ * the headers and starts a new trace. Use the headers directly if you must tell the cases apart, for example for
+ * metrics.
+ *
+ * More than one `tracestate` header is allowed: the values are joined with commas (RFC 9110, section 5.3).
+ *
+ * @param headers HTTP headers with lowercase names, each with one value or a list of values
+ * @returns TraceContext if valid, undefined otherwise
+ */
+export function parseTraceContext(headers: Readonly<Record<string, string | string[]>>): TraceContext | undefined {
+  const traceparent = singleValue(headers[TRACEPARENT_HEADER])
+  if (traceparent === undefined) {
+    return undefined
+  }
+  const tracestate = headers[TRACESTATE_HEADER]
+  return parseTraceparent(traceparent, Array.isArray(tracestate) ? tracestate.join(',') : tracestate)
 }
 
 /**
@@ -130,17 +150,11 @@ export function buildTraceContext(params?: {
  * @returns Record of header names to values
  */
 export function traceContextToHeaders(context: TraceContext): Record<string, string> {
-  // Format traceparent header: version(00)-traceId-spanId-flags
-  const traceparent = `00-${context.traceId}-${context.spanId}-${context.traceFlags.toString(16).padStart(2, '0')}`
-
   const headers: Record<string, string> = {
-    [TRACEPARENT_HEADER]: traceparent,
+    [TRACEPARENT_HEADER]: formatTraceparent(context),
   }
-
-  // Add tracestate header if present
   if (context.traceState) {
     headers[TRACESTATE_HEADER] = context.traceState
   }
-
   return headers
 }

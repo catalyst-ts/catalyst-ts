@@ -15,7 +15,8 @@
     "modules/repository",
     "modules/runtime",
     "modules/security-principal",
-    "modules/stereotypes"
+    "modules/stereotypes",
+    "modules/trace-context"
   ],
   "engines": {
     "node": ">=22.18"

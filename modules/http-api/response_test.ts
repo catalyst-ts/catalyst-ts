@@ -1,5 +1,9 @@
+import type { TraceContext } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
-
+import { HttpResponseHeaders } from './http_headers.ts'
+import { MediaType } from './http_media_types.ts'
+import { HttpStatusCode } from './http_status_code.ts'
+import { parseAccept } from './request_accept.ts'
 import {
   BodySerializerRegistry,
   defaultBodySerializers,
@@ -7,11 +11,6 @@ import {
   type HttpApiResponseInput,
   NotAcceptableError,
 } from './response.ts'
-import { parseAccept } from './request_accept.ts'
-import { HttpStatusCode } from './http_status_code.ts'
-import { HttpResponseHeaders } from './http_headers.ts'
-import { MediaType } from './http_media_types.ts'
-import type { TraceContext } from './otel_trace_context.ts'
 
 describe('HttpApiResponse', () => {
   describe('Basic Response Creation', () => {

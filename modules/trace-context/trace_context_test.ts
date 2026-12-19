@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildTraceContext, parseTraceContext, traceContextToHeaders } from './otel_trace_context.ts'
+import {
+  buildTraceContext,
+  formatTraceparent,
+  parseTraceContext,
+  parseTraceparent,
+  traceContextToHeaders,
+} from './trace_context.ts'
 
 describe('OpenTelemetry Trace Context', () => {
   describe('buildTraceContext', () => {
@@ -187,5 +193,21 @@ describe('OpenTelemetry Trace Context', () => {
       expect(parsedContext?.traceFlags).toBe(originalContext.traceFlags)
       expect(parsedContext?.traceState).toBe(originalContext.traceState)
     })
+  })
+})
+
+describe('parseTraceparent and formatTraceparent', () => {
+  it('round-trips a traceparent value', () => {
+    const value = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
+    const context = parseTraceparent(value, 'congo=t61rcWkgMzE')
+
+    expect(context).toEqual({
+      traceId: '0af7651916cd43dd8448eb211c80319c',
+      spanId: 'b7ad6b7169203331',
+      traceFlags: 1,
+      traceState: 'congo=t61rcWkgMzE',
+    })
+    expect(context && formatTraceparent(context)).toBe(value)
+    expect(parseTraceparent('not-a-traceparent')).toBeUndefined()
   })
 })

@@ -1,9 +1,9 @@
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import { parseTraceContext, type TraceContext } from '@catalyst-ts/trace-context'
 import { type ContentType, parseContentType } from './http_content_type.ts'
 import { HttpRequestHeaders, normalizeRequestHeader, parseRequestHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
 import { type HttpMethod, parseHttpMethod } from './http_methods.ts'
-import { parseTraceContext, type TraceContext } from './otel_trace_context.ts'
 import { type Accept, parseAccept } from './request_accept.ts'
 import type { RouteMatchResult } from './request_routes.ts'
 

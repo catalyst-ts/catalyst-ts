@@ -17,7 +17,7 @@ Status: draft, December 2026.
 
 ## Where we are
 
-catalyst has the core layer: `registry`, `stereotypes`, `filters`, `logger-api`, `runtime`
+catalyst has the core layer: `registry`, `stereotypes`, `filters`, `logger-api`, `trace-context`, `runtime`
 (startup, config, lazy tokens), `http-api`, `http-controller`, `messages-api`, `security-principal`, `cache`,
 `repository` and `audit`. A test runs an HTTP controller and message receivers end to end, in memory
 (`modules/e2e`). It has **no runtime binding yet**, so a catalyst app cannot run on a platform yet: that is Phase 1.

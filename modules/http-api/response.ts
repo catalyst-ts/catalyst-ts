@@ -1,8 +1,8 @@
+import { type TraceContext, traceContextToHeaders } from '@catalyst-ts/trace-context'
 import { type ContentType, contentTypeToHeader } from './http_content_type.ts'
 import { HttpResponseHeaders, normalizeResponseHeader, parseResponseHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
 import { type HttpStatusCode, parseHttpStatusCode } from './http_status_code.ts'
-import { type TraceContext, traceContextToHeaders } from './otel_trace_context.ts'
 import type { Accept, MediaRange } from './request_accept.ts'
 
 /**

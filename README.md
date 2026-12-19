@@ -19,6 +19,7 @@ model, messaging patterns and MCP server types. See [docs/ROADMAP.md](docs/ROADM
 | [`@catalyst-ts/repository`](modules/repository)                 | Lazy connection templates, health checks and a health-check filter, SQL and CRUD repository interfaces, an in-memory repository for tests                                                               |
 | [`@catalyst-ts/audit`](modules/audit)                           | Audit records apart from the logs: a buffered auditor and sinks, an audit filter, `AuditableError` with a private audit detail                                                                          |
 | [`@catalyst-ts/logger-api`](modules/logger-api)                 | Logging API with a no-op default provider                                                                                                                                                               |
+| [`@catalyst-ts/trace-context`](modules/trace-context)           | W3C Trace Context, and a provider for the active trace context (no dependencies)                                                                                                                        |
 | [`@catalyst-ts/security-principal`](modules/security-principal) | Security principal, identity and authentication types                                                                                                                                                   |
 
 ## Requirements
