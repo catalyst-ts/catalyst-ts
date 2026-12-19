@@ -223,6 +223,16 @@ export interface Registry<E extends EventContext = EventContext> {
    */
   alias: (alias: ComponentKey, target: ComponentKey) => void
   /**
+   * Returns true when the key, or the alias, has a registration.
+   * @param key - The key or alias to look up
+   */
+  has: (key: ComponentKey) => boolean
+  /**
+   * Returns the scope of the registration of the key, or the alias, or undefined when there is none.
+   * @param key - The key or alias to look up
+   */
+  scopeOf: (key: ComponentKey) => Scope | undefined
+  /**
    * Locates and returns an instance from the registry.
    * @template T - The type of instance to locate
    * @param key - The key to locate

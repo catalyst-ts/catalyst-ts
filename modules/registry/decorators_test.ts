@@ -445,6 +445,8 @@ describe('Decorators', () => {
         const customRegistry: Registry<EventContext> = {
           add: () => {},
           alias: () => {},
+          has: () => false,
+          scopeOf: () => undefined,
           locate: async () => ({}) as any,
           destroy: async () => {},
         }

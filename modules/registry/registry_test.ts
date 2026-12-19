@@ -1331,3 +1331,21 @@ describe('DefaultRegistry concurrency', () => {
     expect(instance.kind).toBe('factory')
   })
 })
+
+describe('DefaultRegistry has and scopeOf', () => {
+  it('report the registration of a key or an alias', () => {
+    const r = new DefaultRegistry()
+    r.add('app-service', Scope.Application, async () => ({}))
+    r.add('event-service', Scope.Event, async () => ({}))
+    r.alias('app-alias', 'app-service')
+    r.alias('alias-of-alias', 'app-alias')
+
+    expect(r.has('app-service')).toBe(true)
+    expect(r.has('alias-of-alias')).toBe(true)
+    expect(r.has('missing')).toBe(false)
+    expect(r.scopeOf('app-service')).toBe(Scope.Application)
+    expect(r.scopeOf('event-service')).toBe(Scope.Event)
+    expect(r.scopeOf('alias-of-alias')).toBe(Scope.Application)
+    expect(r.scopeOf('missing')).toBeUndefined()
+  })
+})

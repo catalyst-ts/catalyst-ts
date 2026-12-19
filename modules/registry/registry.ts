@@ -129,6 +129,25 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     this.aliases.set(alias, target)
   }
 
+  has(key: ComponentKey): boolean {
+    return this.registrations.has(this.resolveAlias(key))
+  }
+
+  scopeOf(key: ComponentKey): Scope | undefined {
+    return this.registrations.get(this.resolveAlias(key))?.scope
+  }
+
+  /**
+   * Follows aliases to the key of a registration. Returns the key itself when it is not an alias.
+   */
+  private resolveAlias(key: ComponentKey): ComponentKey {
+    let resolved = key
+    while (this.aliases.has(resolved)) {
+      resolved = this.aliases.get(resolved)!
+    }
+    return resolved
+  }
+
   /**
    * Resolves path parameters in a component key using provided parameters.
    *
@@ -198,12 +217,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       required = true
     }
 
-    // Resolve aliases
-    let maybeAlias = keyOrAlias
-    while (this.aliases.has(maybeAlias)) {
-      maybeAlias = this.aliases.get(maybeAlias)!
-    }
-    const targetKey = maybeAlias
+    const targetKey = this.resolveAlias(keyOrAlias)
 
     // Get registration
     const registration = this.registrations.get(targetKey)
