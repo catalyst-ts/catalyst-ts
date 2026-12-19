@@ -49,10 +49,11 @@ export const Scope = {
  *
  * @interface
  * @property {string} eventId - Unique identifier for the event
- * @property {any} [key: string] - Additional dynamic properties specific to the event
+ * @property {any} [key: string] - Additional properties of the event. Extend the interface to type them
  */
 export interface EventContext {
   readonly eventId: string
+  // biome-ignore lint/suspicious/noExplicitAny: with any, an app interface without an index signature (such as { eventId: string; user: User }) still extends EventContext
   readonly [key: string]: any
 }
 
@@ -88,7 +89,7 @@ export interface ComponentBuilder<T = unknown> {
  *
  * @template T - The type of object the builder creates
  */
-export type BuilderConstructor<T = unknown> = new (...args: any[]) => ComponentBuilder<T>
+export type BuilderConstructor<T = unknown> = new () => ComponentBuilder<T>
 
 /**
  * Constructor type for a component class. The registry creates the component with `new`, injects its fields
@@ -307,7 +308,7 @@ export const REQUIRED_TOKEN = Symbol.for('@catalyst-ts/registry.types.REQUIRED_T
  * @returns REQUIRED_SYMBOL which will be replaced with the response from the @locate decorator
  */
 export const $required = <T = unknown>(): T => {
-  return REQUIRED_TOKEN as any
+  return REQUIRED_TOKEN as unknown as T
 }
 
 /**
@@ -321,5 +322,5 @@ export const OPTIONAL_TOKEN = Symbol.for('@catalyst-ts/registry.types.OPTIONAL_T
  * @returns OPTIONAL_SYMBOL which will be replaced with the response from the @locate decorator
  */
 export const $optional = <T = unknown>(): T | undefined => {
-  return OPTIONAL_TOKEN as any
+  return OPTIONAL_TOKEN as unknown as T
 }

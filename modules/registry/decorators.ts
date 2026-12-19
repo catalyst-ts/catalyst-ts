@@ -1,5 +1,6 @@
 import './symbol_metadata.ts'
 import {
+  type BuilderConstructor,
   type ComponentKey,
   type EventContext,
   isValidComponentKey,
@@ -14,57 +15,52 @@ import {
 } from './types.ts'
 import { RegistryAPI } from './api.ts'
 
-interface ClassDecoratorContext {
-  kind: 'class'
-  name: string | undefined
-  metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
-}
-
-interface ClassFieldDecoratorContext {
-  kind: 'field'
-  name: string | symbol
-  access: { get: () => unknown; set: (value: unknown) => void }
-  static: boolean
-  private: boolean
-  metadata: Record<string | number | symbol, unknown>
-  addInitializer: (initializer: () => void) => void
-}
-
-// interface ClassMethodDecoratorContext {
-//   kind: 'method'
-//   name: string | symbol
-//   access: { get: () => unknown }
-//   static: boolean
-//   private: boolean
-//   metadata: Record<string | number | symbol, unknown>
-//   addInitializer: (initializer: () => void) => void
-// }
-
-// interface ClassGetterDecoratorContext {
-//   kind: 'getter'
-//   name: string | symbol
-//   access: { get: () => unknown }
-//   static: boolean
-//   private: boolean
-//   metadata: Record<string | number | symbol, unknown>
-//   addInitializer: (initializer: () => void) => void
-// }
-
-// interface ClassSetterDecoratorContext {
-//   kind: 'setter'
-//   name: string | symbol
-//   access: { set: (value: unknown) => void }
-//   static: boolean
-//   private: boolean
-//   metadata: Record<string | number | symbol, unknown>
-//   addInitializer: (initializer: () => void) => void
-// }
-
+// The decorators check the kind of the target at run time, for code without type checks
 type DecoratorContext = ClassDecoratorContext | ClassFieldDecoratorContext
-// | ClassMethodDecoratorContext
-// | ClassGetterDecoratorContext
-// | ClassSetterDecoratorContext
+
+/**
+ * A decorator for an instance field that the registry sets when it creates the instance: `@key()`, `@parameters()`,
+ * `@registry()`, `@event()` and `@locate()`. The field must be assigned `$required()` or (for `@event` and
+ * `@locate`) `$optional()`.
+ */
+export type InjectionDecorator = <V>(
+  value: undefined,
+  context: ClassFieldDecoratorContext<unknown, V>,
+) => (initialValue: V) => V
+
+/**
+ * A class decorator, such as `@Builder`.
+ */
+export type ClassDecorator = <C extends abstract new (...args: never[]) => unknown>(
+  target: C,
+  context: ClassDecoratorContext<C>,
+) => C | undefined
+
+/**
+ * Makes an injection decorator. It checks at run time that it is on an instance field (for code without type
+ * checks), saves the field in the metadata, and checks the initial value of the field.
+ */
+function injection(
+  name: string,
+  allowOptional: boolean,
+  save: (metadata: DecoratorMetadataObject, field: string | symbol) => void,
+): InjectionDecorator {
+  const tokens = allowOptional ? '$required() or $optional()' : '$required()'
+  const decorate = (_: unknown, context: DecoratorContext) => {
+    if (context.kind !== 'field' || context.static) {
+      throw new Error(`@${name} can only be used on class instance fields`)
+    }
+    save(context.metadata, context.name)
+    return (initialValue: unknown) => {
+      if (initialValue !== REQUIRED_TOKEN && !(allowOptional && initialValue === OPTIONAL_TOKEN)) {
+        throw new Error(`Field '${String(context.name)}' with a @${name} decorator must be assigned ${tokens}`)
+      }
+      return initialValue
+    }
+  }
+  // The run-time checks accept more than the type allows, so the implementation type is wider
+  return decorate as unknown as InjectionDecorator
+}
 
 const KEY_FIELD_NAME = Symbol('@catalyst-ts/registry.decorators.KEY_FIELD_NAME')
 const OPTIONS_FIELD_NAME = Symbol('@catalyst-ts/registry.decorators.OPTIONS_FIELD_NAME')
@@ -84,15 +80,26 @@ export interface _LocateFieldMetadata {
 }
 
 /**
+ * Returns the decorator metadata object of a class (its own or inherited), or undefined.
+ */
+function metadataOf(target: unknown): Record<PropertyKey, unknown> | undefined {
+  if ((typeof target !== 'function' && typeof target !== 'object') || target === null) {
+    return undefined
+  }
+  const metadata: unknown = (target as { [Symbol.metadata]?: unknown })[Symbol.metadata]
+  return typeof metadata === 'object' && metadata !== null ? (metadata as Record<PropertyKey, unknown>) : undefined
+}
+
+/**
  * Returns the decorator metadata object of the class itself. A class without decorators gets a new one, which
  * inherits the metadata of its parent class, like the metadata object of a decorated class does.
  */
 function ownMetadata(target: object): Record<PropertyKey, unknown> {
-  const existing = Object.hasOwn(target, Symbol.metadata) ? (target as any)[Symbol.metadata] : undefined
-  if (typeof existing === 'object' && existing !== null) {
+  const existing = Object.hasOwn(target, Symbol.metadata) ? metadataOf(target) : undefined
+  if (existing !== undefined) {
     return existing
   }
-  const parent = (Object.getPrototypeOf(target) as any)?.[Symbol.metadata] ?? null
+  const parent = metadataOf(Object.getPrototypeOf(target)) ?? null
   const metadata = Object.create(parent)
   Object.defineProperty(target, Symbol.metadata, { value: metadata, configurable: true, writable: true })
   return metadata
@@ -165,7 +172,7 @@ export interface Injections {
  * @param target - The builder or component class
  * @param injections - The fields to assign
  */
-export function defineInjections(target: abstract new (...args: any[]) => unknown, injections: Injections): void {
+export function defineInjections(target: abstract new (...args: never[]) => unknown, injections: Injections): void {
   const metadata = ownMetadata(target)
   if (injections.key !== undefined) metadata[KEY_FIELD_NAME] = injections.key
   if (injections.parameters !== undefined) metadata[OPTIONS_FIELD_NAME] = injections.parameters
@@ -211,21 +218,10 @@ export interface BuilderOptions<T, E extends EventContext = EventContext, R exte
  *   }
  * }
  */
-export function key(): any {
-  return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@key can only be used on class instance fields')
-    }
-
-    context.metadata[KEY_FIELD_NAME] = context.name
-
-    return function (initialValue: unknown) {
-      if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error(`Field '${String(context.name)}' with a @key decorator must be assigned $required()`)
-      }
-      return initialValue
-    }
-  }
+export function key(): InjectionDecorator {
+  return injection('key', false, (metadata, name) => {
+    metadata[KEY_FIELD_NAME] = name
+  })
 }
 
 /**
@@ -243,21 +239,10 @@ export function key(): any {
  *   }
  * }
  */
-export function parameters(): any {
-  return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@parameters can only be used on class instance fields')
-    }
-
-    context.metadata[OPTIONS_FIELD_NAME] = context.name
-
-    return function (initialValue: unknown) {
-      if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error(`Field '${String(context.name)}' with a @parameters decorator must be assigned $required()`)
-      }
-      return initialValue
-    }
-  }
+export function parameters(): InjectionDecorator {
+  return injection('parameters', false, (metadata, name) => {
+    metadata[OPTIONS_FIELD_NAME] = name
+  })
 }
 
 /**
@@ -276,21 +261,10 @@ export function parameters(): any {
  *   }
  * }
  */
-export function registry(): any {
-  return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@registry can only be used on class instance fields')
-    }
-
-    context.metadata[REGISTRY_FIELD_NAME] = context.name
-
-    return function (initialValue: unknown) {
-      if (initialValue !== REQUIRED_TOKEN) {
-        throw new Error(`Field '${String(context.name)}' with a @registry decorator must be assigned $required()`)
-      }
-      return initialValue
-    }
-  }
+export function registry(): InjectionDecorator {
+  return injection('registry', false, (metadata, name) => {
+    metadata[REGISTRY_FIELD_NAME] = name
+  })
 }
 
 /**
@@ -309,23 +283,10 @@ export function registry(): any {
  *   }
  * }
  */
-export function event(): any {
-  return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@event can only be used on class instance fields')
-    }
-
-    context.metadata[EVENT_FIELD_NAME] = context.name
-
-    return function (initialValue: unknown) {
-      if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
-        throw new Error(
-          `Field '${String(context.name)}' with a @event decorator must be assigned $required() or $optional()`,
-        )
-      }
-      return initialValue
-    }
-  }
+export function event(): InjectionDecorator {
+  return injection('event', true, (metadata, name) => {
+    metadata[EVENT_FIELD_NAME] = name
+  })
 }
 
 /**
@@ -345,23 +306,10 @@ export function event(): any {
  *   }
  * }
  */
-export function locate(key: string, parameters?: KeyParameters): any {
-  return function (_: unknown, context: DecoratorContext) {
-    if (context.kind !== 'field' || context.static) {
-      throw new Error('@locate can only be used on class instance fields')
-    }
-
-    addLocateField(context.metadata, { field: context.name, key, parameters: parameters })
-
-    return function (initialValue: unknown) {
-      if (initialValue !== REQUIRED_TOKEN && initialValue !== OPTIONAL_TOKEN) {
-        throw new Error(
-          `Field '${String(context.name)}' with a @locate decorator must be assigned $required() or $optional()`,
-        )
-      }
-      return initialValue
-    }
-  }
+export function locate(key: string, parameters?: KeyParameters): InjectionDecorator {
+  return injection('locate', true, (metadata, field) => {
+    addLocateField(metadata, { field, key, parameters })
+  })
 }
 
 /**
@@ -396,15 +344,15 @@ export function locate(key: string, parameters?: KeyParameters): any {
 export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   key: ComponentKey,
   scope?: Scope,
-): any
+): ClassDecorator
 export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   options: BuilderOptions<T, E, R>,
-): any
+): ClassDecorator
 export function Builder<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>>(
   keyOrOptions: ComponentKey | BuilderOptions<T, E, R>,
   maybeScope?: Scope,
-): any {
-  return function (target: unknown, context: DecoratorContext) {
+): ClassDecorator {
+  const decorate = (target: unknown, context: DecoratorContext) => {
     if (context.kind !== 'class') {
       throw new Error('@Builder can only be used on classes')
     }
@@ -430,53 +378,55 @@ export function Builder<T, E extends EventContext = EventContext, R extends Regi
     registry.add({
       key: options.key,
       scope: options.scope,
-      lifecycle: options.lifecycle,
-      binding: options.binding as any,
-      builder: target as any,
+      lifecycle: options.lifecycle as LifecycleManagerCtor<unknown> | undefined,
+      // The registration does not keep the registry type of the binding
+      binding: options.binding as LateBindingFn<unknown> | undefined,
+      builder: target as BuilderConstructor<unknown>,
       metadata: options.metadata,
       override: options.override,
     })
 
     return target
   }
+  return decorate as unknown as ClassDecorator
 }
 
 /**
  * Gets the locate metadata for a target object.
  * @internal
  */
-export function _getLocateFieldMetadata(target: any): _LocateFieldMetadata[] {
-  return target[Symbol.metadata]?.[LOCATE_FIELD_METADATA] ?? []
+export function _getLocateFieldMetadata(target: unknown): _LocateFieldMetadata[] {
+  return (metadataOf(target)?.[LOCATE_FIELD_METADATA] as _LocateFieldMetadata[] | undefined) ?? []
 }
 
 /**
  * Gets the field name for registry injection.
  * @internal
  */
-export function _getRegistryFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[REGISTRY_FIELD_NAME]
+export function _getRegistryFieldName(target: unknown): string | undefined {
+  return metadataOf(target)?.[REGISTRY_FIELD_NAME] as string | undefined
 }
 
 /**
  * Gets the field name for event injection.
  * @internal
  */
-export function _getEventFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[EVENT_FIELD_NAME]
+export function _getEventFieldName(target: unknown): string | undefined {
+  return metadataOf(target)?.[EVENT_FIELD_NAME] as string | undefined
 }
 
 /**
  * Gets the field name for key injection.
  * @internal
  */
-export function _getKeyFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[KEY_FIELD_NAME]
+export function _getKeyFieldName(target: unknown): string | undefined {
+  return metadataOf(target)?.[KEY_FIELD_NAME] as string | undefined
 }
 
 /**
  * Gets the field name for parameter injection.
  * @internal
  */
-export function _getParametersFieldName(target: any): string | undefined {
-  return target[Symbol.metadata]?.[OPTIONS_FIELD_NAME]
+export function _getParametersFieldName(target: unknown): string | undefined {
+  return metadataOf(target)?.[OPTIONS_FIELD_NAME] as string | undefined
 }

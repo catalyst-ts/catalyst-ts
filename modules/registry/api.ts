@@ -13,7 +13,7 @@ export class DefaultRegistryProvider implements RegistryProvider {
 }
 
 // Private state using module-level closure
-const registries: Map<string, Registry<any>> = new Map()
+const registries: Map<string, Registry<EventContext>> = new Map()
 let provider: RegistryProvider = new DefaultRegistryProvider()
 
 /**
@@ -32,9 +32,9 @@ export const RegistryAPI = {
    */
   getRegistry<E extends EventContext = EventContext>(name: string = 'default'): Registry<E> {
     if (!registries.has(name)) {
-      registries.set(name, provider.getRegistry<E>())
+      registries.set(name, provider.getRegistry<E>() as unknown as Registry<EventContext>)
     }
-    return registries.get(name) as Registry<E>
+    return registries.get(name) as unknown as Registry<E>
   },
 
   /**

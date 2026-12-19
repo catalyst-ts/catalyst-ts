@@ -105,9 +105,9 @@ export class CreationTimeoutError extends Error {
  * ```
  */
 export class DefaultRegistry<E extends EventContext = EventContext> implements Registry<E> {
-  private readonly registrations: Map<ComponentKey, Registration<any>> = new Map()
-  private readonly instances: Map<string | symbol, Map<ComponentKey, any>> = new Map()
-  private readonly lifecycles: Map<string | symbol, Map<ComponentKey, LifecycleManager<any>>> = new Map()
+  private readonly registrations: Map<ComponentKey, Registration<unknown>> = new Map()
+  private readonly instances: Map<string | symbol, Map<ComponentKey, unknown>> = new Map()
+  private readonly lifecycles: Map<string | symbol, Map<ComponentKey, LifecycleManager<unknown>>> = new Map()
   private readonly aliases: Map<ComponentKey, ComponentKey> = new Map()
   /**
    * The keys being resolved in the current async call chain. It is kept per call chain, so concurrent
@@ -115,7 +115,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    */
   private readonly resolutionChain: AsyncLocalStorage<readonly ComponentKey[]> = new AsyncLocalStorage()
   /** Instances being created, so concurrent locate() calls for the same key share one creation. */
-  private readonly pending: Map<string | symbol, Map<ComponentKey, Promise<any>>> = new Map()
+  private readonly pending: Map<string | symbol, Map<ComponentKey, Promise<unknown>>> = new Map()
   /** The registration key of each cached instance, by event id and resolved key. */
   private readonly owners: Map<string | symbol, Map<ComponentKey, ComponentKey>> = new Map()
   private readonly creationTimeoutMs: number
@@ -134,11 +134,12 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
         throw new Error('Scope and provider must be provided when registering a key')
       }
 
-      return this.add(
+      this.add(
         this.isBuilderCtor(provider)
           ? { key: keyOrOptions, scope, builder: provider }
           : { key: keyOrOptions, scope, factory: provider },
       )
+      return
     }
 
     if (!isValidComponentKey(keyOrOptions.key)) {
@@ -175,7 +176,8 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       binding: keyOrOptions.binding,
       metadata: keyOrOptions.metadata === undefined ? undefined : Object.freeze({ ...keyOrOptions.metadata }),
     }
-    this.registrations.set(key, registration)
+    // Registrations of all types share one map: locate() casts back to the type of its key
+    this.registrations.set(key, registration as Registration<unknown>)
     try {
       this.detectCircularDependencyWithMetadata(key)
     } catch (error) {
@@ -248,8 +250,10 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    */
   private resolveAlias(key: ComponentKey): ComponentKey {
     let resolved = key
-    while (this.aliases.has(resolved)) {
-      resolved = this.aliases.get(resolved)!
+    let next = this.aliases.get(resolved)
+    while (next !== undefined) {
+      resolved = next
+      next = this.aliases.get(resolved)
     }
     return resolved
   }
@@ -327,8 +331,8 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
 
     const targetKey = this.resolveAlias(keyOrAlias)
 
-    // Get registration
-    const registration = this.registrations.get(targetKey)
+    // Get registration. The caller's type parameter names the type of the registered component.
+    const registration = this.registrations.get(targetKey) as Registration<T> | undefined
     if (registration === undefined) {
       if (required) {
         throw new Error(`No registration found for key: '${String(targetKey)}'`)
@@ -439,7 +443,8 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
   ): Promise<T> {
     let instance: T
 
-    if (registration.builder !== undefined || registration.component !== undefined) {
+    const Ctor: (new () => unknown) | undefined = registration.builder ?? registration.component
+    if (Ctor !== undefined) {
       // Get the target scope from the registration
       const targetRegistration = this.registrations.get(targetKey)
       if (targetRegistration === undefined) {
@@ -447,7 +452,6 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       }
 
       // Create the builder or component instance with resolved dependencies
-      const Ctor: new () => unknown = (registration.builder ?? registration.component)!
       const builder: unknown = new Ctor()
 
       // Handle key injection
@@ -507,14 +511,14 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       instance = registration.builder !== undefined ? await (builder as ComponentBuilder<T>).build() : (builder as T)
     } else if (registration.factory !== undefined) {
       // Handle function-based factory
-      instance = await registration.factory(this as any, event, parameters)
+      instance = await registration.factory(this.asRegistry(), event, parameters)
     } else {
       throw new Error('Registration must have a factory, a builder or a component')
     }
 
     // Handle late binding if specified
     if (registration.binding !== undefined) {
-      await registration.binding(instance, this as any, event, parameters)
+      await registration.binding(instance, this.asRegistry(), event, parameters)
     }
 
     return instance
@@ -527,9 +531,20 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    *
    * @returns True if the provider is a builder constructor, false otherwise
    */
-  private isBuilderCtor(provider: any): provider is new (...args: any[]) => ComponentBuilder<any> {
+  /**
+   * This registry as the `Registry` that factories and bindings get. Registrations do not keep the event type, so
+   * they see the registry with the base `EventContext`.
+   */
+  private asRegistry(): Registry {
+    return this as unknown as Registry
+  }
+
+  private isBuilderCtor<T>(provider: Provider<T>): provider is BuilderConstructor<T> {
     // A plain `function` factory also has a prototype, so also require a build() method
-    return typeof provider === 'function' && typeof provider.prototype?.build === 'function'
+    return (
+      typeof provider === 'function' &&
+      typeof (provider.prototype as { build?: unknown } | undefined)?.build === 'function'
+    )
   }
 
   /**
@@ -567,7 +582,8 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
 
     const existing = eventMap.get(resolvedKey)
     if (existing !== undefined) {
-      return existing
+      // The cache holds the instance of this key, which has type T
+      return existing as T
     }
 
     // Share an in-flight creation with concurrent callers for the same key and event
@@ -578,7 +594,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     }
     const inFlight = pendingMap.get(resolvedKey)
     if (inFlight !== undefined) {
-      return await inFlight
+      return (await inFlight) as T
     }
 
     let abandoned = false
@@ -708,9 +724,9 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
 }
 
 function _get(obj: unknown, key: string | symbol): unknown {
-  return (obj as any)[key]
+  return (obj as Record<string | symbol, unknown>)[key]
 }
 
 function _set(obj: unknown, key: string | symbol, val: unknown): void {
-  ;(obj as any)[key] = val
+  ;(obj as Record<string | symbol, unknown>)[key] = val
 }

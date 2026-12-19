@@ -73,6 +73,7 @@ describe('Decorators', () => {
     it('should throw error when used on methods', () => {
       expect(() => {
         class TestClass {
+          // @ts-expect-error: the type allows only fields, and the test checks the run-time check
           @key()
           testMethod() {}
         }
@@ -126,6 +127,7 @@ describe('Decorators', () => {
     it('should throw error when used on methods', () => {
       expect(() => {
         class TestClass {
+          // @ts-expect-error: the type allows only fields, and the test checks the run-time check
           @parameters()
           testMethod() {}
         }
@@ -179,6 +181,7 @@ describe('Decorators', () => {
     it('should throw error when used on methods', () => {
       expect(() => {
         class TestClass {
+          // @ts-expect-error: the type allows only fields, and the test checks the run-time check
           @registry()
           testMethod() {}
         }
@@ -233,6 +236,7 @@ describe('Decorators', () => {
     it('should throw error when used on methods', () => {
       expect(() => {
         class TestClass {
+          // @ts-expect-error: the type allows only fields, and the test checks the run-time check
           @event()
           testMethod() {}
         }
@@ -364,6 +368,7 @@ describe('Decorators', () => {
     it('should throw error when used on methods', () => {
       expect(() => {
         class TestClass {
+          // @ts-expect-error: the type allows only fields, and the test checks the run-time check
           @locate('config')
           testMethod() {}
         }
@@ -538,6 +543,7 @@ describe('Decorators', () => {
     it('should throw error when used on non-class declarations', () => {
       expect(() => {
         class TestClass {
+          // @ts-expect-error: the type allows only classes, and the test checks the run-time check
           @Builder('test', Scope.Application)
           private testMethod() {}
         }
