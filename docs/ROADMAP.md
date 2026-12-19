@@ -17,9 +17,10 @@ Status: draft, December 2026.
 
 ## Where we are
 
-catalyst has the bottom-layer primitives: `registry`, `stereotypes`, `filters`, `http-api` (request/response/routes),
-`messages-api` and `security-principal`. It has **no runtime layer, no controller wiring, no config/startup and no
-connection layer**, so a catalyst app cannot run anywhere yet.
+catalyst has the core layer (Phase 0 is done): `registry`, `stereotypes`, `filters`, `logger-api`, `runtime`
+(startup, config, lazy tokens), `http-api`, `http-controller`, `messages-api`, `security-principal`, `cache`,
+`repository` and `audit`. A test runs an HTTP controller and message receivers end to end, in memory
+(`modules/e2e`). It has **no runtime binding yet**, so a catalyst app cannot run on a platform yet: that is Phase 1.
 
 catalyst should have three layers:
 
@@ -28,7 +29,7 @@ catalyst should have three layers:
    JSON types only, with no Lambda or ECS dependency.
 3. **runtime binding**: Lambda, Node.js server, Cloudflare Workers. They only connect (2) to a runtime.
 
-## Phase 0: finish the core (small modules, everything depends on them)
+## Phase 0: finish the core (done)
 
 | Module                           | Content                                                                                                                                                                                                                                                                                                                                   | Size |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
@@ -45,12 +46,20 @@ catalyst should have three layers:
 | `audit`                          | `Auditor`, `AuditEntry`, `BufferedAuditor`, `AuditSink`, `createAuditFilter()`, `AuditableError` (log message + audit detail in a private field that a logger cannot write). Use generic resource attributes                                                                                                                              | M    |
 
 Exit criteria: an HTTP controller and a message receiver run end to end against `InMemoryChannel` and a plain
-`Request → Response` function, in tests only.
+`Request → Response` function, in tests only. Met by `modules/e2e/phase0_test.ts`.
 
-Done already: `Registry.has`/`scopeOf`, the component catalog instance (#23), the registry resolver and the cache
-warning for `DynamicRouter` (#24, #25), error routes (#2), Accept wildcards and 406 (#17), the body is parsed once
-(#18), the form-urlencoded parser (#19), the body size limit (#7), the `rpc_pattern.ts` rename (#20), the unreachable
-`Skipped` checks (#21) and the Notify/Acknowledge rename (#22).
+Status: all rows are done. Also done in Phase 0: `Registry.has`/`scopeOf`, the component catalog instance (#23), the
+registry resolver and the cache warning for `DynamicRouter` (#24, #25), error routes (#2), Accept wildcards and 406
+(#17), the body is parsed once (#18), the form-urlencoded parser (#19), the body size limit (#7), the
+`rpc_pattern.ts` rename (#20), the unreachable `Skipped` checks (#21) and the Notify/Acknowledge rename (#22).
+
+Notes for Phase 1:
+
+- `processBatch()` in `messages-api` gives the ids to retry and the dead letters of a batch. `aws-events` maps it to
+  the SQS `batchItemFailures` response.
+- A runtime adapter builds an `HttpApiRequest` with `matchRoute: dispatcher.matchRoute`, runs the filter chain, and
+  writes the `statusCode`, `headers` and `rawBody` of the response. The e2e test shows the chain order.
+- `InMemoryChannel` retries a Fault up to three times and keeps the messages it could not deliver in `deadLetters`.
 
 ## Phase 1: runtime adapters (unlocks the most)
 
