@@ -15,12 +15,6 @@ import {
 const COMPONENT_DETAILS = Symbol('@catalyst-ts/stereotypes.decorators.COMPONENT_DETAILS')
 const MAPPING_DETAILS = Symbol('@catalyst-ts/stereotypes.decorators.MAPPING_DETAILS')
 
-/**
- * Internal memory of all components decorated.
- * @internal
- */
-let components: ComponentRegistration[] = []
-
 interface ClassDecoratorContext {
   readonly kind: 'class'
   readonly name: string | undefined
@@ -57,6 +51,10 @@ export interface ComponentOptions {
   readonly name?: ComponentName
   readonly namespace?: string
   readonly metadata?: Record<string | number | symbol, unknown>
+  /**
+   * The catalog to add the component to. The default is `defaultComponentCatalog`.
+   */
+  readonly catalog?: ComponentCatalog
 }
 
 /**
@@ -145,7 +143,7 @@ export function Component(
       metadata: options?.metadata,
     }
     context.metadata[COMPONENT_DETAILS] = details
-    components.push({ ...details, constructor: target as any })
+    ;(options.catalog ?? defaultComponentCatalog).add({ ...details, constructor: target as any })
 
     return target
   }
@@ -347,67 +345,81 @@ export interface QueryComponentsInput {
    */
   namespace?: string
   /**
-   * Filter by name. If provided, only components with a name that matches or contains this value will be returned.
+   * Filter by name. If provided, only components with exactly this name (a string or a symbol) will be returned.
    */
-  name?: string
+  name?: ComponentName
 }
 
 /**
- * Query registered components based on filtering criteria.
- *
- * @param query - Query options for filtering components
- * @returns Array of component registrations that match the query
- *
- * @example
- * ```typescript
- * // Find all controllers
- * const controllers = queryComponents({ stereotype: Stereotype.Controller })
- *
- * // Find components in a specific namespace
- * const appComponents = queryComponents({ namespace: 'com.example.app' })
- *
- * // Find component in the `default` namespace with name equal to  'UserService'
- * const userComponents = queryComponents({ name: 'UserService' })
- *
- * // Combine filters
- * const financeControllers = queryComponents({
- *   stereotype: Stereotype.Controller,
- *   namespace: 'finance'
- * })
- * ```
+ * A catalog of the classes that stereotype decorators marked. The decorators add to `defaultComponentCatalog`, unless
+ * the options name another catalog. Make a catalog of your own to keep tests, or separate apps in one process, apart.
+ */
+export class ComponentCatalog {
+  readonly #components: ComponentRegistration[] = []
+
+  /**
+   * Adds a component. The stereotype decorators call this.
+   */
+  add(registration: ComponentRegistration): void {
+    this.#components.push(registration)
+  }
+
+  /**
+   * The number of components in the catalog.
+   */
+  get size(): number {
+    return this.#components.length
+  }
+
+  /**
+   * Removes all components.
+   */
+  clear(): void {
+    this.#components.length = 0
+  }
+
+  /**
+   * Returns the components that match all the given filters, in the order they were added.
+   *
+   * @example
+   * ```typescript
+   * // Find all controllers
+   * const controllers = catalog.query({ stereotype: Stereotype.Controller })
+   *
+   * // Find components in a namespace, or a namespace below it
+   * const appComponents = catalog.query({ namespace: 'com.example.app' })
+   *
+   * // Combine filters
+   * const financeControllers = catalog.query({ stereotype: Stereotype.Controller, namespace: 'finance' })
+   * ```
+   */
+  query(query: QueryComponentsInput = {}): ComponentRegistration[] {
+    return this.#components.filter((component) => {
+      if (query.stereotype !== undefined && component.stereotype !== query.stereotype) {
+        return false
+      }
+      if (
+        typeof query.namespace === 'string' &&
+        (typeof component.namespace !== 'string' || !component.namespace.startsWith(query.namespace))
+      ) {
+        return false
+      }
+      if (query.name !== undefined && component.name !== query.name) {
+        return false
+      }
+      return true
+    })
+  }
+}
+
+/**
+ * The catalog that the stereotype decorators add to by default.
+ */
+export const defaultComponentCatalog: ComponentCatalog = new ComponentCatalog()
+
+/**
+ * Queries the default component catalog, see `ComponentCatalog.query`.
  */
 export function queryComponents(query: QueryComponentsInput = {}): ComponentRegistration[] {
-  return components.filter((component) => {
-    // Filter by stereotype if provided
-    if (query.stereotype !== undefined && component.stereotype !== query.stereotype) {
-      return false
-    }
-
-    // Filter by namespace if provided
-    if (
-      typeof query.namespace === 'string' &&
-      (typeof component.namespace !== 'string' || !component.namespace.startsWith(query.namespace))
-    ) {
-      return false
-    }
-
-    // Filter by name if provided
-    if (typeof query.name === 'string' && (typeof component.name !== 'string' || component.name !== query.name)) {
-      return false
-    }
-
-    if (typeof query.name === 'symbol' && (typeof component.name !== 'symbol' || component.name !== query.name)) {
-      return false
-    }
-
-    return true
-  })
-}
-
-/**
- * Clear components decorated loaded from memory.
- * @internal
- */
-export function _clearComponents() {
-  components = []
+  return defaultComponentCatalog.query(query)
 }

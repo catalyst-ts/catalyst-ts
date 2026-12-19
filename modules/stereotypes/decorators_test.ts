@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  _clearComponents,
   Component,
+  ComponentCatalog,
   Controller,
+  defaultComponentCatalog,
   DEFAULT_NAMESPACE,
   getAllMappingDetails,
   getComponentDetails,
@@ -622,7 +623,7 @@ describe('Stereotype Decorators', () => {
   describe('Component Registration', () => {
     beforeEach(() => {
       // Clear all registered components before each test
-      _clearComponents()
+      defaultComponentCatalog.clear()
     })
 
     it('should register components', () => {
@@ -726,6 +727,31 @@ describe('Stereotype Decorators', () => {
         stereotype: Stereotype.Controller,
       })
       expect(allControllers.length).toBe(3)
+    })
+
+    it('should add components to the catalog in the options', () => {
+      const catalog = new ComponentCatalog()
+
+      @Service({ name: 'isolated', catalog })
+      class _Isolated {}
+
+      @Service('shared')
+      class _Shared {}
+
+      expect(catalog.query().map((c) => c.name)).toEqual(['isolated'])
+      expect(queryComponents().map((c) => c.name)).toEqual(['shared'])
+      expect(catalog.size).toBe(1)
+      catalog.clear()
+      expect(catalog.size).toBe(0)
+      expect(defaultComponentCatalog.size).toBe(1)
+    })
+
+    it('should query components by symbol name', () => {
+      const name = Symbol('symbolic')
+      @Component(name)
+      class _Symbolic {}
+      expect(queryComponents({ name }).length).toBe(1)
+      expect(queryComponents({ name: 'symbolic' }).length).toBe(0)
     })
   })
 })
