@@ -45,12 +45,12 @@ Exit criteria: an HTTP controller and a message receiver run end to end against 
 
 ## Phase 1: runtime adapters (unlocks the most)
 
-| Module               | Content                                                                                                  | Size |
-| -------------------- | -------------------------------------------------------------------------------------------------------- | ---- |
-| `aws-events`         | event → message/request mappers for API Gateway, SQS (with `BatchResult`), SNS, EventBridge              | M    |
-| `runtime-lambda`     | `lambdaHandler(...)` for HTTP, SQS, SNS, EventBridge, schedule and durable                               | M    |
-| `runtime-node`       | HTTP server on `Request → Response` (`node:http`), graceful shutdown, a local scheduler for development  | S    |
-| `runtime-cloudflare` | Workers `fetch` for HTTP, Cron Triggers for scheduled tasks, Queues for messaging (`nodejs_compat` flag) | M    |
+| Module               | Content                                                                                                                                                 | Size |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `aws-events`         | event → message/request mappers for API Gateway, SQS (with `BatchResult`), SNS, EventBridge                                                             | M    |
+| `runtime-lambda`     | `lambdaHandler(...)` for HTTP, SQS, SNS, EventBridge, schedule and durable                                                                              | M    |
+| `runtime-node`       | HTTP server on `Request → Response` (`node:http`), body size limit while reading (default 4.5 MB), graceful shutdown, a local scheduler for development | S    |
+| `runtime-cloudflare` | Workers `fetch` for HTTP, Cron Triggers for scheduled tasks, Queues for messaging (`nodejs_compat` flag)                                                | M    |
 
 Exit criteria: **the same controller runs unchanged on Lambda and on Cloudflare Workers**. This is the proof that the
 abstraction works.
