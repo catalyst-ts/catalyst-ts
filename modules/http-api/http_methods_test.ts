@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { HttpRequestHeaders } from './http_headers.ts'
+import { MediaType } from './http_media_types.ts'
 import { HttpMethod, parseHttpMethod } from './http_methods.ts'
 
 describe('HTTP Method', () => {
@@ -94,5 +96,13 @@ describe('HTTP Method', () => {
       expect(parseHttpMethod('CONNECT')).toBe('CONNECT') // 7 chars
       expect(parseHttpMethod('OPTIONS')).toBe('OPTIONS') // 7 chars
     })
+  })
+
+  it('should keep the literal types of the constants', () => {
+    // `npm run typecheck` fails if the constants widen to string again.
+    const get: 'GET' = HttpMethod.Get
+    const json: 'application/json' = MediaType.Json
+    const accept: 'Accept' = HttpRequestHeaders.Accept
+    expect([get, json, accept]).toEqual(['GET', 'application/json', 'Accept'])
   })
 })

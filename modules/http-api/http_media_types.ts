@@ -13,7 +13,7 @@ export const MediaType = {
   Pdf: 'application/pdf',
   Png: 'image/png',
   Jpeg: 'image/jpeg',
-}
+} as const
 
 /**
  * Media types that match multiple types.
@@ -22,4 +22,4 @@ export const WildcardMediaType = {
   Any: '*/*',
   Text: 'text/*',
   Image: 'image/*',
-}
+} as const

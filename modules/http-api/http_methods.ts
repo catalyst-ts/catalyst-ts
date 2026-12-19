@@ -16,7 +16,7 @@ export const HttpMethod = {
   Options: 'OPTIONS',
   Trace: 'TRACE',
   Patch: 'PATCH',
-}
+} as const satisfies Record<string, HttpMethod>
 
 const _validMethods = new Set<string>(Object.values(HttpMethod))
 

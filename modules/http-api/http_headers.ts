@@ -202,7 +202,7 @@ export const HttpRequestHeaders = {
    * Standard: RFC 9110
    */
   Via: 'Via',
-}
+} as const
 
 /**
  * Non-standard (but common) HTTP request headers.
@@ -327,7 +327,7 @@ export const XHttpRequestHeaders = {
    * Status: Privacy-related
    */
   Sec_GPC: 'Sec-GPC',
-}
+} as const
 
 /**
  * Standard HTTP response headers.
@@ -583,7 +583,7 @@ export const HttpResponseHeaders = {
    * Standard: RFC 9110
    */
   WWW_Authenticate: 'WWW-Authenticate',
-}
+} as const
 
 /**
  * Non-standard (but common) HTTP response headers.
@@ -696,7 +696,7 @@ export const XHttpResponseHeaders = {
    * Status: Deprecated in modern browsers
    */
   X_XSS_Protection: 'X-XSS-Protection',
-}
+} as const
 
 const _lookupRequestHeaders = Object.assign(
   {},
