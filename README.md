@@ -1,1 +1,41 @@
 # catalyst
+
+Runtime-neutral TypeScript building blocks for services: dependency injection, filter chains, an HTTP request/response
+model and messaging patterns. See [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
+
+## Packages
+
+| Package                                                      | Content                                                                       |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| [`@catalyst/registry`](modules/registry)                     | Dependency injection registry with scopes, builders and field decorators      |
+| [`@catalyst/stereotypes`](modules/stereotypes)               | Component stereotype decorators and a component catalog                       |
+| [`@catalyst/filters`](modules/filters)                       | Type-safe filter chains, content-based and dynamic routers                    |
+| [`@catalyst/http-api`](modules/http-api)                     | HTTP request and response model, routing and content negotiation              |
+| [`@catalyst/messages-api`](modules/messages-api)             | Commands, events, documents, RPC, queries, sequences and an in-memory channel |
+| [`@catalyst/logger-api`](modules/logger-api)                 | Logging API with a no-op default provider                                     |
+| [`@catalyst/security-principal`](modules/security-principal) | Security principal, identity and authentication types                         |
+
+## Requirements
+
+- Node.js 22.18 or later (CI tests Node.js 22, 24 and 26).
+- The decorators are standard TC39 decorators. Compile code that uses them with TypeScript **without**
+  `experimentalDecorators`, or with esbuild. Oxc (used by Vite 8) only supports the older decorators, so this repo's
+  `vitest.config.ts` lowers files that use decorators with esbuild first.
+
+## Development
+
+```sh
+npm install
+npm run check        # format check, type check, tests and build
+npm test             # tests only (Vitest)
+npm run build        # tsc -b, writes modules/*/dist
+npm run format       # Biome
+```
+
+Tests and the type check resolve `@catalyst/*` packages to their TypeScript source (the `catalyst-source` export
+condition), so they do not need a build first. The source uses only erasable TypeScript syntax, so Node.js can also
+run it directly:
+
+```sh
+node --conditions=catalyst-source --input-type=module -e "console.log(Object.keys(await import('@catalyst/filters')))"
+```

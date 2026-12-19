@@ -2,6 +2,15 @@
 
 Status: draft, December 2026.
 
+## Platform
+
+- **Runtimes:** Node.js LTS is the main target (it is also the Lambda runtime). Cloudflare Workers is the second
+  target. Bun runs the Node.js build. Deno is no longer a target: the Deno team joined Cloudflare on 9 October 2026,
+  and Deno runtime development stops after about one more year of bug-fix and security releases.
+- **Toolchain:** npm workspaces, TypeScript (`tsc -b`), Vitest, Biome. The source uses only erasable TypeScript syntax,
+  so Node.js type stripping can run it directly.
+- **Registry:** npm, as `@catalyst/*`. JSR can be added later as a second registry.
+
 ## Where we are
 
 catalyst has the bottom-layer primitives: `registry`, `stereotypes`, `filters`, `http-api` (request/response/routes),
@@ -13,7 +22,7 @@ catalyst should have three layers:
 1. **core**: abstract controllers and services. No cloud SDKs.
 2. **event rules**: for example SQS partial-batch failure, SNS/EventBridge payloads and API Gateway parsing. These are
    JSON types only, with no Lambda or ECS dependency.
-3. **runtime binding**: Lambda, ECS/server. They only connect (2) to a runtime.
+3. **runtime binding**: Lambda, Node.js server, Cloudflare Workers. They only connect (2) to a runtime.
 
 ## Phase 0: finish the core (small modules, everything depends on them)
 
@@ -34,14 +43,15 @@ Exit criteria: an HTTP controller and a message receiver run end to end against 
 
 ## Phase 1: runtime adapters (unlocks the most)
 
-| Module           | Content                                                                                     | Size |
-| ---------------- | ------------------------------------------------------------------------------------------- | ---- |
-| `aws-events`     | event → message/request mappers for API Gateway, SQS (with `BatchResult`), SNS, EventBridge | M    |
-| `runtime-lambda` | `lambdaHandler(...)` for HTTP, SQS, SNS, EventBridge, schedule and durable                  | M    |
-| `runtime-deno`   | `Deno.serve` for HTTP, `Deno.cron` for scheduled tasks, Deno KV queues for messaging        | M    |
+| Module               | Content                                                                                                  | Size |
+| -------------------- | -------------------------------------------------------------------------------------------------------- | ---- |
+| `aws-events`         | event → message/request mappers for API Gateway, SQS (with `BatchResult`), SNS, EventBridge              | M    |
+| `runtime-lambda`     | `lambdaHandler(...)` for HTTP, SQS, SNS, EventBridge, schedule and durable                               | M    |
+| `runtime-node`       | HTTP server on `Request → Response` (`node:http`), graceful shutdown, a local scheduler for development  | S    |
+| `runtime-cloudflare` | Workers `fetch` for HTTP, Cron Triggers for scheduled tasks, Queues for messaging (`nodejs_compat` flag) | M    |
 
-Exit criteria: **the same controller runs unchanged on Lambda and on Deno**. This is the proof that the abstraction
-works.
+Exit criteria: **the same controller runs unchanged on Lambda and on Cloudflare Workers**. This is the proof that the
+abstraction works.
 
 ## Phase 2: new controller types
 
@@ -51,14 +61,14 @@ works.
 | `mcp-api` | stateless Streamable-HTTP MCP endpoint, `@mcpTool/@mcpResource/@mcpPrompt`, JSON-RPC, RFC 9728 protected-resource document, pluggable schema validator | L (~2.3k) |
 
 `mcp-api` needs only `http-api` and `http-controller`, so it can start in parallel with Phase 1. Each runtime binding of
-durable tasks (Lambda durable, Temporal, Deno KV) is size M.
+durable tasks (Lambda durable functions, Cloudflare Workflows, Temporal) is size M.
 
 ## Phase 3: infrastructure adapters
 
 - `aws`: SQS sender, SNS publisher, EventBridge dispatcher, Kinesis audit sink, Secrets Manager / SSM, RDS proxy,
   `SqsPoller`.
-- `single-table` (key model: `UnitItem`, `CollectionItem`, `KeyCodec`) + `dynamodb` adapter. Deno KV is a natural second
-  adapter. Do not expose AWS SDK types in the API.
+- `single-table` (key model: `UnitItem`, `CollectionItem`, `KeyCodec`) + `dynamodb` adapter. An ordered key-value store, for
+  example Durable Objects storage, is a natural second adapter. Do not expose AWS SDK types in the API.
 - `http-client`: fetch-based `HttpClient`, `HttpApiTemplate`, OAuth2 grants, token cache.
 - `connector-postgres`, `connector-redis`.
 
@@ -67,8 +77,8 @@ durable tasks (Lambda durable, Temporal, Deno KV) is size M.
 - `change-tracking`: hash-based create/update/delete detection. Use WebCrypto, with no file system dependency.
 - `integration`: `IntegrationTaskManager`, `SourceEndpoint`, `TargetEndpoint`, `TaskExecutionRepository` (~1.7k LOC).
   Use Temporal for dates and times.
-- Other connectors on demand: mysql, ldap, smtp, sftp. Oracle comes last, because the native module may not work well
-  under Deno.
+- Other connectors on demand: mysql, ldap, smtp, sftp. Oracle comes last, because its native module does not run on
+  Cloudflare Workers.
 - Testing: local API Gateway / server mocks.
 
 ## Keep out of core
@@ -81,8 +91,8 @@ durable tasks (Lambda durable, Temporal, Deno KV) is size M.
 
 ## Housekeeping
 
-- Lint: 492 problems from before this work (240 `no-explicit-any`, 154 `require-await`, 56 unversioned `jsr:` import
-  prefixes in tests). Fix them, then add `deno lint` to CI.
+- Lint: the Biome linter is off. Turn it on, fix the findings (most are `any` and `async` functions without `await`),
+  then add it to CI.
 - Open items from `CODE_REVIEW.md`: #5, #7, #12, #14–#25.
 - README: getting started, one example for each module.
-- JSR publishing: register the `@catalyst` scope.
+- Publishing: register the `@catalyst` npm scope, publish 0.1.0, then set up trusted publishing from GitHub Actions.
