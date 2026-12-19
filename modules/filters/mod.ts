@@ -117,6 +117,9 @@ export { registryResolver } from './registry_resolver.ts'
 
 export { getErrorRoute } from './route_errors.ts'
 
+export type { ScopeCleanupFilterOptions, ScopedRegistry } from './scope_cleanup_filter.ts'
+export { ScopeCleanupFilter } from './scope_cleanup_filter.ts'
+
 export type { LoggingFilterOptions } from './logging_filter.ts'
 export { LoggingFilter } from './logging_filter.ts'
 
