@@ -57,13 +57,17 @@ abstraction works.
 
 ## Phase 2: new controller types
 
-| Module    | Content                                                                                                                                                                                                                                                                       | Size           |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `tasks`   | `ScheduledTask`, `TaskResult`, `AdHocCommand`, `@task`; `DurableTask` + `DurableExecutionContext{ step, logger }` (replay-safe steps)                                                                                                                                         | S core         |
-| `mcp-api` | interfaces done (wire types, requests, results, controller interfaces, definitions, URI templates, header values). Next: stateless Streamable-HTTP endpoint, `@mcpTool/@mcpResource/@mcpPrompt`, MCP filter chain, RFC 9728 protected-resource document, Ajv schema validator | L (~1.6k left) |
+| Module     | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                | Size           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| `tasks`    | `ScheduledTask`, `TaskResult`, `AdHocCommand`, `@task`; `DurableTask` + `DurableExecutionContext{ step, logger }` (replay-safe steps)                                                                                                                                                                                                                                                                                                                  | S core         |
+| `mcp-api`  | interfaces done (wire types, requests, results, controller interfaces, definitions, URI templates, header values). Next: stateless Streamable-HTTP endpoint, `@mcpTool/@mcpResource/@mcpPrompt`, MCP filter chain, RFC 9728 protected-resource document, Ajv schema validator                                                                                                                                                                          | L (~1.6k left) |
+| `json-rpc` | JSON-RPC 2.0 mapping for EIP Messaging RPC: request ↔ `RPCMessage` (`method` → `procedure`, `params` → `parameters`, `id` → `correlationId`), `RPCResultMessage`/`ExceptionMessage` → response, `exceptionType` → error code (Fault → -32603), a request without `id` gets no reply, batches. An HTTP endpoint on `http-controller` that calls an `RPCReceiver`, and a codec to carry JSON-RPC over a message channel (reply queue as `returnAddress`) | S–M            |
 
 The `mcp-api` endpoint needs only `http-api` and `http-controller`, so it can start in parallel with Phase 1. Each
 runtime binding of durable tasks (Lambda durable functions, Cloudflare Workflows, Temporal) is size M.
+
+`json-rpc` needs `http-controller` and `messages-api`. `mcp-api` keeps its own JSON-RPC types, because MCP defines its
+own part of JSON-RPC (error codes, `_meta`), so it does not use `json-rpc`.
 
 ## Phase 3: infrastructure adapters
 
