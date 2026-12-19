@@ -17,8 +17,11 @@ The same HTTP handler and receivers run on Node.js (`@catalyst-ts/runtime-node`)
 ## Install
 
 ```sh
-npm install @catalyst-ts/runtime-lambda @types/aws-lambda
+npm install @catalyst-ts/runtime-lambda
 ```
+
+For the event types in TypeScript, also install `@types/aws-lambda` (8.10.92 or later). It is an optional peer
+dependency: the package runs without it.
 
 ## Example
 

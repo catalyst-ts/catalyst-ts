@@ -22,15 +22,18 @@ version. Breaking changes start with **Breaking:**.
   reads (default 4.5 MB), stream bodies, `X-Forwarded-*` headers behind a trusted proxy, and a graceful shutdown on
   `SIGTERM` and `SIGINT`. `LocalScheduler` runs scheduled tasks in development, with cron expressions in UTC
   (`parseCron`, `nextCronTime`) or intervals. `readRequestBody`, `toRawHttpRequest` and `writeRawHttpResponse` are
-  the parts, for another `node:http` server.
+  the parts, for another `node:http` server. Version 0.2.0 of this package was a broken preview.
 - `@catalyst-ts/runtime-lambda`: Lambda handlers. `lambdaHttpHandler` serves API Gateway REST APIs (payload 1.0),
   HTTP APIs and Function URLs (payload 2.0), and Application Load Balancers, and answers `500` with problem details
   when the handler fails. `lambdaStreamingHttpHandler` streams the response of a Function URL. `lambdaSqsHandler`
   returns partial batch failures, and processes a FIFO queue in order. `lambdaSnsHandler`, `lambdaEventBridgeHandler`
   and `lambdaScheduleHandler` serve the other triggers, and `lambdaHandler` serves a function with several triggers.
   The event mappers are exported too (`fromSqsEvent`, `toSqsBatchResponse`, `toApiGatewayV2Result`, `awsEventSource`
-  and others), and `@catalyst-ts/runtime-lambda/testing` builds events for tests. `@types/aws-lambda` is a peer
-  dependency.
+  and others), and `@catalyst-ts/runtime-lambda/testing` builds events for tests. `@types/aws-lambda` (8.10.92 or
+  later) is an optional peer dependency, for the event types in TypeScript. Version 0.2.0 of this package was a broken
+  preview, and `@catalyst-ts/aws-events` 0.2.0 is merged into it.
+- The README has a dependency rule: no third-party runtime dependencies, and third-party packages only as peer
+  dependencies, optional unless the package cannot run without them. `npm run check:dependencies` checks it in CI.
 
 ### Changed
 

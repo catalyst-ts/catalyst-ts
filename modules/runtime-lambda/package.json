@@ -43,7 +43,15 @@
     "@catalyst-ts/runtime": "^0.2.0",
     "@catalyst-ts/security-principal": "^0.2.0"
   },
-  "peerDependencies": {
+  "devDependencies": {
     "@types/aws-lambda": "^8.10.165"
+  },
+  "peerDependencies": {
+    "@types/aws-lambda": "^8.10.92"
+  },
+  "peerDependenciesMeta": {
+    "@types/aws-lambda": {
+      "optional": true
+    }
   }
 }

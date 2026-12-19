@@ -81,11 +81,26 @@ policies.
   lowers files that use decorators with esbuild first. The plan is to make plain functions the main API, with the
   decorators as an optional short form (see the [roadmap](docs/ROADMAP.md)).
 
+## Dependencies
+
+The packages have no third-party runtime dependencies: they depend only on other `@catalyst-ts/*` packages and on the
+built-ins of the platform. A third-party package comes only with a feature that you choose:
+
+- It is always a **peer dependency**, so your application has one copy of it, in the version that you choose.
+- It is **optional**, unless the package cannot run without it. `@types/aws-lambda` is an optional peer of
+  `@catalyst-ts/runtime-lambda`: install it for the event types in TypeScript. A library that only one feature uses,
+  such as a schema validator, is imported only from its own entry point, so you need it only when you import that entry
+  point.
+- A **required** peer is only for a package that exists to connect to that library, such as a bridge to the
+  OpenTelemetry API. You opt in when you install that package.
+
+`npm run check:dependencies` checks this rule in CI.
+
 ## Development
 
 ```sh
 npm install
-npm run check        # format and lint check, type check, tests, build, the README examples and the changelog
+npm run check        # format and lint check, type check, tests, build, README examples, changelog, dependency rule
 npm test             # tests only (Vitest)
 npm run build        # tsc -b, writes modules/*/dist
 npm run format       # Biome
@@ -93,6 +108,7 @@ npm run lint         # Biome, and Oxlint with the type-aware rules in .oxlintrc.
 npm run knip         # unused files, exports and dependencies, and dependencies that are not listed
 npm run check:readmes  # type checks and runs the TypeScript examples of the READMEs
 npm run check:changelog # checks the format of CHANGELOG.md
+npm run check:dependencies # checks the dependency rule of the packages
 npm run check:packages # builds, then checks each package with publint and arethetypeswrong
 npm run test:coverage  # tests with a coverage report in coverage/
 ```
