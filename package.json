@@ -10,6 +10,7 @@
     "modules/mcp-api",
     "modules/messages-api",
     "modules/registry",
+    "modules/repository",
     "modules/runtime",
     "modules/security-principal",
     "modules/stereotypes"

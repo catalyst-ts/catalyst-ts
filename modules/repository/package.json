@@ -1,0 +1,44 @@
+{
+  "name": "@catalyst-ts/repository",
+  "version": "0.1.0",
+  "description": "Connection templates, health checks, SQL and CRUD repository interfaces",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    },
+    "./testing": {
+      "catalyst-source": "./testing.ts",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
+    "directory": "modules/repository"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/filters": "^0.1.0",
+    "@catalyst-ts/logger-api": "^0.1.0",
+    "@catalyst-ts/registry": "^0.1.0"
+  }
+}

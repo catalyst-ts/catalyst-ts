@@ -23,6 +23,9 @@
       "path": "modules/registry"
     },
     {
+      "path": "modules/repository"
+    },
+    {
       "path": "modules/runtime"
     },
     {
