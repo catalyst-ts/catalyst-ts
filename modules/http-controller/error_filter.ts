@@ -1,0 +1,81 @@
+import { auditDetailOf } from '@catalyst-ts/audit'
+import { type Filter, unwrap } from '@catalyst-ts/filters'
+import {
+  ContentTooLargeError,
+  type HttpApiRequest,
+  type HttpApiResponse,
+  NotAcceptableError,
+} from '@catalyst-ts/http-api'
+import { getLibraryLogger, type Logger } from '@catalyst-ts/logger-api'
+
+import { HttpError, problemResponse } from './problem.ts'
+
+/**
+ * Options for {@link ErrorFilter}.
+ */
+export interface ErrorFilterOptions {
+  /** The logger. The default is the library logger of `@catalyst-ts/http-controller`. */
+  readonly logger?: Logger
+  /** Maps an error of your own to an {@link HttpError}. Return undefined for the default handling. */
+  readonly mapError?: (error: unknown) => HttpError | undefined
+}
+
+/**
+ * Converts each error to an RFC 9457 problem details response (`application/problem+json`).
+ *
+ * - An {@link HttpError} gives its status, problem details and headers.
+ * - `NotAcceptableError` gives 406, and `ContentTooLargeError` gives 413.
+ * - Any other error gives 500 with no detail, so no internal data goes to the client. The error is logged.
+ *
+ * Each problem gets a `requestId` extension, so a client can report it. The audit detail of an `AuditableError` is
+ * copied to the response, so an audit filter in front of this filter records it.
+ */
+export class ErrorFilter<Principal, Context>
+  implements Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context>
+{
+  readonly #options: ErrorFilterOptions
+  readonly #logger: Logger
+
+  constructor(options: ErrorFilterOptions = {}) {
+    this.#options = options
+    this.#logger = options.logger ?? getLibraryLogger('@catalyst-ts/http-controller')
+  }
+
+  async failure(request: HttpApiRequest<unknown, Principal>, error: unknown): Promise<HttpApiResponse> {
+    const original = unwrap(error)
+    const httpError = this.#toHttpError(original)
+    const context = { requestId: request.requestId, method: request.method, path: request.path }
+    if (httpError === undefined) {
+      this.#logger.error('Request failed', { ...context, error: original })
+    } else if (httpError.status >= 500) {
+      this.#logger.error(httpError.message, { ...context, status: httpError.status, error: original })
+    } else {
+      this.#logger.info(httpError.message, { ...context, status: httpError.status })
+    }
+
+    const problem = httpError?.toProblem() ?? { title: 'Internal Server Error', status: 500 }
+    const response = problemResponse({ ...problem, requestId: request.requestId }, httpError?.headers)
+    const detail = auditDetailOf(original)
+    if (detail !== undefined) {
+      response.addAuditDetail(detail)
+    }
+    return response
+  }
+
+  #toHttpError(error: unknown): HttpError | undefined {
+    if (error instanceof HttpError) {
+      return error
+    }
+    const mapped = this.#options.mapError?.(error)
+    if (mapped !== undefined) {
+      return mapped
+    }
+    if (error instanceof NotAcceptableError) {
+      return new HttpError(406, { message: error.message, extensions: { supported: error.supported } })
+    }
+    if (error instanceof ContentTooLargeError) {
+      return new HttpError(413, { message: error.message, detail: error.message })
+    }
+    return undefined
+  }
+}

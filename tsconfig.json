@@ -14,6 +14,9 @@
       "path": "modules/http-api"
     },
     {
+      "path": "modules/http-controller"
+    },
+    {
       "path": "modules/logger-api"
     },
     {

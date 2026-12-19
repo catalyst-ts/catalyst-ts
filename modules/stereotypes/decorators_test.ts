@@ -150,6 +150,7 @@ describe('Stereotype Decorators', () => {
         'api/v1/users/{userId}/orders/{orderId}',
         'events/user.profile.{action}',
         'notifications/email/{template}/send',
+        'files/{path+}', // greedy parameter
       ]
 
       validPatterns.forEach((pattern) => {
@@ -170,6 +171,8 @@ describe('Stereotype Decorators', () => {
         'user@domain', // @ symbol
         'api$endpoint', // $ symbol
         'user+profile', // + symbol
+        'files/{+}', // greedy parameter without a name
+        'files/{pa+th}', // + inside a name
         'api#endpoint', // # symbol
         'user?profile', // ? symbol
         'api=endpoint', // = symbol

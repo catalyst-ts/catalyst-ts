@@ -129,3 +129,23 @@ describe('HttpApiResponse audit detail', () => {
     expect(HttpApiResponse.of({ statusCode: 204, headers: {} }).getAuditDetail()).toBeUndefined()
   })
 })
+
+describe('HttpApiRequest.withRoute', () => {
+  it('copies the request with the route, and keeps the parsed body', () => {
+    const request = new HttpApiRequest<{ a: number }>({
+      raw: {
+        method: 'POST',
+        url: 'https://x/orders/7',
+        headers: { 'Content-Type': ['application/json'] },
+        body: '{"a":1}',
+      },
+    })
+    const body = request.body
+    const routed = request.withRoute({ route: '/orders/{id}', path: '/orders/7', parameters: { id: '7' } })
+    expect(routed.route).toBe('/orders/{id}')
+    expect(routed.getPathParameter('id')).toBe('7')
+    expect(routed.requestId).toBe(request.requestId)
+    expect(routed.body).toBe(body)
+    expect(request.route).toBeUndefined()
+  })
+})

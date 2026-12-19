@@ -172,7 +172,10 @@ export function isValidMappingPattern(pattern: string): boolean {
   if (pattern.includes('..') || pattern.includes('//')) return false
 
   // Must start with a letter and only contain valid characters
-  return /^[a-zA-Z]([a-zA-Z0-9_\-/.{}]*[a-zA-Z0-9_\-}])?$/.test(pattern)
+  // A '+' is allowed only at the end of a parameter name, for a greedy parameter such as '{path+}'
+  if (/\+(?!})/.test(pattern) || pattern.includes('{+')) return false
+
+  return /^[a-zA-Z]([a-zA-Z0-9_\-/.{}+]*[a-zA-Z0-9_\-}])?$/.test(pattern)
 }
 
 /**

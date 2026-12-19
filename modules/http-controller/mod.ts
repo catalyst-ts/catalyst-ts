@@ -1,0 +1,20 @@
+/**
+ * HTTP controllers on `@catalyst-ts/http-api`: a dispatcher from routes and controller classes to handlers,
+ * RFC 9457 problem details for errors, and the filters around it.
+ *
+ * A typical chain, outside to inside:
+ *
+ * 1. `CorsFilter`: answers preflight requests, adds CORS headers.
+ * 2. `HealthFilter`, `MetadataFilter`: public endpoints, before authentication.
+ * 3. An audit filter, then `ErrorFilter`: errors become problem details, and the audit sees the final response.
+ * 4. Authentication and the login policy.
+ * 5. `HttpDispatcher.dispatch` as the target.
+ *
+ * @module
+ */
+export * from './controllers.ts'
+export * from './cors_filter.ts'
+export * from './dispatcher.ts'
+export * from './endpoint_filters.ts'
+export * from './error_filter.ts'
+export * from './problem.ts'

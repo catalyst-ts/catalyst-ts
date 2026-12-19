@@ -469,6 +469,38 @@ export class HttpApiRequest<T = unknown, Principal = SecurityPrincipal> implemen
   }
 
   /**
+   * Returns a copy of the request with the route and path parameters of a route match, for example from a
+   * dispatcher that matches the path after the request was parsed. The copy keeps the body parsers and a parsed
+   * body.
+   *
+   * @param match - The route match
+   */
+  withRoute(match: RouteMatchResult): HttpApiRequest<T, Principal> {
+    const copy = new HttpApiRequest<T, Principal>(
+      {
+        method: this.method,
+        url: this.url,
+        route: match.route,
+        path: this.path,
+        pathParameters: { ...match.parameters },
+        queryParameters: this.queryParameters,
+        headers: this.headers,
+        principal: this.principal,
+        requestId: this.requestId,
+        correlationId: this.correlationId,
+        traceContext: this.traceContext,
+        contentType: this.contentType,
+        accept: this.accept,
+        rawBody: this.rawBody,
+      },
+      { bodyParsers: this.#bodyParsers, maxBodySize: this.#maxBodySize },
+    )
+    copy.#parsed = this.#parsed
+    copy.#body = this.#body
+    return copy
+  }
+
+  /**
    * Returns the header value for the given header name.
    * If multiple values are present, returns the first one.
    * Returns undefined if the header is not found.

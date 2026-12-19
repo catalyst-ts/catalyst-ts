@@ -1,0 +1,349 @@
+import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
+import { DefaultRegistry, Scope } from '@catalyst-ts/registry'
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import {
+  ComponentCatalog,
+  defineComponent,
+  defineMapping,
+  registerComponents,
+  Stereotype,
+} from '@catalyst-ts/stereotypes'
+import { describe, expect, it, vi } from 'vitest'
+
+import { addControllers } from './controllers.ts'
+import { CorsFilter } from './cors_filter.ts'
+import { HttpDispatcher } from './dispatcher.ts'
+import { HealthFilter, MetadataFilter } from './endpoint_filters.ts'
+import { ErrorFilter } from './error_filter.ts'
+import { HttpError, PROBLEM_JSON, problemResponse, statusTitle } from './problem.ts'
+
+type Request = HttpApiRequest<unknown, SecurityPrincipal>
+
+function request(method: string, path: string, headers: Record<string, string[]> = {}, body?: string): Request {
+  return new HttpApiRequest({
+    raw: { method, url: `https://api.example.com${path}`, headers, body, requestId: 'req-1' },
+  })
+}
+
+const json = (response: HttpApiResponse) => JSON.parse(response.rawBody as string)
+
+const ok = (body: unknown) => async () => ({ statusCode: 200, headers: {}, body })
+
+describe('HttpError and problem details', () => {
+  it('gives each audience its own part', () => {
+    const error = new HttpError(409, {
+      message: 'Order o-1 of customer c-7 is paid',
+      detail: 'The order is already paid',
+      type: 'https://example.com/problems/paid',
+      extensions: { orderId: 'o-1' },
+      auditDetail: { customer: 'c-7' },
+    })
+    expect(error.message).toBe('Order o-1 of customer c-7 is paid')
+    expect(error.toProblem()).toEqual({
+      orderId: 'o-1',
+      type: 'https://example.com/problems/paid',
+      title: 'Conflict',
+      status: 409,
+      detail: 'The order is already paid',
+    })
+    expect(error.getAuditDetail()).toEqual({ customer: 'c-7' })
+    expect(JSON.stringify(error.toProblem())).not.toContain('c-7')
+  })
+
+  it('has helpers and checks the status', () => {
+    expect(HttpError.notFound('No order').toProblem()).toEqual({ title: 'Not Found', status: 404, detail: 'No order' })
+    expect(HttpError.methodNotAllowed(['GET', 'POST']).headers).toEqual({ Allow: 'GET, POST' })
+    expect(HttpError.tooManyRequests(30).headers).toEqual({ 'Retry-After': '30' })
+    expect(HttpError.badRequest().message).toBe('Bad Request')
+    expect(HttpError.unauthorized().status).toBe(401)
+    expect(HttpError.forbidden().status).toBe(403)
+    expect(HttpError.conflict().status).toBe(409)
+    expect(HttpError.unprocessable().title).toBe('Unprocessable Content')
+    expect(statusTitle(499)).toBe('Error')
+    expect(() => new HttpError(200)).toThrow("Invalid HTTP error status: '200'")
+  })
+
+  it('makes an application/problem+json response', () => {
+    const response = problemResponse({ title: 'Gone', status: 410 }, { 'retry-after': '5' })
+    expect(response.statusCode).toBe(410)
+    expect(response.headers['Content-Type']).toEqual([PROBLEM_JSON])
+    expect(response.headers['Retry-After']).toEqual(['5'])
+    expect(json(response)).toEqual({ title: 'Gone', status: 410 })
+  })
+})
+
+describe('HttpDispatcher', () => {
+  const dispatcher = () =>
+    new HttpDispatcher()
+      .route('GET', '/orders', ok(['o-1']))
+      .route('POST', '/orders', async () => ({ statusCode: 201, headers: {}, body: { id: 'o-2' } }))
+      .route('GET', '/orders/{id}', async (r) => ({ statusCode: 200, headers: {}, body: { id: r.pathParameters.id } }))
+      .route('GET', '/files/{path+}', async (r) => ({ statusCode: 200, headers: {}, body: r.pathParameters }))
+
+  it('routes by path and method, with path parameters', async () => {
+    const d = dispatcher()
+    expect(json(await d.dispatch(request('GET', '/orders/o-9')))).toEqual({ id: 'o-9' })
+    expect((await d.dispatch(request('POST', '/orders'))).statusCode).toBe(201)
+    expect(json(await d.dispatch(request('GET', '/files/a/b.txt')))).toEqual({ path: 'a/b.txt' })
+  })
+
+  it('uses a route matched at parse time', async () => {
+    const d = dispatcher()
+    const parsed = new HttpApiRequest<unknown, SecurityPrincipal>({
+      raw: { method: 'GET', url: 'https://x/orders/o-3', headers: {} },
+      matchRoute: d.matchRoute,
+    })
+    expect(parsed.route).toBe('/orders/{id}')
+    expect(json(await d.dispatch(parsed))).toEqual({ id: 'o-3' })
+  })
+
+  it('gives 404, and 405 with Allow', async () => {
+    const d = dispatcher()
+    await expect(d.dispatch(request('GET', '/nothing'))).rejects.toMatchObject({ status: 404 })
+    await expect(d.dispatch(request('DELETE', '/orders'))).rejects.toMatchObject({
+      status: 405,
+      headers: { Allow: 'GET, HEAD, OPTIONS, POST' },
+    })
+  })
+
+  it('answers HEAD with the GET headers and no body, and OPTIONS with Allow', async () => {
+    const d = dispatcher()
+    const head = await d.dispatch(request('HEAD', '/orders'))
+    expect(head.statusCode).toBe(200)
+    expect(head.rawBody).toBeUndefined()
+    expect(head.headers['Content-Type']).toEqual(['application/json'])
+    const options = await d.dispatch(request('OPTIONS', '/orders/1'))
+    expect(options.statusCode).toBe(204)
+    expect(options.headers.Allow).toEqual(['GET, HEAD, OPTIONS'])
+  })
+
+  it('negotiates the content type with the Accept header', async () => {
+    const d = dispatcher()
+    await expect(d.dispatch(request('GET', '/orders', { Accept: ['text/csv'] }))).rejects.toBeInstanceOf(
+      NotAcceptableError,
+    )
+  })
+
+  it('rejects duplicate routes and versions without a version header', () => {
+    expect(() => dispatcher().route('GET', '/orders', ok(1))).toThrow("Route already has a handler: 'GET /orders'")
+    expect(() => new HttpDispatcher().route('GET', '/a', ok(1), { version: '1' })).toThrow(
+      "Route 'GET /a' has a version, but the dispatcher has no version header",
+    )
+  })
+
+  it('selects the version with a header', async () => {
+    const d = new HttpDispatcher({ versionHeader: 'Api-Version' })
+      .route('GET', '/orders', ok('v1'), { version: '1' })
+      .route('GET', '/orders', ok('v2'), { version: '2' })
+      .route('GET', '/orders', ok('v10'), { version: '10' })
+    const v2 = await d.dispatch(request('GET', '/orders', { 'Api-Version': ['2'] }))
+    expect(json(v2)).toBe('v2')
+    expect(v2.headers['api-version']).toEqual(['2'])
+    expect(v2.headers.Vary).toEqual(['Api-Version'])
+    expect(json(await d.dispatch(request('GET', '/orders')))).toBe('v10')
+    await expect(d.dispatch(request('GET', '/orders', { 'Api-Version': ['3'] }))).rejects.toMatchObject({
+      status: 400,
+      extensions: { supportedVersions: ['1', '2', '10'] },
+    })
+
+    const pinned = new HttpDispatcher({ versionHeader: 'Api-Version', defaultVersion: '1' })
+      .route('GET', '/a', ok('v1'), { version: '1' })
+      .route('GET', '/a', ok('v2'), { version: '2' })
+    expect(json(await pinned.dispatch(request('GET', '/a')))).toBe('v1')
+  })
+
+  it('adds the mapped methods of a controller', async () => {
+    class OrderController {
+      readonly prefix = 'order'
+      async get(r: Request) {
+        return { statusCode: 200, headers: {}, body: `${this.prefix} ${r.pathParameters.id}` }
+      }
+      async change(r: Request) {
+        return { statusCode: 200, headers: {}, body: `${r.method} ${r.pathParameters.id}` }
+      }
+    }
+    const catalog = new ComponentCatalog()
+    defineComponent(OrderController, { stereotype: Stereotype.Controller, metadata: { path: 'v1' }, catalog })
+    defineMapping(OrderController, 'get', 'orders/{id}', { method: 'GET' })
+    defineMapping(OrderController, 'change', 'orders/{id}', { method: ['PUT', 'PATCH'] })
+
+    const d = new HttpDispatcher().addController(OrderController, () => new OrderController())
+    expect(json(await d.dispatch(request('GET', '/v1/orders/7')))).toBe('order 7')
+    expect(json(await d.dispatch(request('PATCH', '/v1/orders/7')))).toBe('PATCH 7')
+    expect(d.routes().map((r) => `${r.method} ${r.pattern} ${String(r.metadata.handler)}`)).toEqual([
+      'GET /v1/orders/{id} get',
+      'PUT /v1/orders/{id} change',
+      'PATCH /v1/orders/{id} change',
+    ])
+
+    class Empty {}
+    expect(() => new HttpDispatcher().addController(Empty, () => new Empty())).toThrow(
+      "Controller 'Empty' has no mappings",
+    )
+    class NoMethod {
+      async run() {
+        return { statusCode: 204, headers: {} }
+      }
+    }
+    defineMapping(NoMethod, 'run', 'run')
+    expect(() => new HttpDispatcher().addController(NoMethod, () => new NoMethod())).toThrow(
+      "Mapping 'run' of 'NoMethod' has no HTTP method",
+    )
+  })
+
+  it('adds the controllers of a catalog from the registry, one instance per request', async () => {
+    const created = vi.fn()
+    class PingController {
+      constructor() {
+        created()
+      }
+      async ping() {
+        return { statusCode: 200, headers: {}, body: 'pong' }
+      }
+    }
+    const catalog = new ComponentCatalog()
+    defineComponent(PingController, { stereotype: Stereotype.Controller, name: 'ping', scope: Scope.Event, catalog })
+    defineMapping(PingController, 'ping', 'ping', { method: 'GET' })
+    const registry = new DefaultRegistry()
+    registerComponents(registry, { catalog })
+
+    const d = new HttpDispatcher()
+    expect(addControllers(d, registry, { catalog })).toEqual(['ping'])
+    expect(json(await d.dispatch(request('GET', '/ping')))).toBe('pong')
+    await d.dispatch(
+      new HttpApiRequest({ raw: { method: 'GET', url: 'https://x/ping', headers: {}, requestId: 'r2' } }),
+    )
+    expect(created).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ErrorFilter', () => {
+  const chain = (error: unknown, mapError?: (error: unknown) => HttpError | undefined) =>
+    new DefaultFilterChainBuilder<Request, HttpApiResponse, undefined>()
+      .addFilter<Request, HttpApiResponse>(new ErrorFilter({ mapError }))
+      .setTarget(async () => {
+        throw error
+      })
+      .build()
+
+  it('sends an HttpError as problem details, with its headers and audit detail', async () => {
+    const error = HttpError.methodNotAllowed(['GET'], { auditDetail: { tried: 'DELETE' } })
+    const response = await chain(error).execute(request('DELETE', '/x'), undefined)
+    expect(response.statusCode).toBe(405)
+    expect(response.headers.Allow).toEqual(['GET'])
+    expect(json(response)).toEqual({ title: 'Method Not Allowed', status: 405, requestId: 'req-1' })
+    expect(response.getAuditDetail()).toEqual({ tried: 'DELETE' })
+  })
+
+  it('hides the details of an unknown error', async () => {
+    const response = await chain(new Error('password=secret')).execute(request('GET', '/x'), undefined)
+    expect(response.statusCode).toBe(500)
+    expect(response.rawBody).not.toContain('secret')
+    expect(json(response)).toEqual({ title: 'Internal Server Error', status: 500, requestId: 'req-1' })
+  })
+
+  it('maps http-api errors and errors of your own', async () => {
+    expect(
+      (await chain(new NotAcceptableError(['application/json'])).execute(request('GET', '/x'), undefined)).statusCode,
+    ).toBe(406)
+    class Missing extends Error {}
+    const mapped = await chain(new Missing('m'), (e) =>
+      e instanceof Missing ? HttpError.notFound() : undefined,
+    ).execute(request('GET', '/x'), undefined)
+    expect(mapped.statusCode).toBe(404)
+  })
+})
+
+describe('CorsFilter', () => {
+  const build = (filter: CorsFilter<SecurityPrincipal, undefined>, target = vi.fn(ok('data'))) => ({
+    target,
+    chain: new DefaultFilterChainBuilder<Request, HttpApiResponse, undefined>()
+      .addFilter<Request, HttpApiResponse>(filter)
+      .addFilter<Request, HttpApiResponse>(new ErrorFilter())
+      .setTarget(async (r) => await new HttpDispatcher().route('GET', '/data', target).dispatch(r))
+      .build(),
+  })
+  const preflight = (origin: string) =>
+    request('OPTIONS', '/data', { Origin: [origin], 'Access-Control-Request-Method': ['GET'] })
+
+  it('answers a preflight before the other filters and the target', async () => {
+    const { chain, target } = build(new CorsFilter({ origins: ['https://app.example.com'], credentials: true }))
+    const response = await chain.execute(preflight('https://app.example.com'), undefined)
+    expect(response.statusCode).toBe(204)
+    expect(response.headers).toMatchObject({
+      'Access-Control-Allow-Origin': ['https://app.example.com'],
+      'Access-Control-Allow-Credentials': ['true'],
+      'Access-Control-Allow-Methods': ['GET, HEAD, POST, PUT, PATCH, DELETE'],
+      'Access-Control-Allow-Headers': ['Authorization, Content-Type, Accept'],
+      'Access-Control-Max-Age': ['600'],
+      Vary: ['Origin'],
+    })
+    expect(target).not.toHaveBeenCalled()
+
+    const refused = await chain.execute(preflight('https://evil.example.com'), undefined)
+    expect(refused.statusCode).toBe(204)
+    expect(refused.headers['Access-Control-Allow-Origin']).toBeUndefined()
+  })
+
+  it('adds the headers to normal and error responses', async () => {
+    const { chain } = build(new CorsFilter({ origins: (o) => o.endsWith('.example.com'), exposeHeaders: ['X-Total'] }))
+    const response = await chain.execute(request('GET', '/data', { Origin: ['https://a.example.com'] }), undefined)
+    expect(response.headers['Access-Control-Allow-Origin']).toEqual(['https://a.example.com'])
+    expect(response.headers['Access-Control-Expose-Headers']).toEqual(['X-Total'])
+    expect(response.headers.Vary).toEqual(['Origin'])
+
+    const missing = await chain.execute(request('GET', '/none', { Origin: ['https://a.example.com'] }), undefined)
+    expect(missing.statusCode).toBe(404)
+    expect(missing.headers['Access-Control-Allow-Origin']).toEqual(['https://a.example.com'])
+
+    const any = build(new CorsFilter({ origins: '*' }))
+    const star = await any.chain.execute(request('GET', '/data', { Origin: ['https://x.org'] }), undefined)
+    expect(star.headers['Access-Control-Allow-Origin']).toEqual(['*'])
+    expect(() => new CorsFilter({ origins: '*', credentials: true })).toThrow(
+      "CORS credentials need a list of origins, not '*'",
+    )
+  })
+})
+
+describe('HealthFilter and MetadataFilter', () => {
+  const chain = (filter: HealthFilter<SecurityPrincipal, undefined> | MetadataFilter<SecurityPrincipal, undefined>) =>
+    new DefaultFilterChainBuilder<Request, HttpApiResponse, undefined>()
+      .addFilter<Request, HttpApiResponse>(filter)
+      .setTarget(async () => await new HttpDispatcher().route('GET', '/x', ok('target')).dispatch(request('GET', '/x')))
+      .build()
+
+  it('answers the health endpoint with 200 or 503', async () => {
+    let status: 'OK' | 'ERROR' = 'OK'
+    const c = chain(new HealthFilter({ check: async () => ({ status, dependencies: [{ key: 'db' }] }) }))
+    const healthy = await c.execute(request('GET', '/health'), undefined)
+    expect(healthy.statusCode).toBe(200)
+    expect(healthy.headers['Cache-Control']).toEqual(['no-store'])
+    expect(json(healthy)).toEqual({ status: 'OK', dependencies: [{ key: 'db' }] })
+    status = 'ERROR'
+    expect((await c.execute(request('GET', '/health'), undefined)).statusCode).toBe(503)
+    expect(json(await c.execute(request('GET', '/x'), undefined))).toBe('target')
+
+    const broken = chain(
+      new HealthFilter({
+        path: '/ready',
+        statusOnly: true,
+        check: async () => {
+          throw new Error('x')
+        },
+      }),
+    )
+    const response = await broken.execute(request('GET', '/ready'), undefined)
+    expect(response.statusCode).toBe(503)
+    expect(json(response)).toEqual({ status: 'ERROR' })
+  })
+
+  it('serves the API description with the deployed version, loaded once', async () => {
+    const document = vi.fn(async () => ({ openapi: '3.1.0', info: { title: 'Orders', version: '0.0.0' } }))
+    const c = chain(new MetadataFilter({ document, version: '1.4.2' }))
+    const response = await c.execute(request('GET', '/openapi.json'), undefined)
+    expect(json(response)).toEqual({ openapi: '3.1.0', info: { title: 'Orders', version: '1.4.2' } })
+    await c.execute(request('GET', '/openapi.json'), undefined)
+    expect(document).toHaveBeenCalledTimes(1)
+  })
+})

@@ -1,0 +1,43 @@
+{
+  "name": "@catalyst-ts/http-controller",
+  "version": "0.1.0",
+  "description": "HTTP controllers: route dispatcher, RFC 9457 problem details, error, CORS, health and metadata filters",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
+    "directory": "modules/http-controller"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/audit": "^0.1.0",
+    "@catalyst-ts/filters": "^0.1.0",
+    "@catalyst-ts/http-api": "^0.1.0",
+    "@catalyst-ts/logger-api": "^0.1.0",
+    "@catalyst-ts/registry": "^0.1.0",
+    "@catalyst-ts/security-principal": "^0.1.0",
+    "@catalyst-ts/stereotypes": "^0.1.0"
+  }
+}
