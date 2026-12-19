@@ -426,3 +426,20 @@ describe('HttpApiRequest', () => {
     })
   })
 })
+
+describe('HttpApiRequest trace context', () => {
+  it('reads the W3C trace context from the request headers', () => {
+    const request = createTestRequest({
+      headers: {
+        Traceparent: ['00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'],
+        tracestate: ['congo=t61rcWkgMzE', 'rojo=00f067aa0ba902b7'],
+      },
+    })
+    expect(request.traceContext).toEqual({
+      traceId: '0af7651916cd43dd8448eb211c80319c',
+      spanId: 'b7ad6b7169203331',
+      traceFlags: 1,
+      traceState: 'congo=t61rcWkgMzE,rojo=00f067aa0ba902b7',
+    })
+  })
+})

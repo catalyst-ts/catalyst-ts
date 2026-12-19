@@ -81,10 +81,42 @@ describe('OpenTelemetry Trace Context', () => {
       expect(parseTraceContext({ traceparent: [traceparent, traceparent] })).toBeUndefined()
     })
 
+    it('should parse headers as lists of values, as a parsed request has them', () => {
+      expect(parseTraceContext({ traceparent: [traceparent], tracestate: ['congo=t61rcWkgMzE'] })).toEqual({
+        traceId: '0af7651916cd43dd8448eb211c80319c',
+        spanId: 'b7ad6b7169203331',
+        traceFlags: 1,
+        traceState: 'congo=t61rcWkgMzE',
+      })
+      expect(parseTraceContext({ traceparent: [] })).toBeUndefined()
+    })
+
+    it('should join more than one tracestate header with commas', () => {
+      const context = parseTraceContext({ traceparent, tracestate: ['congo=t61rcWkgMzE', 'rojo=00f067aa0ba902b7'] })
+      expect(context?.traceState).toBe('congo=t61rcWkgMzE,rojo=00f067aa0ba902b7')
+      expect(parseTraceContext({ traceparent, tracestate: [] })?.traceState).toBeUndefined()
+    })
+
+    it('should return undefined for an all-zero trace id or parent id, or version ff', () => {
+      expect(parseTraceContext({ traceparent: `00-${'0'.repeat(32)}-b7ad6b7169203331-01` })).toBeUndefined()
+      expect(
+        parseTraceContext({ traceparent: `00-0af7651916cd43dd8448eb211c80319c-${'0'.repeat(16)}-01` }),
+      ).toBeUndefined()
+      expect(
+        parseTraceContext({ traceparent: 'ff-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01' }),
+      ).toBeUndefined()
+    })
+
+    it('should read the known fields of a later version, but not extra fields for version 00', () => {
+      const later = parseTraceContext({ traceparent: `cc-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01-what` })
+      expect(later?.traceId).toBe('0af7651916cd43dd8448eb211c80319c')
+      expect(parseTraceContext({ traceparent: `${traceparent}-what` })).toBeUndefined()
+    })
+
     it('should return undefined for a malformed traceparent header', () => {
       expect(parseTraceContext({ traceparent: '00-xyz-b7ad6b7169203331-01' })).toBeUndefined()
       expect(
-        parseTraceContext({ traceparent: '01-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01' }),
+        parseTraceContext({ traceparent: '01-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01x' }),
       ).toBeUndefined()
       expect(
         parseTraceContext({ traceparent: '00-0AF7651916CD43DD8448EB211C80319C-b7ad6b7169203331-01' }),

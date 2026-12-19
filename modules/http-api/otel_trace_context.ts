@@ -29,18 +29,37 @@ export interface TraceContext {
 
 const TRACEPARENT_HEADER = 'traceparent'
 const TRACESTATE_HEADER = 'tracestate'
-const TRACEPARENT_REGEX = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/
+// version-traceId-parentId-flags. A future version can add fields after the flags, see parseTraceparent.
+const TRACEPARENT_REGEX = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})(-.*)?$/
+const INVALID_TRACE_ID = '0'.repeat(32)
+const INVALID_SPAN_ID = '0'.repeat(16)
+
+/**
+ * Returns the only value of a header, or undefined when the header is missing or has more than one value.
+ */
+function singleValue(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) {
+    return value.length === 1 ? value[0] : undefined
+  }
+  return value
+}
 
 /**
  * Parses W3C Trace Context from HTTP headers.
- * Returns undefined if required headers are missing or invalid.
  *
- * @param headers Normalized HTTP headers
+ * Returns undefined when the `traceparent` header is missing **or** invalid: more than one `traceparent` header, a
+ * malformed value, version `ff`, or a trace id or parent id of all zeros. The specification treats both cases the
+ * same: the receiver ignores the headers and starts a new trace, for example with `buildTraceContext()`. Use the
+ * headers directly if you must tell the cases apart, for example for metrics.
+ *
+ * More than one `tracestate` header is allowed: the values are joined with commas (RFC 9110, section 5.3).
+ *
+ * @param headers HTTP headers with lowercase names, each with one value or a list of values
  * @returns TraceContext if valid, undefined otherwise
  */
 export function parseTraceContext(headers: Record<string, string | string[]>): TraceContext | undefined {
-  const traceparent = headers[TRACEPARENT_HEADER]
-  if (traceparent === undefined || Array.isArray(traceparent)) {
+  const traceparent = singleValue(headers[TRACEPARENT_HEADER])
+  if (traceparent === undefined) {
     return undefined
   }
 
@@ -49,13 +68,18 @@ export function parseTraceContext(headers: Record<string, string | string[]>): T
     return undefined
   }
 
-  const [, traceId, spanId, flags] = matches
-  const traceFlags = parseInt(flags, 16)
-
-  const traceState = headers[TRACESTATE_HEADER]
-  if (traceState && Array.isArray(traceState)) {
+  const [, version, traceId, spanId, flags, rest] = matches
+  // Version 00 has exactly four fields. A later version may add fields, so only its first four are read.
+  if (version === 'ff' || (version === '00' && rest !== undefined)) {
     return undefined
   }
+  if (traceId === INVALID_TRACE_ID || spanId === INVALID_SPAN_ID) {
+    return undefined
+  }
+  const traceFlags = parseInt(flags, 16)
+
+  const tracestate = headers[TRACESTATE_HEADER]
+  const traceState = Array.isArray(tracestate) ? tracestate.join(',') || undefined : tracestate
 
   return {
     traceId,
