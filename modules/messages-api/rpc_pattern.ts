@@ -1,3 +1,4 @@
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { CommandMessageAttributes } from './command_message.ts'
 import type { BasicMessage } from './basic_message.ts'
 import type { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
@@ -47,7 +48,7 @@ export type RPCMessageAttributes = CommandMessageAttributes & ReturnAddressAttri
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
-export interface RPCMessage<Body = RPC, Principal = unknown>
+export interface RPCMessage<Body = RPC, Principal = SecurityPrincipal>
   extends BasicMessage<Body, Principal, RPCMessageAttributes> {}
 
 /**
@@ -85,5 +86,5 @@ export type RPCResultMessageAttributes = DocumentMessageAttributes & Correlation
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
-export interface RPCResultMessage<Body = RPCResult, Principal = unknown>
+export interface RPCResultMessage<Body = RPCResult, Principal = SecurityPrincipal>
   extends BasicMessage<Body, Principal, RPCResultMessageAttributes> {}

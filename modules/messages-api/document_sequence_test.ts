@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { DocumentSequence } from './document_sequence.ts'
 import { DocumentSequenceSender } from './document_sequence_sender.ts'
 import type { MessageAttributes } from './message_attributes.ts'
-import type { MessageSender } from './message_sender.ts'
+import type { MessageSender, MessageSenderOptions } from './message_sender.ts'
 import type { DocumentSequenceMessage } from './document_sequence.ts'
 import type { DocumentEnvelope } from './document_message.ts'
 
@@ -18,7 +18,7 @@ interface TestAttributes extends MessageAttributes {
   priority: number
 }
 
-type TestSender = MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>>
+type TestSender = MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>, string>>
 
 describe('DocumentSequence', () => {
   let documents: TestDocument[]
@@ -188,7 +188,7 @@ describe('DocumentSequenceSender', () => {
   let documents: TestDocument[]
   let sequence: DocumentSequence<TestDocument>
   let channelSender: TestSender
-  let sequenceSender: DocumentSequenceSender<TestDocument>
+  let sequenceSender: DocumentSequenceSender<TestDocument, MessageSenderOptions, string>
 
   beforeEach(() => {
     documents = [
@@ -308,7 +308,7 @@ describe('DocumentSequenceSender', () => {
 
   describe('error handling', () => {
     it('should propagate channel sender errors', async () => {
-      const errorSender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>>> = {
+      const errorSender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<TestDocument>, string>> = {
         sendMessage: vi.fn<TestSender['sendMessage']>(async () => {
           throw new Error('Channel error')
         }),

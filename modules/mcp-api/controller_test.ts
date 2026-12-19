@@ -27,7 +27,7 @@ const person: McpResource<Principal> = {
   readResource: async (request) => McpResourceResult.json(request.uri, { id: request.uriParameters.id }),
 }
 
-const summarize: McpPrompt = {
+const summarize: McpPrompt<Principal> = {
   getPrompt: async (request) => McpPromptResult.userText(`Summarize ${request.arguments.topic}`),
 }
 

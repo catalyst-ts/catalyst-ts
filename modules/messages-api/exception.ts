@@ -1,3 +1,4 @@
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { DocumentMessageAttributes } from './document_message.ts'
 import type { BasicMessage } from './basic_message.ts'
 import type { CorrelationIdentifierAttributes, MessageExceptionAttributes } from './message_attributes.ts'
@@ -57,5 +58,5 @@ export type ExceptionMessageAttributes = DocumentMessageAttributes &
  * Guaranteed delivery of exception messages is important to ensure that the sender is aware of issues and can
  * take necessary actions to address them.
  */
-export interface ExceptionMessage<Body = ExceptionDetails, Principal = unknown>
+export interface ExceptionMessage<Body = ExceptionDetails, Principal = SecurityPrincipal>
   extends BasicMessage<Body, Principal, ExceptionMessageAttributes> {}

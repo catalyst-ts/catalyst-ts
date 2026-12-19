@@ -1,3 +1,4 @@
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { CommandMessageAttributes } from './command_message.ts'
 import type { DocumentEnvelope, DocumentMessageAttributes } from './document_message.ts'
 import type { BasicMessage } from './basic_message.ts'
@@ -48,7 +49,7 @@ export type RemoteQueryMessageAttributes = CommandMessageAttributes &
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
-export interface RemoteQueryMessage<Body = RemoteQuery, Principal = unknown>
+export interface RemoteQueryMessage<Body = RemoteQuery, Principal = SecurityPrincipal>
   extends BasicMessage<Body, Principal, RemoteQueryMessageAttributes> {}
 
 /**
@@ -76,5 +77,5 @@ export type QueryResultMessageAttributes = DocumentMessageAttributes & Correlati
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
-export interface QueryResultMessage<Body = DocumentEnvelope, Principal = unknown>
+export interface QueryResultMessage<Body = DocumentEnvelope, Principal = SecurityPrincipal>
   extends BasicMessage<Body, Principal, QueryResultMessageAttributes> {}

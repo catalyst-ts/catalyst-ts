@@ -1,10 +1,11 @@
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { McpClientCapabilities, McpImplementation, McpInputResponses, McpMeta, McpRequestId } from './protocol.ts'
 
 /**
  * The fields that all MCP requests to a controller have. The request does not depend on a transport: an endpoint
  * maps the HTTP request (or a stdio message) and the JSON-RPC message into it.
  */
-export interface McpRequestType<Principal = unknown> {
+export interface McpRequestType<Principal = SecurityPrincipal> {
   /**
    * The JSON-RPC request id.
    */
@@ -76,7 +77,7 @@ export interface McpRequestType<Principal = unknown> {
 /**
  * A `tools/call` request.
  */
-export interface McpToolRequest<Arguments = Record<string, unknown>, Principal = unknown>
+export interface McpToolRequest<Arguments = Record<string, unknown>, Principal = SecurityPrincipal>
   extends McpRequestType<Principal> {
   readonly kind: 'tool'
 
@@ -95,7 +96,7 @@ export interface McpToolRequest<Arguments = Record<string, unknown>, Principal =
 /**
  * A `resources/read` request.
  */
-export interface McpResourceRequest<Principal = unknown> extends McpRequestType<Principal> {
+export interface McpResourceRequest<Principal = SecurityPrincipal> extends McpRequestType<Principal> {
   readonly kind: 'resource'
 
   /**
@@ -118,7 +119,7 @@ export interface McpResourceRequest<Principal = unknown> extends McpRequestType<
 /**
  * A `prompts/get` request.
  */
-export interface McpPromptRequest<Principal = unknown> extends McpRequestType<Principal> {
+export interface McpPromptRequest<Principal = SecurityPrincipal> extends McpRequestType<Principal> {
   readonly kind: 'prompt'
 
   /**
@@ -135,5 +136,5 @@ export interface McpPromptRequest<Principal = unknown> extends McpRequestType<Pr
 /**
  * An MCP request that the endpoint routes to a controller.
  */
-export type McpRequest<Principal = unknown> =
+export type McpRequest<Principal = SecurityPrincipal> =
   McpToolRequest<Record<string, unknown>, Principal> | McpResourceRequest<Principal> | McpPromptRequest<Principal>

@@ -13,7 +13,7 @@ import { _diag } from '@catalyst-ts/logger-api/internal'
 /**
  * An in-memory channel for testing and development purposes.
  */
-export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
+export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessage> {
   private readonly receivers: Array<MessageReceiver<Message>>
   private messages: Array<Message>
 
@@ -23,10 +23,10 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
    * @param maxBufferSize - The maximum number of messages that are cached before they are 'flushed'
    */
   private readonly name: string
-  private readonly principal: string
+  private readonly principal: Message['principal']
   private readonly maxBufferSize: number
 
-  constructor(name: string, principal: string, maxBufferSize: number = 1) {
+  constructor(name: string, principal: Message['principal'], maxBufferSize: number = 1) {
     this.name = name
     this.principal = principal
     this.maxBufferSize = maxBufferSize
@@ -104,7 +104,9 @@ export class InMemoryChannel<Message extends BasicMessage = BasicMessage> {
 /**
  * An in-memory channel sender, will queue messages with an in memory channel.
  */
-export class InMemoryChannelSender<Message extends BasicMessage = BasicMessage> implements MessageSender<Message> {
+export class InMemoryChannelSender<Message extends BasicMessage<unknown, unknown> = BasicMessage>
+  implements MessageSender<Message>
+{
   private readonly channel: InMemoryChannel<Message>
 
   constructor(channel: InMemoryChannel<Message>) {

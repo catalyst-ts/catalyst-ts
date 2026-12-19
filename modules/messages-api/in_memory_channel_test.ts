@@ -10,7 +10,7 @@ import { _diag } from '@catalyst-ts/logger-api/internal'
 interface TestMessageBody {
   text: string
 }
-type TestMessage = BasicMessage<TestMessageBody>
+type TestMessage = BasicMessage<TestMessageBody, string>
 
 describe('InMemoryChannel', () => {
   let channel: InMemoryChannel<TestMessage>

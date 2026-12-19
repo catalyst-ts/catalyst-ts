@@ -1,3 +1,4 @@
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { McpJsonSchema } from './protocol.ts'
 import type { McpPromptRequest, McpResourceRequest, McpToolRequest } from './request.ts'
 import type { McpInputRequiredResult, McpPromptResult, McpResourceResult, McpToolResult } from './result.ts'
@@ -8,21 +9,21 @@ import type { McpInputRequiredResult, McpPromptResult, McpResourceResult, McpToo
  * Throw `McpError` for a protocol error. Return `McpToolResult.error(...)` for an error that the model can correct.
  * Any other error is a technical failure.
  */
-export interface McpTool<Arguments = Record<string, unknown>, Principal = unknown> {
+export interface McpTool<Arguments = Record<string, unknown>, Principal = SecurityPrincipal> {
   callTool: (request: McpToolRequest<Arguments, Principal>) => Promise<McpToolResult | McpInputRequiredResult>
 }
 
 /**
  * A controller for one MCP resource or resource template. The endpoint calls it for `resources/read`.
  */
-export interface McpResource<Principal = unknown> {
+export interface McpResource<Principal = SecurityPrincipal> {
   readResource: (request: McpResourceRequest<Principal>) => Promise<McpResourceResult | McpInputRequiredResult>
 }
 
 /**
  * A controller for one MCP prompt. The endpoint calls it for `prompts/get`.
  */
-export interface McpPrompt<Principal = unknown> {
+export interface McpPrompt<Principal = SecurityPrincipal> {
   getPrompt: (request: McpPromptRequest<Principal>) => Promise<McpPromptResult | McpInputRequiredResult>
 }
 

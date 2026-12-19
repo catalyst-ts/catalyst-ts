@@ -1,3 +1,4 @@
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { BasicMessage, BasicMessageAttributes } from './basic_message.ts'
 import type { MessageExpiryAttributes } from './message_attributes.ts'
 
@@ -50,5 +51,5 @@ export type EventMessageAttributes = BasicMessageAttributes & Partial<MessageExp
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html
  */
-export interface EventMessage<Body = Event, Principal = unknown>
+export interface EventMessage<Body = Event, Principal = SecurityPrincipal>
   extends BasicMessage<Body, Principal, EventMessageAttributes> {}

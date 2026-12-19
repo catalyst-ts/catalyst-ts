@@ -1,3 +1,4 @@
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import { type ContentType, parseContentType } from './http_content_type.ts'
 import { HttpRequestHeaders, normalizeRequestHeader, parseRequestHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
@@ -200,7 +201,7 @@ export interface RawHttpRequest {
 /**
  * A parsed HTTP request.
  */
-export interface HttpApiRequestType<T = unknown, Principal = unknown> {
+export interface HttpApiRequestType<T = unknown, Principal = SecurityPrincipal> {
   /**
    * The HTTP method used for the request, normalized to all uppercase.
    */
@@ -271,7 +272,7 @@ export interface HttpApiRequestType<T = unknown, Principal = unknown> {
 /**
  * Parameters for creating a new HTTP API request.
  */
-export interface ParseRawHttpRequestParams<Principal = unknown> {
+export interface ParseRawHttpRequestParams<Principal = SecurityPrincipal> {
   /**
    * The raw HTTP request.
    */
@@ -291,7 +292,7 @@ export interface ParseRawHttpRequestParams<Principal = unknown> {
 /**
  * Parses a raw HTTP request into a parsed HTTP request.
  */
-export function parseRawHttpRequest<T = unknown, Principal = unknown>(
+export function parseRawHttpRequest<T = unknown, Principal = SecurityPrincipal>(
   params: ParseRawHttpRequestParams<Principal>,
 ): Omit<HttpApiRequestType<T, Principal>, 'body'> {
   // HTTP Method
@@ -351,7 +352,7 @@ export function parseRawHttpRequest<T = unknown, Principal = unknown>(
 /**
  * HTTP API request, wraps a raw HTTP request and provides helpful accessors.
  */
-export class HttpApiRequest<T = unknown, Principal = unknown> implements HttpApiRequestType<T, Principal> {
+export class HttpApiRequest<T = unknown, Principal = SecurityPrincipal> implements HttpApiRequestType<T, Principal> {
   readonly method: HttpMethod
   readonly url: URL
   readonly route?: string

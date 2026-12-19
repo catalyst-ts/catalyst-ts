@@ -10,7 +10,7 @@ import type { MessageResult } from './message_result.ts'
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventDrivenConsumer.html
  */
-export interface MessageReceiver<Message extends BasicMessage = BasicMessage> {
+export interface MessageReceiver<Message extends BasicMessage<unknown, unknown> = BasicMessage> {
   /**
    * This method will be called by the framework or the underlying messaging system to deliver
    * a message to the application.

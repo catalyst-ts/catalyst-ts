@@ -8,5 +8,9 @@
   },
   "include": ["*.ts"],
   "exclude": ["*_test.ts", "dist"],
-  "references": []
+  "references": [
+    {
+      "path": "../security-principal"
+    }
+  ]
 }

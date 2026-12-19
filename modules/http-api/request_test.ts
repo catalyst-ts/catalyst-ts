@@ -36,7 +36,7 @@ function createTestRequest(
     parsePrincipal?: (headers: Record<string, string[]>) => unknown
   } = {},
   requestOptions?: HttpApiRequestOptions,
-): HttpApiRequest {
+): HttpApiRequest<unknown, unknown> {
   const raw: RawHttpRequest = {
     method: options.method ?? 'GET',
     url: options.url ?? 'https://example.com/api',

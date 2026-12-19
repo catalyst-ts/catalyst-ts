@@ -1,3 +1,4 @@
+import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { BasicMessage } from './basic_message.ts'
 import type { DocumentMessageAttributes } from './document_message.ts'
 import type { EventMessageAttributes } from './event_message.ts'
@@ -33,7 +34,7 @@ export type NotifyMessageAttributes = EventMessageAttributes & ReturnAddressAttr
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
-export interface NotifyMessage<Body = Notification, Principal = unknown>
+export interface NotifyMessage<Body = Notification, Principal = SecurityPrincipal>
   extends BasicMessage<Body, Principal, NotifyMessageAttributes> {}
 
 /**
@@ -58,5 +59,5 @@ export type AcknowledgementMessageAttributes = DocumentMessageAttributes & Corre
  *
  * @see https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
  */
-export interface AcknowledgementMessage<Body = Acknowledgement, Principal = unknown>
+export interface AcknowledgementMessage<Body = Acknowledgement, Principal = SecurityPrincipal>
   extends BasicMessage<Body, Principal, AcknowledgementMessageAttributes> {}

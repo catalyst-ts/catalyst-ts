@@ -11,6 +11,9 @@
   "references": [
     {
       "path": "../logger-api"
+    },
+    {
+      "path": "../security-principal"
     }
   ]
 }
