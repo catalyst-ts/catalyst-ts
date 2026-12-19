@@ -23,6 +23,11 @@ version. Breaking changes start with **Breaking:**.
   `SIGTERM` and `SIGINT`. `LocalScheduler` runs scheduled tasks in development, with cron expressions in UTC
   (`parseCron`, `nextCronTime`) or intervals. `readRequestBody`, `toRawHttpRequest` and `writeRawHttpResponse` are
   the parts, for another `node:http` server.
+- `@catalyst-ts/aws-events`: maps Lambda events to catalyst requests and messages, and results back. HTTP: API Gateway
+  REST APIs (payload 1.0), HTTP APIs and Function URLs (payload 2.0), and Application Load Balancers. Messages: SQS
+  (with `toSqsBatchResponse()` for partial batch failures, and SNS notifications through SQS), SNS and EventBridge.
+  Schedules: EventBridge scheduled rules and EventBridge Scheduler. `awsEventSource()` finds the kind of an event.
+  `@catalyst-ts/aws-events/testing` builds events for tests. `@types/aws-lambda` is a peer dependency.
 
 ### Changed
 

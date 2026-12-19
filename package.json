@@ -4,6 +4,7 @@
   "type": "module",
   "workspaces": [
     "modules/audit",
+    "modules/aws-events",
     "modules/cache",
     "modules/filters",
     "modules/http-api",
