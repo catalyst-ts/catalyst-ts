@@ -1,3 +1,5 @@
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
+
 import type { EventInformation, Logger, LoggerFactoryProvider, LoggerOptions, Severity } from './api.ts'
 import { LoggingAPI } from './api.ts'
 
@@ -11,13 +13,33 @@ export interface LibraryLoggerOptions extends Omit<LoggerOptions, 'scope'> {
   readonly version?: string
 }
 
-type SpanContext = { traceId?: string; spanId?: string; traceFlags?: number }
+/**
+ * Adds the active trace context of `TraceContextAPI` to the event information of a log record, when the caller
+ * gave no trace context and a span is active. A library logger calls it on each write. Call it in a logger
+ * implementation that is used without a library logger.
+ *
+ * @param eventInfo - The event information that the caller gave
+ * @returns The event information with the trace context, or the same value when there is nothing to add
+ */
+export function withActiveTraceContext(eventInfo?: EventInformation): EventInformation | undefined {
+  if (eventInfo?.context !== undefined) {
+    return eventInfo
+  }
+  const active = TraceContextAPI.active()
+  if (active === undefined) {
+    return eventInfo
+  }
+  const { traceId, spanId, traceFlags } = active
+  return { ...eventInfo, context: { traceId, spanId, traceFlags } }
+}
 
 /**
  * A logger for library code. A library gets its logger at import time, before the application sets the global
  * logger factory provider. So this logger finds its real logger lazily: on each call it checks the global provider,
  * and when the provider changed, it creates a new logger from the new provider. Until the application sets a
  * provider, the calls go to the no-op logger.
+ *
+ * On each call it adds the active trace context to the record, when the caller gave none.
  *
  * Do not create this class directly. Use {@link getLibraryLogger}.
  */
@@ -26,7 +48,6 @@ class LibraryLogger implements Logger {
   readonly #options: LibraryLoggerOptions
   #provider: LoggerFactoryProvider | undefined
   #delegate: Logger | undefined
-  #spanContext: SpanContext | undefined
 
   constructor(name: string, options: LibraryLoggerOptions) {
     this.#name = name
@@ -41,49 +62,36 @@ class LibraryLogger implements Logger {
         .getLoggerFactory(this.#name, version)
         .createLogger({ ...loggerOptions, scope: this.#name })
       this.#provider = provider
-      if (this.#spanContext !== undefined) {
-        this.#delegate.setSpanContext(this.#spanContext)
-      }
     }
     return this.#delegate
   }
 
-  setSpanContext(context: SpanContext): void {
-    this.#spanContext = context
-    this.#logger().setSpanContext(context)
-  }
-
-  clearSpanContext(): void {
-    this.#spanContext = undefined
-    this.#logger().clearSpanContext()
-  }
-
   trace(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().trace(message, details, eventInfo)
+    this.#logger().trace(message, details, withActiveTraceContext(eventInfo))
   }
 
   debug(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().debug(message, details, eventInfo)
+    this.#logger().debug(message, details, withActiveTraceContext(eventInfo))
   }
 
   info(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().info(message, details, eventInfo)
+    this.#logger().info(message, details, withActiveTraceContext(eventInfo))
   }
 
   warn(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().warn(message, details, eventInfo)
+    this.#logger().warn(message, details, withActiveTraceContext(eventInfo))
   }
 
   error(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().error(message, details, eventInfo)
+    this.#logger().error(message, details, withActiveTraceContext(eventInfo))
   }
 
   fatal(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().fatal(message, details, eventInfo)
+    this.#logger().fatal(message, details, withActiveTraceContext(eventInfo))
   }
 
   write(severity: Severity, message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().write(severity, message, details, eventInfo)
+    this.#logger().write(severity, message, details, withActiveTraceContext(eventInfo))
   }
 }
 

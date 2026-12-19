@@ -17,20 +17,6 @@ class MockLogger implements Logger {
     details?: any
     eventInfo?: EventInformation
   }> = []
-  private spanContext?: {
-    traceId?: string
-    spanId?: string
-    traceFlags?: number
-  }
-
-  setSpanContext(context: { traceId?: string; spanId?: string; traceFlags?: number }): void {
-    this.spanContext = context
-  }
-
-  clearSpanContext(): void {
-    this.spanContext = undefined
-  }
-
   write(severity: Severity, message: any, details?: any, eventInfo?: EventInformation): void {
     this.logs.push({ severity, message, details, eventInfo })
   }
@@ -138,31 +124,6 @@ describe('LoggingAPI', () => {
           expectedSeverities[index],
         )
       })
-    })
-  })
-
-  describe('span context management', () => {
-    let logger: MockLogger
-
-    beforeEach(() => {
-      LoggingAPI.setGlobalFactoryProvider(mockProvider)
-      logger = LoggingAPI.getLoggerFactory('test-logger').createLogger() as MockLogger
-    })
-
-    it('should handle span context operations', () => {
-      const testContext = {
-        traceId: 'test-trace-id',
-        spanId: 'test-span-id',
-        traceFlags: 1,
-      }
-
-      logger.setSpanContext(testContext)
-      logger.info('test with span')
-
-      logger.clearSpanContext()
-      logger.info('test without span')
-
-      expect(logger.logs.length, 'should record both logs').toEqual(2)
     })
   })
 

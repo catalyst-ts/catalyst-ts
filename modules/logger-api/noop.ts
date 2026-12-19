@@ -60,14 +60,6 @@ export class NoopLoggerFactory implements LoggerFactory {
  * A logger that does nothing.
  */
 export class NoopLogger implements Logger {
-  setSpanContext(context: { traceId?: string; spanId?: string; traceFlags?: number }): void {
-    _diag.trace('NoopLogger::setSpanContext', { context })
-  }
-
-  clearSpanContext(): void {
-    _diag.trace('NoopLogger::clearSpanContext')
-  }
-
   trace(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
     _diag.trace('NoopLogger::trace', { message, details, eventInfo })
   }

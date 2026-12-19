@@ -114,21 +114,14 @@ export interface LoggerOptions {
 /**
  * Logger is a generic interface for logging based on OpenTelemetry Log Data Model.
  *
+ * A log record gets its trace context at write time: `eventInfo.context` when the caller gives it, otherwise the
+ * active trace context of `TraceContextAPI` from `@catalyst-ts/trace-context`. A logger does not keep a span
+ * context, because one logger is shared by concurrent requests. A library logger does this for you. A logger
+ * implementation that is used directly can call {@link withActiveTraceContext}.
+ *
  * @see https://opentelemetry.io/docs/specs/otel/logs/data-model/
  */
 export interface Logger {
-  /**
-   * Sets the open telemetry span context for the logger.
-   *
-   * @param context
-   */
-  setSpanContext: (context: { traceId?: string; spanId?: string; traceFlags?: number }) => void
-
-  /**
-   * Clears the span context for the logger.
-   */
-  clearSpanContext: () => void
-
   /**
    * A fine-grained debugging event. Typically disabled in default configurations.
    *
@@ -206,7 +199,7 @@ export interface EventInformation {
   readonly observedTimestamp?: Date | string | number
 
   /**
-   * Open telemetry trace context fields.
+   * The trace context of the record. Without it, the active trace context is used (see {@link Logger}).
    */
   readonly context?: {
     /**

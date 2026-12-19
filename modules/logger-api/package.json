@@ -35,5 +35,8 @@
   },
   "scripts": {
     "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/trace-context": "^0.1.0"
   }
 }

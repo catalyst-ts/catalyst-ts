@@ -41,8 +41,6 @@ describe('LoggingFilter', () => {
           calls.push([level, ...args])
         }
       const logger: Logger = {
-        setSpanContext: record('setSpanContext'),
-        clearSpanContext: record('clearSpanContext'),
         trace: record('trace'),
         debug: record('debug'),
         info: record('info'),

@@ -1,3 +1,4 @@
+import { type TraceContext, TraceContextAPI } from '@catalyst-ts/trace-context'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type Logger, type LoggerFactoryProvider, LoggingAPI, Severity } from './api.ts'
@@ -16,8 +17,6 @@ function recordingProvider(): { provider: LoggerFactoryProvider; calls: unknown[
       createLogger: (options) => {
         created.push([name, version, options])
         const logger: Logger = {
-          setSpanContext: record('setSpanContext'),
-          clearSpanContext: record('clearSpanContext'),
           trace: record('trace'),
           debug: record('debug'),
           info: record('info'),
@@ -74,17 +73,28 @@ describe('getLibraryLogger', () => {
     expect(second.calls.map((call) => call[0])).toEqual(['warn', 'fatal'])
   })
 
-  it('gives the span context to a logger that is created later', () => {
+  it('adds the active trace context at write time, unless the caller gives one', () => {
     const logger = getLibraryLogger('lib')
-    logger.setSpanContext({ traceId: 't', spanId: 's' })
-
     const { provider, calls } = recordingProvider()
     LoggingAPI.setGlobalFactoryProvider(provider)
-    logger.write(Severity.INFO, 'm')
-    logger.clearSpanContext()
-    logger.info('n')
+    let active: TraceContext | undefined = { traceId: 't1', spanId: 's1', traceFlags: 1, traceState: 'a=b' }
+    TraceContextAPI.setGlobalProvider({ active: () => active })
+    try {
+      logger.info('m', { k: 1 })
+      logger.write(Severity.WARN, 'n', undefined, { attributes: { a: 1 } })
+      logger.error('o', undefined, { context: { traceId: 'own' } })
+      active = undefined
+      logger.debug('p')
+    } finally {
+      TraceContextAPI.disable()
+    }
 
-    expect(calls.map((call) => call[0])).toEqual(['setSpanContext', 'write', 'clearSpanContext', 'info'])
-    expect(calls[0]).toEqual(['setSpanContext', { traceId: 't', spanId: 's' }])
+    const context = { traceId: 't1', spanId: 's1', traceFlags: 1 }
+    expect(calls).toEqual([
+      ['info', 'm', { k: 1 }, { context }],
+      ['write', Severity.WARN, 'n', undefined, { attributes: { a: 1 }, context }],
+      ['error', 'o', undefined, { context: { traceId: 'own' } }],
+      ['debug', 'p', undefined, undefined],
+    ])
   })
 })

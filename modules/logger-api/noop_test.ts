@@ -98,25 +98,6 @@ describe('NoopLogger', () => {
     vi.restoreAllMocks()
   })
 
-  describe('span context operations', () => {
-    it('should handle span context operations with correct diagnostics', () => {
-      const diagTraceSpy = vi.spyOn(_diag, 'trace')
-
-      const context = {
-        traceId: 'test-trace-id',
-        spanId: 'test-span-id',
-        traceFlags: 1,
-      }
-
-      logger.setSpanContext(context)
-      logger.clearSpanContext()
-
-      expect(diagTraceSpy).toHaveBeenCalledTimes(2)
-      expect(diagTraceSpy).toHaveBeenNthCalledWith(1, 'NoopLogger::setSpanContext', { context })
-      expect(diagTraceSpy).toHaveBeenNthCalledWith(2, 'NoopLogger::clearSpanContext')
-    })
-  })
-
   describe('logging methods', () => {
     const testCases = [
       { method: 'trace', severity: Severity.TRACE },
