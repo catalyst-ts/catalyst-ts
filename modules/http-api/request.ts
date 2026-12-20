@@ -136,23 +136,27 @@ export interface HttpApiRequestOptions {
 /**
  * Register body parsers for the default media types.
  */
-defaultBodyParsers.register([MediaType.Json], (body, _contentType) => {
-  if (typeof body !== 'string') {
-    throw new Error('Unable to parse a non-string request body')
-  }
-  return JSON.parse(body)
-})
+const utf8 = new TextDecoder('utf-8', { fatal: true })
+
+/**
+ * The body as text. The runtimes give the body as bytes (Node.js, Workers, base64 bodies on Lambda) or as a string.
+ * JSON and form-urlencoded bodies are UTF-8.
+ *
+ * @throws TypeError when the bytes are not valid UTF-8
+ */
+function bodyText(body: HttpRequestBody): string {
+  return typeof body === 'string' ? body : utf8.decode(body)
+}
+
+defaultBodyParsers.register([MediaType.Json], (body, _contentType) => JSON.parse(bodyText(body)))
 
 /**
  * Register a body parser for the form-urlencoded media type. The body has the same shape as
  * `queryParameters`: each name maps to all of its values, in order.
  */
-defaultBodyParsers.register([MediaType.FormUrlEncoded], (body, _contentType) => {
-  if (typeof body !== 'string') {
-    throw new Error('Unable to parse a non-string request body')
-  }
-  return searchParamsToRecord(new URLSearchParams(body))
-})
+defaultBodyParsers.register([MediaType.FormUrlEncoded], (body, _contentType) =>
+  searchParamsToRecord(new URLSearchParams(bodyText(body))),
+)
 
 /**
  * Groups URL search parameters by name. URLSearchParams already decodes names and values

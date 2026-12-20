@@ -343,15 +343,28 @@ describe('HttpApiRequest', () => {
       expect(() => request.body).toThrow("No body parser registered for media type: 'application/unknown'")
     })
 
-    it('should throw when parsing non-string body as JSON', () => {
-      const request = createTestRequest({
-        headers: {
-          'Content-Type': [MediaType.Json],
-        },
-        body: new Uint8Array([1, 2, 3]),
+    it('should parse a JSON and a form-urlencoded body that comes as bytes', () => {
+      const bytes = (text: string) => new TextEncoder().encode(text)
+      const json = createTestRequest({
+        headers: { 'Content-Type': [MediaType.Json] },
+        body: bytes('{"item":"büch"}'),
+      })
+      const form = createTestRequest({
+        headers: { 'Content-Type': ['application/x-www-form-urlencoded'] },
+        body: bytes('a=1&a=2&b=%C3%BC'),
       })
 
-      expect(() => request.body).toThrow('Unable to parse a non-string request body')
+      expect(json.body).toEqual({ item: 'büch' })
+      expect(form.body).toEqual({ a: ['1', '2'], b: ['ü'] })
+    })
+
+    it('should throw for bytes that are not UTF-8', () => {
+      const request = createTestRequest({
+        headers: { 'Content-Type': [MediaType.Json] },
+        body: new Uint8Array([0x7b, 0xff, 0x7d]),
+      })
+
+      expect(() => request.body).toThrow(TypeError)
     })
   })
 
