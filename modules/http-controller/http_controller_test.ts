@@ -1,3 +1,4 @@
+import { AuditableError, auditDetailOf } from '@catalyst-ts/audit'
 import { createFilterChain, type Filter, SchemaValidationError } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
 import { createRegistry, Scope } from '@catalyst-ts/registry'
@@ -299,6 +300,20 @@ describe('createErrorFilter', () => {
       ],
       requestId: 'req-1',
     })
+  })
+
+  it('shares the audit detail with @catalyst-ts/audit by shape, in both directions', async () => {
+    // The audit filter reads the detail of an HttpError, which does not extend AuditableError
+    const httpError = HttpError.conflict('paid', { auditDetail: { order: 'o-1' } })
+    expect(httpError).not.toBeInstanceOf(AuditableError)
+    expect(auditDetailOf(httpError)).toEqual({ order: 'o-1' })
+
+    // The error filter copies the detail of an AuditableError to the response
+    const response = await chain(new AuditableError('refused', { auditDetail: { account: 'a-1' } })).execute(
+      request('GET', '/x'),
+      undefined,
+    )
+    expect(response.getAuditDetail()).toEqual({ account: 'a-1' })
   })
 
   it('hides the details of an unknown error', async () => {

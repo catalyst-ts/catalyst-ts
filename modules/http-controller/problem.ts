@@ -1,5 +1,4 @@
-import { AuditableError, type AuditableErrorOptions } from '@catalyst-ts/audit'
-import { HttpApiResponse, normalizeResponseHeader } from '@catalyst-ts/http-api'
+import { type AuditDetail, HttpApiResponse, normalizeResponseHeader } from '@catalyst-ts/http-api'
 
 /**
  * The media type of an RFC 9457 problem details body.
@@ -59,7 +58,14 @@ export function statusTitle(status: number): string {
 /**
  * Options for {@link HttpError}.
  */
-export interface HttpErrorOptions extends AuditableErrorOptions {
+export interface HttpErrorOptions extends ErrorOptions {
+  /**
+   * Facts for the audit record only, in a private field: the audit filter of `@catalyst-ts/audit` reads them with
+   * `getAuditDetail()`, and a logger that writes the error does not write them.
+   */
+  readonly auditDetail?: AuditDetail
+  /** A stable code for the error, for example `OrderPaid`. */
+  readonly code?: string
   /** The message for the logs. The default is the detail, or else the title. It is never sent to the client. */
   readonly message?: string
   /** The explanation for the client. */
@@ -82,7 +88,9 @@ export interface HttpErrorOptions extends AuditableErrorOptions {
  *
  * - the client gets the problem details: status, title, type, detail and extensions;
  * - the logs get the error message (`message` option);
- * - the audit record gets the audit detail (`auditDetail` option), which is in a private field.
+ * - the audit record gets the audit detail (`auditDetail` option), which is in a private field. It has
+ *   `getAuditDetail()`, as an `AuditableError` of `@catalyst-ts/audit` has, so the audit filter reads it without an
+ *   import between the packages.
  *
  * @example
  * ```typescript
@@ -90,7 +98,9 @@ export interface HttpErrorOptions extends AuditableErrorOptions {
  * throw new HttpError(409, { detail: 'The order is already paid', type: 'https://example.com/problems/paid' })
  * ```
  */
-export class HttpError extends AuditableError {
+export class HttpError extends Error {
+  readonly code?: string
+  readonly #auditDetail?: AuditDetail
   readonly status: number
   readonly title: string
   readonly type?: string
@@ -104,7 +114,13 @@ export class HttpError extends AuditableError {
       throw new Error(`Invalid HTTP error status: '${status}'`)
     }
     const title = options.title ?? statusTitle(status)
-    super(options.message ?? options.detail ?? title, options)
+    super(
+      options.message ?? options.detail ?? title,
+      options.cause === undefined ? undefined : { cause: options.cause },
+    )
+    this.name = new.target.name
+    this.code = options.code
+    this.#auditDetail = options.auditDetail === undefined ? undefined : Object.freeze({ ...options.auditDetail })
     this.status = status
     this.title = title
     this.type = options.type
@@ -112,6 +128,11 @@ export class HttpError extends AuditableError {
     this.instance = options.instance
     this.extensions = Object.freeze({ ...options.extensions })
     this.headers = Object.freeze({ ...options.headers })
+  }
+
+  /** Returns the audit detail: facts for the audit record only. */
+  getAuditDetail(): AuditDetail | undefined {
+    return this.#auditDetail
   }
 
   /** Returns the problem details for the client. */

@@ -1,5 +1,5 @@
-import { auditDetailOf } from '@catalyst-ts/audit'
 import {
+  type AuditDetail,
   ContentTooLargeError,
   type HttpApiRequest,
   type HttpApiResponse,
@@ -30,8 +30,8 @@ export interface ErrorFilterOptions {
  * - Any other error gives 500 with no detail, so no internal data goes to the client. The error is logged.
  *
  * Each problem gets a `requestId` extension, and a `traceId` extension when there is a trace, so a client can
- * report them. The audit detail of an `AuditableError` is copied to the response, so an audit filter in front of
- * this filter records it.
+ * report them. The audit detail of an error with `getAuditDetail()` (an `AuditableError`, an `HttpError`) is copied
+ * to the response, so an audit filter in front of this filter records it.
  */
 export function createErrorFilter<Principal, Context>(
   options: ErrorFilterOptions = {},
@@ -136,4 +136,17 @@ function pointerOf(issue: ValidationIssue): string {
       .replaceAll('/', '~1')
   })
   return segments.length === 0 ? '#' : `#/${segments.join('/')}`
+}
+
+/**
+ * The audit detail of an error that has `getAuditDetail()`, such as an `AuditableError` of `@catalyst-ts/audit` or an
+ * {@link HttpError}. The shape is the contract, so this package does not import `@catalyst-ts/audit`.
+ */
+function auditDetailOf(value: unknown): AuditDetail | undefined {
+  const getter = (value as { getAuditDetail?: unknown } | null | undefined)?.getAuditDetail
+  if (typeof getter !== 'function') {
+    return undefined
+  }
+  const detail: unknown = getter.call(value)
+  return typeof detail === 'object' && detail !== null ? (detail as AuditDetail) : undefined
 }

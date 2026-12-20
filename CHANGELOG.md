@@ -122,6 +122,10 @@ version. Breaking changes start with **Breaking:**.
 - http-controller: the error, CORS, health and metadata filters return the new `HttpFilter<Principal, Context>`
   interface, which has the shape of a `Filter` of `@catalyst-ts/filters`. `createErrorFilter` knows a
   `SchemaValidationError` by its name and its `issues`. The package no longer depends on `@catalyst-ts/filters`.
+- http-controller: **Breaking:** `HttpError` no longer extends `AuditableError` of `@catalyst-ts/audit`: it extends
+  `Error`, and has `code` and `getAuditDetail()` itself, so the audit filter still records its audit detail.
+  `HttpErrorOptions` extends `ErrorOptions`. Code that checks `error instanceof AuditableError` for an `HttpError` must
+  check `getAuditDetail()` (or `auditDetailOf(error)`) instead. The package no longer depends on `@catalyst-ts/audit`.
 
 ## [0.6.0] - 2026-12-20
 
