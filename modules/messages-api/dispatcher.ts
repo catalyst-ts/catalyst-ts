@@ -3,7 +3,7 @@ import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './mess
 import { MessageResult } from './message_result.ts'
 
 /**
- * Options for {@link MessageDispatcher}.
+ * Options for {@link messageDispatcher}.
  */
 export interface MessageDispatcherOptions<Message extends BasicMessage<unknown, unknown>> {
   /**
@@ -21,6 +21,21 @@ export interface MessageDispatcherOptions<Message extends BasicMessage<unknown, 
 }
 
 /**
+ * Routes each message to the receiver for its route, from {@link messageDispatcher}.
+ *
+ * @template Message - The message type
+ */
+export interface MessageDispatcher<Message extends BasicMessage<unknown, unknown> = BasicMessage>
+  extends MessageReceiver<Message> {
+  /**
+   * Adds the receiver for a route. A route has one receiver.
+   */
+  route(route: string, receiver: MessageReceiver<Message> | ReceiverFn<Message>): this
+  /** The routes with a registered receiver. */
+  routes(): string[]
+}
+
+/**
  * Routes each message to the receiver for its channel (or another route), so one function can consume several
  * channels. A message with no receiver gets an Error result (`NoReceiver`), so it goes to the dead letter channel
  * and is not retried.
@@ -31,15 +46,19 @@ export interface MessageDispatcherOptions<Message extends BasicMessage<unknown, 
  *
  * @example
  * ```typescript
- * const dispatcher = new MessageDispatcher()
- *   .register('orders', ordersReceiver)
- *   .register('payments', paymentsReceiver)
+ * const dispatcher = messageDispatcher()
+ *   .route('orders', ordersReceiver)
+ *   .route('payments', paymentsReceiver)
  * const result = await processBatch(messages, dispatcher)
  * ```
  */
-export class MessageDispatcher<Message extends BasicMessage<unknown, unknown> = BasicMessage>
-  implements MessageReceiver<Message>
-{
+export function messageDispatcher<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
+  options: MessageDispatcherOptions<Message> = {},
+): MessageDispatcher<Message> {
+  return new Dispatcher<Message>(options)
+}
+
+class Dispatcher<Message extends BasicMessage<unknown, unknown> = BasicMessage> implements MessageDispatcher<Message> {
   readonly #receivers = new Map<string, MessageReceiver<Message>>()
   readonly #options: MessageDispatcherOptions<Message>
 
@@ -48,9 +67,9 @@ export class MessageDispatcher<Message extends BasicMessage<unknown, unknown> = 
   }
 
   /**
-   * Registers the receiver for a route. A route has one receiver.
+   * Adds the receiver for a route. A route has one receiver.
    */
-  register(route: string, receiver: MessageReceiver<Message> | ReceiverFn<Message>): this {
+  route(route: string, receiver: MessageReceiver<Message> | ReceiverFn<Message>): this {
     if (this.#receivers.has(route)) {
       throw new Error(`Route already has a receiver: '${route}'`)
     }

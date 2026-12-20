@@ -27,7 +27,7 @@ export interface Publisher<
 }
 
 /**
- * The result of a delivery to one subscriber of an {@link InMemoryTopic}.
+ * The result of a delivery to one subscriber of an {@link inMemoryTopic}.
  */
 export interface TopicDelivery<Event> {
   readonly event: Event
@@ -36,10 +36,31 @@ export interface TopicDelivery<Event> {
 }
 
 /**
+ * An in-memory topic for tests and development, from {@link inMemoryTopic}.
+ *
+ * @template Event - The event message type
+ */
+export interface InMemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage> extends Publisher<Event> {
+  readonly name: string
+  readonly deliveries: TopicDelivery<Event>[]
+  /**
+   * Adds a subscriber, and returns a function that removes it.
+   */
+  subscribe(receiver: MessageReceiver<Event> | ReceiverFn<Event>): () => void
+}
+
+/**
  * An in-memory topic for tests and development. Each published event is delivered at once to every subscriber.
  * The results of the deliveries are kept in `deliveries`.
  */
-export class InMemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage> implements Publisher<Event> {
+export function inMemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage>(
+  name: string,
+  principal: Event['principal'],
+): InMemoryTopic<Event> {
+  return new MemoryTopic<Event>(name, principal)
+}
+
+class MemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage> implements InMemoryTopic<Event> {
   readonly name: string
   readonly #principal: Event['principal']
   readonly #subscribers: (MessageReceiver<Event> | undefined)[] = []

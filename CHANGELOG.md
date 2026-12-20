@@ -50,6 +50,11 @@ version. Breaking changes start with **Breaking:**.
 - security-principal: **Breaking:** `new LoginPolicyFilter(options)` is now `loginPolicyFilter(options)`.
 - http-controller: **Breaking:** the classes are factory functions: `httpDispatcher(options)`, `errorFilter(options)`,
   `corsFilter(options)`, `healthFilter(options)` and `metadataFilter(options)`. `HttpDispatcher` is an interface.
+- messages-api: **Breaking:** the classes are factory functions: `messageDispatcher(options)`, `inMemoryChannel(name,
+  principal, maxBufferSize, options)`, `inMemoryChannelSender(channel)`, `inMemoryTopic(name, principal)`, and
+  `documentSequenceSender(sender)` in place of `DocumentSequenceSender.fromMessageSender(sender)`.
+  `MessageDispatcher.register()` is now `route()`, the same verb as `HttpDispatcher.route()`. `MessageDispatcher`,
+  `InMemoryChannel`, `InMemoryTopic` and `DocumentSequenceSender` are interfaces.
 
 ## [0.6.0] - 2026-12-20
 

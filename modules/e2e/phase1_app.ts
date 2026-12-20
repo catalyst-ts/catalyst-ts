@@ -13,9 +13,10 @@ import {
   type BasicMessage,
   type CommandMessage,
   InvalidMessageError,
-  MessageDispatcher,
+  type MessageDispatcher,
   MessageResult,
   type MessageSender,
+  messageDispatcher,
 } from '@catalyst-ts/messages-api'
 import { Controller, mapping } from '@catalyst-ts/stereotypes'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
@@ -106,8 +107,8 @@ export function createApp(ports: Ports): Application {
     .use(errorFilter())
     .to(async (request) => await dispatcher.dispatch(request))
 
-  const receiver = new MessageDispatcher<BasicMessage>()
-    .register(COMMANDS, async (message) => {
+  const receiver = messageDispatcher<BasicMessage>()
+    .route(COMMANDS, async (message) => {
       const { parameters } = (message as PlaceOrder).body
       if (parameters.quantity > MAX_QUANTITY) {
         throw new InvalidMessageError(`Quantity is more than ${MAX_QUANTITY}`, { code: 'QuantityTooLarge' })
@@ -121,7 +122,7 @@ export function createApp(ports: Ports): Application {
       await ports.orders.put({ ...parameters, status: 'placed', ...(traceId === undefined ? {} : { traceId }) })
       return MessageResult.success()
     })
-    .register(EVENTS, async (message) => {
+    .route(EVENTS, async (message) => {
       const { eventType, details } = (message as OrderEvent).body
       const order = await ports.orders.get(details.orderId)
       if (eventType !== 'OrderCancelled' || order === undefined) {

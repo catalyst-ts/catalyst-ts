@@ -19,13 +19,46 @@ export interface SendDocumentSequenceOptions<Document = unknown, SenderOptions =
 }
 
 /**
- * A sender which wraps a message channel sender to send the document sequence to a channel.
+ * Sends a document sequence to a channel, from {@link documentSequenceSender}.
+ *
+ * @template Document - The document type
+ * @template SenderOptions - The options of the channel sender
+ * @template Principal - The principal type
  */
-export class DocumentSequenceSender<
+export interface DocumentSequenceSender<
   Document = unknown,
   SenderOptions = MessageSenderOptions,
   Principal = SecurityPrincipal,
 > {
+  /**
+   * Send a document sequence or a section of a document sequence.
+   *
+   * @param options
+   * @returns
+   */
+  sendDocumentSequence(
+    options: SendDocumentSequenceOptions<Document, SenderOptions>,
+  ): Promise<MessageSenderBatchOutput<DocumentSequenceMessage<DocumentEnvelope<Document>, Principal>>>
+}
+
+/**
+ * Returns a sender that sends a document sequence to a channel, with a channel sender.
+ *
+ * @param sender - The channel sender
+ */
+export function documentSequenceSender<
+  Document = unknown,
+  SenderOptions = MessageSenderOptions,
+  Principal = SecurityPrincipal,
+>(
+  sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>, Principal>, SenderOptions>,
+): DocumentSequenceSender<Document, SenderOptions, Principal> {
+  return new SequenceSender<Document, SenderOptions, Principal>(sender)
+}
+
+class SequenceSender<Document = unknown, SenderOptions = MessageSenderOptions, Principal = SecurityPrincipal>
+  implements DocumentSequenceSender<Document, SenderOptions, Principal>
+{
   /**
    * Create a new sequence sender by wrapping a channel sender.
    *
@@ -33,22 +66,8 @@ export class DocumentSequenceSender<
    */
   private readonly sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>, Principal>, SenderOptions>
 
-  private constructor(
-    sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>, Principal>, SenderOptions>,
-  ) {
+  constructor(sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>, Principal>, SenderOptions>) {
     this.sender = sender
-  }
-
-  /**
-   * Wrap the sender and map to the sequence to messages.
-   *
-   * @param receiver
-   * @returns
-   */
-  static fromMessageSender<Document = unknown, SenderOptions = MessageSenderOptions, Principal = SecurityPrincipal>(
-    sender: MessageSender<DocumentSequenceMessage<DocumentEnvelope<Document>, Principal>, SenderOptions>,
-  ): DocumentSequenceSender<Document, SenderOptions, Principal> {
-    return new DocumentSequenceSender(sender)
   }
 
   /**

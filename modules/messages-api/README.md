@@ -15,9 +15,9 @@ npm install @catalyst-ts/messages-api
 ```ts
 import {
   type CommandMessage,
-  InMemoryChannel,
-  InMemoryChannelSender,
-  MessageDispatcher,
+  inMemoryChannel,
+  inMemoryChannelSender,
+  messageDispatcher,
   MessageResult,
 } from '@catalyst-ts/messages-api'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
@@ -29,15 +29,15 @@ const service: SecurityPrincipal = {
   authentication: { id: 'boot', method: 'IAM' },
 }
 
-const channel = new InMemoryChannel<PlaceOrder>('order-commands', service)
+const channel = inMemoryChannel<PlaceOrder>('order-commands', service)
 channel.addReceiver(
-  new MessageDispatcher<PlaceOrder>().register('order-commands', async (message) => {
+  messageDispatcher<PlaceOrder>().route('order-commands', async (message) => {
     console.log('placing', message.body.parameters.item)
     return MessageResult.success()
   }),
 )
 
-await new InMemoryChannelSender(channel).sendMessage({
+await inMemoryChannelSender(channel).sendMessage({
   body: { command: 'PlaceOrder', parameters: { item: 'book' } },
 })
 ```

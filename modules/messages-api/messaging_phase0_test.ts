@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { BasicMessage } from './basic_message.ts'
 import { processBatch } from './batch.ts'
-import { MessageDispatcher } from './dispatcher.ts'
+import { messageDispatcher } from './dispatcher.ts'
 import type { EventMessage } from './event_message.ts'
 import type { ExceptionMessage } from './exception.ts'
 import type { MessageReceiver } from './message_receiver.ts'
 import { InvalidMessageError, MessageDisposition, MessageResult, ProcessingStatus } from './message_result.ts'
 import { checkSenderOptions, type MessageSender, type MessageSenderInput } from './message_sender.ts'
 import { NotifyReceiver } from './notify_receiver.ts'
-import { InMemoryTopic } from './publisher.ts'
+import { inMemoryTopic } from './publisher.ts'
 import { RemoteQueryReceiver } from './remote_query_receiver.ts'
 import type { RPCMessage, RPCResultMessage } from './rpc_pattern.ts'
 import { RPCReceiver } from './rpc_receiver.ts'
@@ -229,7 +229,7 @@ describe('processBatch', () => {
   })
 })
 
-describe('MessageDispatcher', () => {
+describe('messageDispatcher', () => {
   it('routes by channel, resolves unknown routes, and gives an Error for a message with no receiver', async () => {
     const seen: string[] = []
     const record = (name: string): MessageReceiver<BasicMessage> => ({
@@ -238,11 +238,11 @@ describe('MessageDispatcher', () => {
         return MessageResult.success()
       },
     })
-    const dispatcher = new MessageDispatcher<BasicMessage>({
+    const dispatcher = messageDispatcher<BasicMessage>({
       resolve: async (route) => (route === 'late' ? record('late') : undefined),
     })
-      .register('orders', record('orders'))
-      .register('payments', record('payments'))
+      .route('orders', record('orders'))
+      .route('payments', record('payments'))
 
     expect(dispatcher.routes()).toEqual(['orders', 'payments'])
     await dispatcher.onMessage({ ...message({}), channel: 'payments' })
@@ -252,11 +252,11 @@ describe('MessageDispatcher', () => {
       details: { code: 'NoReceiver', message: "No receiver for route: 'unknown'" },
     })
     expect(seen).toEqual(['payments', 'late'])
-    expect(() => dispatcher.register('orders', record('again'))).toThrow("Route already has a receiver: 'orders'")
+    expect(() => dispatcher.route('orders', record('again'))).toThrow("Route already has a receiver: 'orders'")
   })
 
   it('routes by a custom route', async () => {
-    const dispatcher = new MessageDispatcher<BasicMessage<{ type: string }>>({ route: (m) => m.body.type }).register(
+    const dispatcher = messageDispatcher<BasicMessage<{ type: string }>>({ route: (m) => m.body.type }).route(
       'created',
       { onMessage: async () => MessageResult.skipped('seen') },
     )
@@ -264,9 +264,9 @@ describe('MessageDispatcher', () => {
   })
 })
 
-describe('InMemoryTopic', () => {
+describe('inMemoryTopic', () => {
   it('delivers each event to every subscriber, and keeps the results', async () => {
-    const topic = new InMemoryTopic<EventMessage>('order-events', principal)
+    const topic = inMemoryTopic<EventMessage>('order-events', principal)
     const a: string[] = []
     const b: string[] = []
     topic.subscribe({

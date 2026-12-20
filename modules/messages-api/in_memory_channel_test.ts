@@ -1,22 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-
-import { InMemoryChannel, InMemoryChannelSender } from './in_memory_channel.ts'
 import type { BasicMessage } from './basic_message.ts'
+import { type InMemoryChannel, inMemoryChannel, inMemoryChannelSender } from './in_memory_channel.ts'
 import type { MessageReceiver } from './message_receiver.ts'
-import type { MessageSenderSuccessOutput } from './message_sender.ts'
 import { ProcessingStatus } from './message_result.ts'
+import type { MessageSender, MessageSenderSuccessOutput } from './message_sender.ts'
 
 interface TestMessageBody {
   text: string
 }
 type TestMessage = BasicMessage<TestMessageBody, string>
 
-describe('InMemoryChannel', () => {
+describe('inMemoryChannel', () => {
   let channel: InMemoryChannel<TestMessage>
   let receiver: MessageReceiver<TestMessage>
 
   beforeEach(() => {
-    channel = new InMemoryChannel<TestMessage>('test-channel', 'test-principal', 2)
+    channel = inMemoryChannel<TestMessage>('test-channel', 'test-principal', 2)
     receiver = {
       onMessage: vi.fn(async (message: TestMessage) => {
         return {
@@ -28,7 +27,7 @@ describe('InMemoryChannel', () => {
 
   describe('constructor', () => {
     it('should initialize with correct parameters', async () => {
-      const testChannel = new InMemoryChannel<TestMessage>('my-channel', 'test-user', 5)
+      const testChannel = inMemoryChannel<TestMessage>('my-channel', 'test-user', 5)
       const message = { body: { text: 'test' } }
       await testChannel._queueMessage(message)
       const result = await testChannel._queueMessage(message)
@@ -37,10 +36,15 @@ describe('InMemoryChannel', () => {
       expect((result as any).principal).toEqual('test-user')
     })
 
-    it('should use default buffer size if not specified', () => {
-      const testChannel = new InMemoryChannel<TestMessage>('my-channel', 'test-user')
-      // biome-ignore lint/complexity/useLiteralKeys: the test reads a private field
-      expect(testChannel['maxBufferSize']).toEqual(1)
+    it('should use a buffer size of 1 if not specified, so a message is delivered at once', async () => {
+      const testChannel = inMemoryChannel<TestMessage>('my-channel', 'test-user')
+      const delivered: TestMessage[] = []
+      testChannel.addReceiver(async (message) => {
+        delivered.push(message)
+        return { status: ProcessingStatus.Success }
+      })
+      await testChannel._queueMessage({ body: { text: 'now' } })
+      expect(delivered.map((message) => message.body)).toEqual([{ text: 'now' }])
     })
   })
 
@@ -168,14 +172,14 @@ describe('InMemoryChannel', () => {
   })
 })
 
-describe('InMemoryChannelSender', () => {
+describe('inMemoryChannelSender', () => {
   let channel: InMemoryChannel<TestMessage>
-  let sender: InMemoryChannelSender<TestMessage>
+  let sender: MessageSender<TestMessage>
   let receiver: MessageReceiver<TestMessage>
 
   beforeEach(() => {
-    channel = new InMemoryChannel<TestMessage>('test-channel', 'test-principal')
-    sender = new InMemoryChannelSender<TestMessage>(channel)
+    channel = inMemoryChannel<TestMessage>('test-channel', 'test-principal')
+    sender = inMemoryChannelSender<TestMessage>(channel)
     receiver = {
       onMessage: vi.fn(async (message: TestMessage) => {
         return {
@@ -234,7 +238,7 @@ describe('InMemoryChannelSender', () => {
   })
 })
 
-describe('InMemoryChannel Integration', () => {
+describe('inMemoryChannel integration', () => {
   afterEach(() => {
     vi.restoreAllMocks() // Add this to clean up spies after each test
   })
@@ -242,8 +246,8 @@ describe('InMemoryChannel Integration', () => {
   it('should handle end-to-end message flow', async () => {
     const receivedMessages: TestMessage[] = []
 
-    const channel = new InMemoryChannel<TestMessage>('test-channel', 'test-user', 2)
-    const sender = new InMemoryChannelSender(channel)
+    const channel = inMemoryChannel<TestMessage>('test-channel', 'test-user', 2)
+    const sender = inMemoryChannelSender(channel)
 
     const receiver1 = {
       onMessage: async (message: TestMessage) => {
@@ -276,8 +280,8 @@ describe('InMemoryChannel Integration', () => {
   })
 
   it('should handle error scenarios gracefully', async () => {
-    const channel = new InMemoryChannel<TestMessage>('test-channel', 'test-user')
-    const sender = new InMemoryChannelSender(channel)
+    const channel = inMemoryChannel<TestMessage>('test-channel', 'test-user')
+    const sender = inMemoryChannelSender(channel)
 
     let errorCount = 0
     const receiver = {
@@ -305,9 +309,9 @@ describe('InMemoryChannel Integration', () => {
   })
 })
 
-describe('InMemoryChannel flush', () => {
+describe('inMemoryChannel flush', () => {
   it('should keep messages queued during a flush for the next flush', async () => {
-    const channel = new InMemoryChannel<TestMessage>('test-channel', 'test-principal', 10)
+    const channel = inMemoryChannel<TestMessage>('test-channel', 'test-principal', 10)
     const delivered: string[] = []
     channel.addReceiver({
       onMessage: async (message: TestMessage) => {

@@ -1,5 +1,7 @@
+import { getLibraryLogger } from '@catalyst-ts/logger-api'
 import type { BasicMessage } from './basic_message.ts'
 import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
+import { MessageDisposition, MessageResult } from './message_result.ts'
 import type {
   MessageSender,
   MessageSenderBatchOutput,
@@ -8,15 +10,12 @@ import type {
   MessageSenderOptions,
   MessageSenderSuccessOutput,
 } from './message_sender.ts'
-import { getLibraryLogger } from '@catalyst-ts/logger-api'
-
-import { MessageDisposition, MessageResult } from './message_result.ts'
 import { withMessageTraceContext } from './trace_propagation.ts'
 
 const logger = getLibraryLogger('@catalyst-ts/messages-api')
 
 /**
- * A message that an {@link InMemoryChannel} could not deliver: the last result was Error, or Fault after the last
+ * A message that an {@link inMemoryChannel} could not deliver: the last result was Error, or Fault after the last
  * attempt.
  */
 export interface DeadLetter<Message> {
@@ -27,7 +26,7 @@ export interface DeadLetter<Message> {
 }
 
 /**
- * Options for {@link InMemoryChannel}.
+ * Options for {@link inMemoryChannel}.
  */
 export interface InMemoryChannelOptions {
   /** The number of deliveries to a receiver for a message with a Fault result. The default is 3. */
@@ -35,9 +34,60 @@ export interface InMemoryChannelOptions {
 }
 
 /**
- * An in-memory channel for testing and development purposes.
+ * An in-memory channel for testing and development purposes, from {@link inMemoryChannel}.
+ *
+ * @template Message - The message type
  */
-export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessage> {
+export interface InMemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessage> {
+  /**
+   * The messages that could not be delivered, like the dead letter channel of a real messaging system.
+   */
+  readonly deadLetters: DeadLetter<Message>[]
+  /**
+   * Adds a receiver to the channel.
+   *
+   * @param receiver - The receiver to add
+   */
+  addReceiver(receiver: MessageReceiver<Message> | ReceiverFn<Message>): void
+  /**
+   * Called by the sender from `inMemoryChannelSender` to queue a message.
+   *
+   * @internal
+   * @param message
+   */
+  _queueMessage(input: MessageSenderInput<Message>): Promise<MessageSenderSuccessOutput<Message>>
+  /**
+   * Delivers all buffered messages. Messages queued while the flush runs (for
+   * example a receiver that sends a reply) stay in the buffer for the next flush.
+   */
+  flush(): Promise<void>
+  /**
+   * Called by the channel to deliver a message to all receivers.
+   *
+   * @internal
+   * @param message
+   */
+  _deliverMessage(message: Message): Promise<void>
+}
+
+/**
+ * Returns an in-memory channel for testing and development purposes.
+ *
+ * @param name - The name of the channel
+ * @param principal - The principal of the messages that the channel sends
+ * @param maxBufferSize - The maximum number of messages that are kept before they are flushed
+ * @param options - The number of delivery attempts
+ */
+export function inMemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
+  name: string,
+  principal: Message['principal'],
+  maxBufferSize = 1,
+  options: InMemoryChannelOptions = {},
+): InMemoryChannel<Message> {
+  return new MemoryChannel<Message>(name, principal, maxBufferSize, options)
+}
+
+class MemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessage> implements InMemoryChannel<Message> {
   private readonly receivers: Array<MessageReceiver<Message>>
   private messages: Array<Message>
 
@@ -84,7 +134,7 @@ export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = Ba
   }
 
   /**
-   * Called by the InMemoryChannelSender to queue a message.
+   * Called by the sender from `inMemoryChannelSender` to queue a message.
    *
    * @internal
    * @param message
@@ -119,7 +169,7 @@ export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = Ba
   }
 
   /**
-   * Called by the InMemoryChannel to deliver a message to all receivers.
+   * Called by the channel to deliver a message to all receivers.
    *
    * @internal
    * @param message
@@ -153,9 +203,17 @@ export class InMemoryChannel<Message extends BasicMessage<unknown, unknown> = Ba
 }
 
 /**
- * An in-memory channel sender, will queue messages with an in memory channel.
+ * Returns a sender that queues the messages in an in-memory channel.
+ *
+ * @param channel - The channel
  */
-export class InMemoryChannelSender<Message extends BasicMessage<unknown, unknown> = BasicMessage>
+export function inMemoryChannelSender<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
+  channel: InMemoryChannel<Message>,
+): MessageSender<Message> {
+  return new MemoryChannelSender<Message>(channel)
+}
+
+class MemoryChannelSender<Message extends BasicMessage<unknown, unknown> = BasicMessage>
   implements MessageSender<Message>
 {
   private readonly channel: InMemoryChannel<Message>

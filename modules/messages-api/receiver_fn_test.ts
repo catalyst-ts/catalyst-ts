@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import type { BasicMessage } from './basic_message.ts'
 import { processBatch } from './batch.ts'
-import { MessageDispatcher } from './dispatcher.ts'
+import { messageDispatcher } from './dispatcher.ts'
 import type { EventMessage } from './event_message.ts'
-import { InMemoryChannel, InMemoryChannelSender } from './in_memory_channel.ts'
+import { inMemoryChannel, inMemoryChannelSender } from './in_memory_channel.ts'
 import { asMessageReceiver, type MessageReceiver } from './message_receiver.ts'
 import { MessageResult } from './message_result.ts'
-import { InMemoryTopic } from './publisher.ts'
+import { inMemoryTopic } from './publisher.ts'
 
 type Message = BasicMessage<string, string>
 
@@ -27,7 +27,7 @@ describe('receiver functions', () => {
 
   it('accepts functions in the dispatcher, its resolver and processBatch', async () => {
     const seen: string[] = []
-    const dispatcher = new MessageDispatcher<Message>({
+    const dispatcher = messageDispatcher<Message>({
       resolve: async (route) =>
         route === 'late'
           ? async (m) => {
@@ -35,7 +35,7 @@ describe('receiver functions', () => {
               return MessageResult.success()
             }
           : undefined,
-    }).register('orders', async (m) => {
+    }).route('orders', async (m) => {
       seen.push(`orders:${m.body}`)
       return MessageResult.success()
     })
@@ -47,14 +47,14 @@ describe('receiver functions', () => {
 
   it('accepts functions in the in-memory channel and topic', async () => {
     const seen: string[] = []
-    const channel = new InMemoryChannel<Message>('orders', 'p')
+    const channel = inMemoryChannel<Message>('orders', 'p')
     channel.addReceiver(async (m) => {
       seen.push(`channel:${m.body}`)
       return MessageResult.success()
     })
-    await new InMemoryChannelSender(channel).sendMessage({ body: 'x' })
+    await inMemoryChannelSender(channel).sendMessage({ body: 'x' })
 
-    const topic = new InMemoryTopic<EventMessage<string, string>>('events', 'p')
+    const topic = inMemoryTopic<EventMessage<string, string>>('events', 'p')
     topic.subscribe(async (m) => {
       seen.push(`topic:${m.body}`)
       return MessageResult.success()

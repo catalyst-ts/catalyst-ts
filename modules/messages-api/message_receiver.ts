@@ -30,7 +30,7 @@ export interface MessageReceiver<Message extends BasicMessage<unknown, unknown> 
  *
  * @example
  * ```typescript
- * dispatcher.register('orders', async (message) => {
+ * dispatcher.route('orders', async (message) => {
  *   await orders.save(message.body)
  *   return MessageResult.success()
  * })
