@@ -11,7 +11,7 @@ import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@open
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { observeHealth } from './health.ts'
 import { otelHttpFilter } from './http_filter.ts'
-import { OtelLoggerFactoryProvider } from './logger.ts'
+import { otelLoggerFactoryProvider } from './logger.ts'
 import { otelReceiver } from './receiver.ts'
 import { registerOtel } from './register.ts'
 
@@ -209,9 +209,9 @@ describe('registerOtel', () => {
   })
 })
 
-describe('OtelLoggerFactoryProvider', () => {
+describe('otelLoggerFactoryProvider', () => {
   it('uses an Error message as the exception, and keeps a non-object detail', () => {
-    const logger = new OtelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
+    const logger = otelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
     logger.error(new Error('crashed'))
     logger.info('count', 3)
     const [crashed, count] = logRecords.getFinishedLogRecords()
@@ -221,7 +221,7 @@ describe('OtelLoggerFactoryProvider', () => {
   })
 
   it('adds the attributes of the current event, and the details win', async () => {
-    const logger = new OtelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
+    const logger = otelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
     await withLogAttributes({ orderId: 'o-1', step: 'outer' }, async () => {
       await new Promise((resolve) => setTimeout(resolve, 1))
       logger.info('placed', { step: 'detail' })

@@ -8,7 +8,7 @@ Run catalyst applications as Cloudflare Workers:
 - Cron Triggers with `workerScheduledHandler`: the event has the scheduled time and the cron expression.
 - Queues with `workerQueueHandler`, through a message receiver of `@catalyst-ts/messages-api`: only the failed
   messages are delivered again, and a Fault with `retryAfter` is delivered again after that delay.
-- `WorkerQueueSender`, a `MessageSender` for a queue binding. Its envelope keeps the attributes and the trace context
+- `workerQueueSender`, a `MessageSender` for a queue binding. Its envelope keeps the attributes and the trace context
   of each message, which a Queues message cannot carry.
 - `fromEnv`: make a handler or a receiver from the bindings (`env`), so the application needs no Workers imports.
 
@@ -34,7 +34,7 @@ scheduled handlers also get `env` and `ctx` in their context.
 
 ## Sending messages
 
-A Queues message has a body only, with no attributes or headers. So `WorkerQueueSender` sends each message in an
+A Queues message has a body only, with no attributes or headers. So `workerQueueSender` sends each message in an
 envelope:
 
 ```json
@@ -69,7 +69,7 @@ import { type BasicMessage, type MessageSender, MessageResult } from '@catalyst-
 import {
   fromEnv,
   type WorkerQueueProducer,
-  WorkerQueueSender,
+  workerQueueSender,
   workerFetchHandler,
   workerQueueHandler,
 } from '@catalyst-ts/runtime-cloudflare'
@@ -99,7 +99,7 @@ interface Env {
   readonly ORDERS: WorkerQueueProducer
   readonly ORDERS_DLQ: WorkerQueueProducer
 }
-const appOf = (env: Env) => createApp(new WorkerQueueSender<OrderMessage>(env.ORDERS, { queue: 'orders' }))
+const appOf = (env: Env) => createApp(workerQueueSender<OrderMessage>(env.ORDERS, { queue: 'orders' }))
 
 const worker = {
   fetch: workerFetchHandler(fromEnv((env: Env) => appOf(env).http)),

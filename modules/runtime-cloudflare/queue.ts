@@ -57,7 +57,7 @@ export interface FromQueueMessageOptions<Body = unknown, Principal = SecurityPri
   readonly principal?: (queue: string) => Principal
 
   /**
-   * Unwrap the envelope of a {@link WorkerQueueSender} (a body with a `$catalyst` field): the message gets the id,
+   * Unwrap the envelope of a {@link workerQueueSender} (a body with a `$catalyst` field): the message gets the id,
    * sent time, attributes and `propagation` of the envelope, and `parseBody` gets the body in it. A body without the
    * field is used as it is. The default is true. With false, each body is used as it is.
    */
@@ -80,7 +80,7 @@ export function queuePrincipal(queue: string): SecurityPrincipal {
 }
 
 /**
- * Maps one queue message to a message. The channel is the queue name. For an envelope of a {@link WorkerQueueSender},
+ * Maps one queue message to a message. The channel is the queue name. For an envelope of a {@link workerQueueSender},
  * the id, sent time, attributes and `propagation` come from the envelope. For another body, the message id is the
  * queue message id and `sentAt` is the time that the message was sent; Queues have no message attributes, so the
  * message has none.

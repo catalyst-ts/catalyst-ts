@@ -2,7 +2,7 @@ import { type BasicMessage, MessageResult } from '@catalyst-ts/messages-api'
 import { type TraceContext, TraceContextAPI } from '@catalyst-ts/trace-context'
 import { afterEach, describe, expect, it } from 'vitest'
 import { workerQueueHandler } from './queue.ts'
-import { WorkerQueueSender } from './queue_sender.ts'
+import { workerQueueSender } from './queue_sender.ts'
 import type {
   WorkerQueueMessage,
   WorkerQueueProducer,
@@ -70,11 +70,11 @@ afterEach(() => {
 
 type Order = BasicMessage<{ readonly orderId: string }>
 
-describe('WorkerQueueSender', () => {
+describe('workerQueueSender', () => {
   it('sends an envelope with the id, time, attributes and trace context of the active context', async () => {
     TraceContextAPI.setGlobalProvider({ active: () => active })
     const queue = fakeQueue()
-    const sender = new WorkerQueueSender<Order>(queue.producer, { queue: 'orders' })
+    const sender = workerQueueSender<Order>(queue.producer, { queue: 'orders' })
 
     const output = await sender.sendMessage({ body: { orderId: 'o-1' }, attributes: { correlationId: 'c-1' } })
 
@@ -103,7 +103,7 @@ describe('WorkerQueueSender', () => {
   it('gets the message to the receiver with its id, attributes and trace context', async () => {
     TraceContextAPI.setGlobalProvider({ active: () => active })
     const queue = fakeQueue()
-    const sender = new WorkerQueueSender<Order>(queue.producer, { queue: 'orders' })
+    const sender = workerQueueSender<Order>(queue.producer, { queue: 'orders' })
     const output = await sender.sendMessage({ body: { orderId: 'o-1' }, attributes: { correlationId: 'c-1' } })
     TraceContextAPI.disable()
 
@@ -131,7 +131,7 @@ describe('WorkerQueueSender', () => {
 
   it('sends only the body without the envelope, with the content type and the delay', async () => {
     const queue = fakeQueue()
-    const sender = new WorkerQueueSender<Order>(queue.producer, {
+    const sender = workerQueueSender<Order>(queue.producer, {
       queue: 'orders',
       envelope: false,
       contentType: 'json',
@@ -143,7 +143,7 @@ describe('WorkerQueueSender', () => {
   })
 
   it('throws for a group id, a deduplication id or a delay over 12 hours', async () => {
-    const sender = new WorkerQueueSender<Order>(fakeQueue().producer, { queue: 'orders' })
+    const sender = workerQueueSender<Order>(fakeQueue().producer, { queue: 'orders' })
     const body = { orderId: 'o-1' }
 
     await expect(sender.sendMessage({ body }, { groupId: 'g' })).rejects.toThrow(/no message groups/)
@@ -153,7 +153,7 @@ describe('WorkerQueueSender', () => {
 
   it('sends a batch with sendBatch, at most 100 messages in each call', async () => {
     const queue = fakeQueue({ batches: true })
-    const sender = new WorkerQueueSender<Order>(queue.producer, { queue: 'orders' })
+    const sender = workerQueueSender<Order>(queue.producer, { queue: 'orders' })
     const inputs = Array.from({ length: 150 }, (_, i) => ({ body: { orderId: `o-${i}` } }))
 
     const { results } = await sender.sendMessageBatch(inputs)
@@ -165,11 +165,11 @@ describe('WorkerQueueSender', () => {
 
   it('sends a batch one by one without sendBatch, and gives faults when the queue fails', async () => {
     const working = fakeQueue()
-    const sender = new WorkerQueueSender<Order>(working.producer, { queue: 'orders' })
+    const sender = workerQueueSender<Order>(working.producer, { queue: 'orders' })
     await sender.sendMessageBatch([{ body: { orderId: 'o-1' } }, { body: { orderId: 'o-2' } }], { delaySeconds: 5 })
     expect(working.sent.map((sent) => sent.options)).toEqual([{ delaySeconds: 5 }, { delaySeconds: 5 }])
 
-    const failing = new WorkerQueueSender<Order>(fakeQueue({ batches: true, fail: true }).producer, { queue: 'orders' })
+    const failing = workerQueueSender<Order>(fakeQueue({ batches: true, fail: true }).producer, { queue: 'orders' })
     const { results } = await failing.sendMessageBatch([{ body: { orderId: 'o-1' }, attributes: { a: 1 } }])
     expect(results).toEqual([
       { messageId: expect.any(String), attributes: { a: 1 }, code: 'SendFailed', message: 'queue is down' },

@@ -55,6 +55,9 @@ version. Breaking changes start with **Breaking:**.
   `documentSequenceSender(sender)` in place of `DocumentSequenceSender.fromMessageSender(sender)`.
   `MessageDispatcher.register()` is now `route()`, the same verb as `HttpDispatcher.route()`. `MessageDispatcher`,
   `InMemoryChannel`, `InMemoryTopic` and `DocumentSequenceSender` are interfaces.
+- otel: **Breaking:** `new OtelLoggerFactoryProvider(options)` is now `otelLoggerFactoryProvider(options)`.
+- runtime-cloudflare: **Breaking:** `new WorkerQueueSender(producer, options)` is now `workerQueueSender(producer,
+  options)`. It returns a `MessageSender`.
 
 ## [0.6.0] - 2026-12-20
 

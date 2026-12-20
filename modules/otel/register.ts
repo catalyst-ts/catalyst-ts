@@ -1,6 +1,6 @@
 import { LoggingAPI } from '@catalyst-ts/logger-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
-import { OtelLoggerFactoryProvider, type OtelLoggerOptions } from './logger.ts'
+import { type OtelLoggerOptions, otelLoggerFactoryProvider } from './logger.ts'
 import { otelTraceContextProvider } from './trace_context.ts'
 
 /**
@@ -27,7 +27,7 @@ export function registerOtel(options: RegisterOtelOptions = {}): () => void {
   TraceContextAPI.setGlobalProvider(otelTraceContextProvider())
   const logs = options.logs ?? true
   if (logs !== false) {
-    LoggingAPI.setGlobalFactoryProvider(new OtelLoggerFactoryProvider(logs === true ? {} : logs))
+    LoggingAPI.setGlobalFactoryProvider(otelLoggerFactoryProvider(logs === true ? {} : logs))
   }
   return () => {
     TraceContextAPI.disable()

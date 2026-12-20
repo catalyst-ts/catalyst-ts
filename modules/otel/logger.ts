@@ -1,12 +1,4 @@
 import {
-  type Attributes,
-  type Context,
-  type LoggerProvider as OtelLoggerProvider,
-  ROOT_CONTEXT,
-  logs,
-  trace,
-} from '@opentelemetry/api'
-import {
   type EventInformation,
   type Logger,
   type LoggerFactory,
@@ -16,9 +8,17 @@ import {
   Severity,
   withActiveAttributes,
 } from '@catalyst-ts/logger-api'
+import {
+  type Attributes,
+  type Context,
+  logs,
+  type LoggerProvider as OtelLoggerProvider,
+  ROOT_CONTEXT,
+  trace,
+} from '@opentelemetry/api'
 
 /**
- * Options of {@link OtelLoggerFactoryProvider}.
+ * Options of {@link otelLoggerFactoryProvider}.
  */
 export interface OtelLoggerOptions {
   /** The OpenTelemetry logger provider. The default is the global provider of the Logs API. */
@@ -126,7 +126,11 @@ class OtelLogger implements Logger {
  * exception. The record has the active span; the SDK adds the resource. Set it with
  * `LoggingAPI.setGlobalFactoryProvider()`, or with {@link registerOtel}.
  */
-export class OtelLoggerFactoryProvider implements LoggerFactoryProvider {
+export function otelLoggerFactoryProvider(options: OtelLoggerOptions = {}): LoggerFactoryProvider {
+  return new OtelLoggerFactoryProviderImpl(options)
+}
+
+class OtelLoggerFactoryProviderImpl implements LoggerFactoryProvider {
   readonly #options: OtelLoggerOptions
 
   constructor(options: OtelLoggerOptions = {}) {

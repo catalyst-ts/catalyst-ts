@@ -1,7 +1,7 @@
 import type { MessageAttributes } from '@catalyst-ts/messages-api'
 
 /**
- * The body of a queue message that a {@link WorkerQueueSender} sends. A Queues message has only a body, with no
+ * The body of a queue message that a {@link workerQueueSender} sends. A Queues message has only a body, with no
  * attributes or headers, so the envelope carries the other fields of the message: the message id, the time it was
  * sent, the attributes (for example `correlationId` and `returnAddress` of a reply) and the `propagation` carrier of
  * the trace context.
