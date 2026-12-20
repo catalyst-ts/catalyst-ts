@@ -15,7 +15,7 @@ export interface ConnectionTemplate<Client> extends HealthCheckable, Cleanable {
 }
 
 /**
- * The parts of a connection for {@link connectionTemplate}.
+ * The parts of a connection for {@link createConnectionTemplate}.
  */
 export interface ConnectionTemplateOptions<Client> {
   /** Opens the connection and returns the client. Read secrets here, for example with a `CachedToken`. */
@@ -45,7 +45,7 @@ export interface ConnectionTemplateOptions<Client> {
  * @example
  * ```typescript
  * const password = createCachedToken(async () => await secrets.get('orders-db'))
- * const ordersDb = connectionTemplate({
+ * const ordersDb = createConnectionTemplate({
  *   connect: async () => await pg.connect({ host, password: await password.get() }),
  *   disconnect: async (client) => await client.end(),
  *   check: async (client) => (await client.query('SELECT 1'), undefined),
@@ -58,7 +58,9 @@ export interface ConnectionTemplateOptions<Client> {
  * @param options - How to open, close and check the connection
  * @returns The connection template
  */
-export function connectionTemplate<Client>(options: ConnectionTemplateOptions<Client>): ConnectionTemplate<Client> {
+export function createConnectionTemplate<Client>(
+  options: ConnectionTemplateOptions<Client>,
+): ConnectionTemplate<Client> {
   let client: { readonly value: Client } | undefined
   let opening: Promise<Client> | undefined
 

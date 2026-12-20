@@ -12,17 +12,17 @@ npm install @catalyst-ts/repository
 ## Example
 
 ```ts
-import { connectionTemplate } from '@catalyst-ts/repository'
-import { inMemoryCrudRepository } from '@catalyst-ts/repository/testing'
+import { createConnectionTemplate } from '@catalyst-ts/repository'
+import { createInMemoryCrudRepository } from '@catalyst-ts/repository/testing'
 
 // The connection opens on first use, and the health check reports its state
-const database = connectionTemplate({
+const database = createConnectionTemplate({
   connect: async () => ({ query: async (sql: string) => [{ sql }] }),
   check: async () => undefined,
 })
 console.log(await database.execute((client) => client.query('select 1')))
 
-const orders = inMemoryCrudRepository<{ id: string; item: string }, string>((order) => order.id)
+const orders = createInMemoryCrudRepository<{ id: string; item: string }, string>((order) => order.id)
 await orders.save({ id: 'o-1', item: 'book' })
 console.log(await orders.findById('o-1'))
 ```

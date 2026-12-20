@@ -6,7 +6,7 @@
 import type { CrudRepository, FieldFilter, FieldOrder, PageRequest, QueryRepository } from './crud.ts'
 
 /**
- * A {@link CrudRepository} and {@link QueryRepository} in memory, from {@link inMemoryCrudRepository}.
+ * A {@link CrudRepository} and {@link QueryRepository} in memory, from {@link createInMemoryCrudRepository}.
  *
  * @template T - The entity type
  * @template ID - The id type
@@ -19,14 +19,14 @@ export type InMemoryCrudRepository<T extends object, ID> = CrudRepository<T, ID>
  *
  * @example
  * ```typescript
- * const orders = inMemoryCrudRepository<Order, string>((order) => order.id)
+ * const orders = createInMemoryCrudRepository<Order, string>((order) => order.id)
  * registry.add({ key: 'order-repository', scope: Scope.Application, factory: async () => orders, override: true })
  * ```
  *
  * @param idOf - Gives the id of an entity
  * @param entities - The entities to start with
  */
-export function inMemoryCrudRepository<T extends object, ID>(
+export function createInMemoryCrudRepository<T extends object, ID>(
   idOf: (entity: T) => ID,
   entities: readonly T[] = [],
 ): InMemoryCrudRepository<T, ID> {

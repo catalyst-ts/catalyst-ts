@@ -3,12 +3,12 @@ import { createRegistry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it, vi } from 'vitest'
 
 import { aggregateHealth } from './aggregate.ts'
-import { connectionTemplate } from './connection.ts'
+import { createConnectionTemplate } from './connection.ts'
 import { type HealthCheckable, isCleanable, isHealthCheckable } from './health.ts'
-import { healthCheckFilter } from './health_filter.ts'
-import { type InMemoryCrudRepository, inMemoryCrudRepository } from './testing.ts'
+import { createHealthCheckFilter } from './health_filter.ts'
+import { createInMemoryCrudRepository, type InMemoryCrudRepository } from './testing.ts'
 
-describe('connectionTemplate', () => {
+describe('createConnectionTemplate', () => {
   it('opens once, shares concurrent opens, and keeps no failed open', async () => {
     let attempt = 0
     const connect = vi.fn(async () => {
@@ -16,7 +16,7 @@ describe('connectionTemplate', () => {
       if (attempt === 1) throw new Error('refused')
       return { id: attempt }
     })
-    const db = connectionTemplate({ connect })
+    const db = createConnectionTemplate({ connect })
 
     await expect(db.execute(async (client) => client.id)).rejects.toThrow('refused')
     const ids = await Promise.all([db.execute(async (c) => c.id), db.execute(async (c) => c.id)])
@@ -27,7 +27,7 @@ describe('connectionTemplate', () => {
   it('opens a new connection after a connection error', async () => {
     let n = 0
     const disconnect = vi.fn(async () => {})
-    const db = connectionTemplate({
+    const db = createConnectionTemplate({
       connect: async () => ({ id: ++n }),
       disconnect,
       isConnectionError: (error) => (error as Error).message === 'socket closed',
@@ -52,20 +52,20 @@ describe('connectionTemplate', () => {
 
   it('reports health and cleans up', async () => {
     const disconnect = vi.fn(async () => {})
-    const ok = connectionTemplate({ connect: async () => 'client', disconnect, uri: 'db://orders' })
+    const ok = createConnectionTemplate({ connect: async () => 'client', disconnect, uri: 'db://orders' })
     expect(await ok.healthCheck()).toEqual({ status: 'OK', uri: 'db://orders' })
     await ok.clean()
     expect(disconnect).toHaveBeenCalledTimes(1)
     await ok.clean()
     expect(disconnect).toHaveBeenCalledTimes(1)
 
-    const replica = connectionTemplate({
+    const replica = createConnectionTemplate({
       connect: async () => 'client',
       check: async () => ({ status: 'DEGRADED', writable: false, replica: true }),
     })
     expect(await replica.healthCheck()).toEqual({ status: 'DEGRADED', writable: false, replica: true })
 
-    const down = connectionTemplate({
+    const down = createConnectionTemplate({
       connect: async () => {
         throw new TypeError('no route')
       },
@@ -129,7 +129,7 @@ describe('aggregateHealth', () => {
   })
 })
 
-describe('healthCheckFilter', () => {
+describe('createHealthCheckFilter', () => {
   it('checks at most once per interval and never fails the event', async () => {
     let time = 0
     const results: string[] = []
@@ -139,7 +139,7 @@ describe('healthCheckFilter', () => {
     })
     const chain = createFilterChain<string, string, object>()
       .use<string, string>(
-        healthCheckFilter<string, string, object>({
+        createHealthCheckFilter<string, string, object>({
           check,
           intervalMs: 1000,
           now: () => time,
@@ -163,7 +163,7 @@ describe('healthCheckFilter', () => {
   it('uses a shared state, and rejects a bad interval', async () => {
     let last = 5000
     const check = vi.fn(async () => ({ status: 'OK' as const, checkedAt: '', dependencies: [] }))
-    const filter = healthCheckFilter<string, string, object>({
+    const filter = createHealthCheckFilter<string, string, object>({
       check,
       now: () => 6000,
       state: {
@@ -175,7 +175,7 @@ describe('healthCheckFilter', () => {
     })
     expect(await filter.around('x', {}, async () => 'done')).toBe('done')
     expect(check).not.toHaveBeenCalled()
-    expect(() => healthCheckFilter({ check, intervalMs: 0 })).toThrow("Invalid health check interval: '0'")
+    expect(() => createHealthCheckFilter({ check, intervalMs: 0 })).toThrow("Invalid health check interval: '0'")
   })
 })
 
@@ -186,7 +186,7 @@ describe('InMemoryCrudRepository', () => {
     total: number
   }
   const orders = (): InMemoryCrudRepository<Order, string> =>
-    inMemoryCrudRepository<Order, string>(
+    createInMemoryCrudRepository<Order, string>(
       (o) => o.id,
       [
         { id: 'o1', customer: 'ann', total: 30 },
