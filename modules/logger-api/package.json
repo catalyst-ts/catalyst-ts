@@ -9,11 +9,6 @@
       "catalyst-source": "./mod.ts",
       "types": "./dist/mod.d.ts",
       "default": "./dist/mod.js"
-    },
-    "./internal": {
-      "catalyst-source": "./internal.ts",
-      "types": "./dist/internal.d.ts",
-      "default": "./dist/internal.js"
     }
   },
   "files": [

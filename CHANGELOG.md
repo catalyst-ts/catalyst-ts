@@ -126,6 +126,8 @@ version. Breaking changes start with **Breaking:**.
   `Error`, and has `code` and `getAuditDetail()` itself, so the audit filter still records its audit detail.
   `HttpErrorOptions` extends `ErrorOptions`. Code that checks `error instanceof AuditableError` for an `HttpError` must
   check `getAuditDetail()` (or `auditDetailOf(error)`) instead. The package no longer depends on `@catalyst-ts/audit`.
+- logger-api: **Breaking:** the `@catalyst-ts/logger-api/internal` subpath is removed. It was for the package itself,
+  and no other package used it.
 
 ## [0.6.0] - 2026-12-20
 
