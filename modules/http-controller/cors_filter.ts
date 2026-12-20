@@ -1,5 +1,5 @@
-import type { Filter, NextFn } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse, normalizeResponseHeader } from '@catalyst-ts/http-api'
+import type { HttpFilter } from './http_filter.ts'
 
 /**
  * Options for {@link createCorsFilter}.
@@ -26,15 +26,11 @@ export interface CorsOptions {
  *
  * For other requests, it adds the CORS headers to the response, also to an error response from the error filter.
  */
-export function createCorsFilter<Principal, Context>(
-  options: CorsOptions,
-): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
+export function createCorsFilter<Principal, Context>(options: CorsOptions): HttpFilter<Principal, Context> {
   return new CorsFilterImpl<Principal, Context>(options)
 }
 
-class CorsFilterImpl<Principal, Context>
-  implements Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context>
-{
+class CorsFilterImpl<Principal, Context> implements HttpFilter<Principal, Context> {
   readonly #options: CorsOptions
   readonly #allow: (origin: string) => boolean
 
@@ -51,7 +47,7 @@ class CorsFilterImpl<Principal, Context>
   async around(
     request: HttpApiRequest<unknown, Principal>,
     _context: Context,
-    next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+    next: (request: HttpApiRequest<unknown, Principal>) => Promise<HttpApiResponse>,
   ): Promise<HttpApiResponse> {
     const origin = request.getHeader('Origin')
     if (

@@ -1,5 +1,4 @@
 import { auditDetailOf } from '@catalyst-ts/audit'
-import { type Filter, issuePointer, type NextFn, SchemaValidationError } from '@catalyst-ts/filters'
 import {
   ContentTooLargeError,
   type HttpApiRequest,
@@ -8,7 +7,7 @@ import {
 } from '@catalyst-ts/http-api'
 import { getLibraryLogger, type Logger } from '@catalyst-ts/logger-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
-
+import type { HttpFilter } from './http_filter.ts'
 import { HttpError, problemResponse } from './problem.ts'
 
 /**
@@ -26,8 +25,8 @@ export interface ErrorFilterOptions {
  *
  * - An {@link HttpError} gives its status, problem details and headers.
  * - `NotAcceptableError` gives 406, and `ContentTooLargeError` gives 413.
- * - `SchemaValidationError` (from `validate` of `@catalyst-ts/filters`) gives 422, with an `errors` member: one
- *   `{ detail, pointer }` for each issue, as in RFC 9457.
+ * - A `SchemaValidationError` (from `validate` of `@catalyst-ts/filters`, known by its name and its `issues`) gives
+ *   422, with an `errors` member: one `{ detail, pointer }` for each issue, as in RFC 9457.
  * - Any other error gives 500 with no detail, so no internal data goes to the client. The error is logged.
  *
  * Each problem gets a `requestId` extension, and a `traceId` extension when there is a trace, so a client can
@@ -36,13 +35,11 @@ export interface ErrorFilterOptions {
  */
 export function createErrorFilter<Principal, Context>(
   options: ErrorFilterOptions = {},
-): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
+): HttpFilter<Principal, Context> {
   return new ErrorFilterImpl<Principal, Context>(options)
 }
 
-class ErrorFilterImpl<Principal, Context>
-  implements Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context>
-{
+class ErrorFilterImpl<Principal, Context> implements HttpFilter<Principal, Context> {
   readonly #options: ErrorFilterOptions
   readonly #logger: Logger
 
@@ -54,7 +51,7 @@ class ErrorFilterImpl<Principal, Context>
   async around(
     request: HttpApiRequest<unknown, Principal>,
     _context: Context,
-    next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+    next: (request: HttpApiRequest<unknown, Principal>) => Promise<HttpApiResponse>,
   ): Promise<HttpApiResponse> {
     try {
       return await next(request)
@@ -102,15 +99,41 @@ class ErrorFilterImpl<Principal, Context>
     if (error instanceof ContentTooLargeError) {
       return new HttpError(413, { message: error.message, detail: error.message })
     }
-    if (error instanceof SchemaValidationError) {
+    if (isSchemaValidationError(error)) {
       return new HttpError(422, {
         message: error.message,
         detail: 'The request is not valid.',
         extensions: {
-          errors: error.issues.map((issue) => ({ detail: issue.message, pointer: issuePointer(issue) })),
+          errors: error.issues.map((issue) => ({ detail: issue.message, pointer: pointerOf(issue) })),
         },
       })
     }
     return undefined
   }
+}
+
+/** One issue of a validation error: the shape of a Standard Schema issue. */
+interface ValidationIssue {
+  readonly message: string
+  readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }>
+}
+
+/** A `SchemaValidationError` of `@catalyst-ts/filters`, known by its shape, so this package does not import it. */
+function isSchemaValidationError(error: unknown): error is Error & { readonly issues: readonly ValidationIssue[] } {
+  return (
+    error instanceof Error &&
+    error.name === 'SchemaValidationError' &&
+    Array.isArray((error as { issues?: unknown }).issues)
+  )
+}
+
+/** The path of an issue as a JSON Pointer (RFC 6901) fragment, for example `#/items/0/quantity`. */
+function pointerOf(issue: ValidationIssue): string {
+  const segments = (issue.path ?? []).map((segment) => {
+    const key = typeof segment === 'object' ? segment.key : segment
+    return String(typeof key === 'symbol' ? (key.description ?? '') : key)
+      .replaceAll('~', '~0')
+      .replaceAll('/', '~1')
+  })
+  return segments.length === 0 ? '#' : `#/${segments.join('/')}`
 }

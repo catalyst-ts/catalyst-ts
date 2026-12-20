@@ -237,6 +237,19 @@ describe('HttpDispatcher', () => {
   })
 })
 
+describe('HttpFilter', () => {
+  it('is a filter of @catalyst-ts/filters', () => {
+    // A type test: this package declares the shape itself, and these assignments check that it still fits
+    const filters: Filter<HttpApiRequest<unknown, SecurityPrincipal>, HttpApiResponse, undefined>[] = [
+      createErrorFilter<SecurityPrincipal, undefined>(),
+      createCorsFilter<SecurityPrincipal, undefined>({ origins: ['https://a.example'] }),
+      createHealthFilter<SecurityPrincipal, undefined>({ check: async () => ({ status: 'OK' }) }),
+      createMetadataFilter<SecurityPrincipal, undefined>({ document: async () => ({}) }),
+    ]
+    expect(filters).toHaveLength(4)
+  })
+})
+
 describe('createErrorFilter', () => {
   const chain = (error: unknown, mapError?: (error: unknown) => HttpError | undefined) =>
     createFilterChain<Request, HttpApiResponse, undefined>()

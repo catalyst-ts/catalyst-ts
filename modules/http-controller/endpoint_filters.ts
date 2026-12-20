@@ -1,6 +1,6 @@
-import type { Filter, NextFn } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
+import type { HttpFilter } from './http_filter.ts'
 
 const logger = getLibraryLogger('@catalyst-ts/http-controller')
 
@@ -32,15 +32,11 @@ function isEndpoint(request: HttpApiRequest<unknown, unknown>, path: string): bo
  * Answers `GET /health` before authentication, with 200 for OK and DEGRADED, and 503 for ERROR and UNKNOWN, so a
  * load balancer can use it. Put it after the CORS filter and before the authentication filter. Other requests go on.
  */
-export function createHealthFilter<Principal, Context>(
-  options: HealthFilterOptions,
-): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
+export function createHealthFilter<Principal, Context>(options: HealthFilterOptions): HttpFilter<Principal, Context> {
   return new HealthFilterImpl<Principal, Context>(options)
 }
 
-class HealthFilterImpl<Principal, Context>
-  implements Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context>
-{
+class HealthFilterImpl<Principal, Context> implements HttpFilter<Principal, Context> {
   readonly #options: HealthFilterOptions
   readonly #path: string
 
@@ -52,7 +48,7 @@ class HealthFilterImpl<Principal, Context>
   async around(
     request: HttpApiRequest<unknown, Principal>,
     _context: Context,
-    next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+    next: (request: HttpApiRequest<unknown, Principal>) => Promise<HttpApiResponse>,
   ): Promise<HttpApiResponse> {
     if (!isEndpoint(request, this.#path)) {
       return await next(request)
@@ -91,13 +87,11 @@ export interface MetadataFilterOptions {
  */
 export function createMetadataFilter<Principal, Context>(
   options: MetadataFilterOptions,
-): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
+): HttpFilter<Principal, Context> {
   return new MetadataFilterImpl<Principal, Context>(options)
 }
 
-class MetadataFilterImpl<Principal, Context>
-  implements Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context>
-{
+class MetadataFilterImpl<Principal, Context> implements HttpFilter<Principal, Context> {
   readonly #options: MetadataFilterOptions
   readonly #path: string
   #document: Promise<Readonly<Record<string, unknown>>> | undefined
@@ -110,7 +104,7 @@ class MetadataFilterImpl<Principal, Context>
   async around(
     request: HttpApiRequest<unknown, Principal>,
     _context: Context,
-    next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+    next: (request: HttpApiRequest<unknown, Principal>) => Promise<HttpApiResponse>,
   ): Promise<HttpApiResponse> {
     if (!isEndpoint(request, this.#path)) {
       return await next(request)
