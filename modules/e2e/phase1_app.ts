@@ -6,7 +6,7 @@
  * runtime makes them from its own configuration: `phase1_lambda_test.ts` for Lambda in Node.js, and `worker/` for
  * Workers in workerd.
  */
-import { filterChain } from '@catalyst-ts/filters'
+import { createFilterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse, RawHttpHandler } from '@catalyst-ts/http-api'
 import { errorFilter, HttpError, httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import {
@@ -103,7 +103,7 @@ export interface Application {
 export function createApp(ports: Ports): Application {
   const controller = new OrderController(ports)
   const dispatcher = httpDispatcher().addController(OrderController, () => controller)
-  const chain = filterChain<Request, HttpApiResponse, unknown>()
+  const chain = createFilterChain<Request, HttpApiResponse, unknown>()
     .use(errorFilter())
     .to(async (request) => await dispatcher.dispatch(request))
 

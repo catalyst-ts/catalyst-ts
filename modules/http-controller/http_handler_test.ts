@@ -1,5 +1,5 @@
 import { activeEventScope } from '@catalyst-ts/async-context'
-import { filterChain } from '@catalyst-ts/filters'
+import { createFilterChain } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
@@ -15,7 +15,7 @@ function application(seen: unknown[]) {
     headers: {},
     body: { id: request.pathParameters.id, user: request.principal?.user },
   }))
-  const chain = filterChain<Request, HttpApiResponse, string>()
+  const chain = createFilterChain<Request, HttpApiResponse, string>()
     .use<Request, HttpApiResponse>(async (request, context, next) => {
       seen.push(context)
       return await next(request)

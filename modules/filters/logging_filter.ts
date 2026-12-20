@@ -13,7 +13,7 @@ function log(handler: (message: string, details: unknown) => void, message: stri
 }
 
 /**
- * Configuration options for {@link loggingFilter}.
+ * Configuration options for {@link createLoggingFilter}.
  * Each handler is optional and defaults to a no-op function if not provided.
  */
 export interface LoggingFilterOptions {
@@ -62,20 +62,20 @@ export interface LoggingFilterOptions {
  * @example
  * ```typescript
  * // Using the library logger
- * const logger = loggingFilter()
+ * const logger = createLoggingFilter()
  *
  * // Using an application logger
- * const logger = loggingFilter({ logger: appLogger })
+ * const logger = createLoggingFilter({ logger: appLogger })
  *
  * // Using custom logging handlers
- * const logger = loggingFilter({
+ * const logger = createLoggingFilter({
  *   before: (msg, details) => myLogger.info(msg, details),
  *   success: (msg, details) => myLogger.info(msg, details),
  *   failure: (msg, details) => myLogger.error(msg, details),
  * })
  *
  * // Use in a filter chain
- * const chain = filterChain()
+ * const chain = createFilterChain()
  *   .use(logger)
  *   .to(target)
  * ```
@@ -84,7 +84,9 @@ export interface LoggingFilterOptions {
  * @template Result - The result type
  * @template Context - The context type shared across the chain
  */
-export function loggingFilter<Event, Result, Context>(options?: LoggingFilterOptions): Filter<Event, Result, Context> {
+export function createLoggingFilter<Event, Result, Context>(
+  options?: LoggingFilterOptions,
+): Filter<Event, Result, Context> {
   return new LoggingFilterImpl<Event, Result, Context>(options)
 }
 

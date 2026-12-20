@@ -13,7 +13,7 @@ npm install @catalyst-ts/runtime-node
 ## Example
 
 ```ts
-import { filterChain } from '@catalyst-ts/filters'
+import { createFilterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { errorFilter, httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import { localScheduler, serve } from '@catalyst-ts/runtime-node'
@@ -24,7 +24,7 @@ const dispatcher = httpDispatcher().route('GET', '/hello/{name}', async (request
   headers: {},
   body: { hello: request.pathParameters.name },
 }))
-const chain = filterChain<HttpApiRequest, HttpApiResponse, unknown>()
+const chain = createFilterChain<HttpApiRequest, HttpApiResponse, unknown>()
   .use<HttpApiRequest, HttpApiResponse>(errorFilter())
   .to(async (request) => await dispatcher.dispatch(request))
 const handler = httpHandler({ chain, matchRoute: dispatcher.matchRoute })

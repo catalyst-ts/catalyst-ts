@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RouteCalculationError } from './content_based_router.ts'
-import { type DynamicRouterOptions, dynamicRouter, RouteResolutionError } from './dynamic_router.ts'
+import { createDynamicRouter, type DynamicRouterOptions, RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
 import { getErrorRoute } from './route_errors.ts'
 
@@ -49,13 +49,13 @@ describe('DynamicRouter', () => {
 
   describe('Route Calculation', () => {
     it('should calculate route from event', async () => {
-      const router = dynamicRouter(baseOptions)
+      const router = createDynamicRouter(baseOptions)
       const result = await router.execute({ type: 'user', value: 1 }, { userId: '123' })
       expect(result.value).toBe(101) // 1 + 100 from userTarget
     })
 
     it('should throw RouteCalculationError for invalid route function', async () => {
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         route: () => {
           throw new Error('Route calculation failed')
@@ -66,7 +66,7 @@ describe('DynamicRouter', () => {
     })
 
     it('should throw RouteCalculationError for empty route', async () => {
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         route: () => '',
       })
@@ -77,19 +77,19 @@ describe('DynamicRouter', () => {
 
   describe('Route Resolution', () => {
     it('should resolve route to correct target', async () => {
-      const router = dynamicRouter(baseOptions)
+      const router = createDynamicRouter(baseOptions)
       const result = await router.execute({ type: 'order', value: 2 }, { userId: '123' })
       expect(result.value).toBe(202) // 2 + 200 from orderTarget
     })
 
     it('should use default target when resolution fails', async () => {
-      const router = dynamicRouter(baseOptions)
+      const router = createDynamicRouter(baseOptions)
       const result = await router.execute({ type: 'unknown', value: 3 }, { userId: '123' })
       expect(result.value).toBe(3) // 3 + 0 from defaultTarget
     })
 
     it('should throw RouteResolutionError when no default target', async () => {
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         default: undefined,
       })
@@ -102,7 +102,7 @@ describe('DynamicRouter', () => {
 
   describe('Target Execution', () => {
     it('should execute function target', async () => {
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         resolve: async () => async (event: TestEvent) => ({
           processed: true,
@@ -115,7 +115,7 @@ describe('DynamicRouter', () => {
     })
 
     it('should execute object target', async () => {
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         resolve: async () => ({
           execute: async (event: TestEvent) => ({
@@ -130,7 +130,7 @@ describe('DynamicRouter', () => {
     })
 
     it('should preserve error context on target execution failure', async () => {
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         route: (event: TestEvent) => event.type,
         resolve: async () => {
           return () => {
@@ -153,7 +153,7 @@ describe('DynamicRouter', () => {
   describe('Caching', () => {
     it('should cache resolved targets when enabled', async () => {
       let resolveCalls = 0
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         resolve: async (route) => {
           resolveCalls++
@@ -173,7 +173,7 @@ describe('DynamicRouter', () => {
 
     it('should respect cache TTL', async () => {
       let resolveCalls = 0
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         resolve: async (route) => {
           resolveCalls++
@@ -196,7 +196,7 @@ describe('DynamicRouter', () => {
 
     it('should not extend TTL when a cached entry is accessed', async () => {
       let resolveCalls = 0
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         resolve: async (route) => {
           resolveCalls++
@@ -220,7 +220,7 @@ describe('DynamicRouter', () => {
     it('should not cache the default target when resolution fails', async () => {
       let available = false
       let resolveCalls = 0
-      const router = dynamicRouter<TestEvent, TestResult, TestContext>({
+      const router = createDynamicRouter<TestEvent, TestResult, TestContext>({
         ...baseOptions,
         default: defaultTarget,
         resolve: async (route) => {
@@ -243,7 +243,7 @@ describe('DynamicRouter', () => {
 
     it('should respect cache max size with LRU eviction', async () => {
       let resolveCalls = 0
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         resolve: async (route) => {
           resolveCalls++
@@ -272,7 +272,7 @@ describe('DynamicRouter', () => {
 
     it('should clear cache on demand', async () => {
       let resolveCalls = 0
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         resolve: async (route) => {
           resolveCalls++
@@ -295,7 +295,7 @@ describe('DynamicRouter', () => {
 
     it('should not cache when disabled', async () => {
       let resolveCalls = 0
-      const router = dynamicRouter({
+      const router = createDynamicRouter({
         ...baseOptions,
         resolve: async (route) => {
           resolveCalls++
@@ -339,7 +339,7 @@ describe('DynamicRouter', () => {
         const targets = createTargetSet(size)
         let resolveCalls = 0
 
-        const baseRouter = dynamicRouter<TestEvent, TestResult, TestContext>({
+        const baseRouter = createDynamicRouter<TestEvent, TestResult, TestContext>({
           route: (event: TestEvent) => event.type,
           resolve: async (route) => {
             resolveCalls++
@@ -349,7 +349,7 @@ describe('DynamicRouter', () => {
           cache: { enabled: false },
         })
 
-        const cachedRouter = dynamicRouter<TestEvent, TestResult, TestContext>({
+        const cachedRouter = createDynamicRouter<TestEvent, TestResult, TestContext>({
           route: (event: TestEvent) => event.type,
           resolve: async (route) => {
             resolveCalls++
@@ -395,7 +395,7 @@ describe('DynamicRouter', () => {
       const targets = createTargetSet(largeSize)
       let resolveCalls = 0
 
-      const router = dynamicRouter<TestEvent, TestResult, TestContext>({
+      const router = createDynamicRouter<TestEvent, TestResult, TestContext>({
         route: (event: TestEvent) => event.type,
         resolve: async (route) => {
           resolveCalls++

@@ -1,4 +1,4 @@
-import { filterChain } from '@catalyst-ts/filters'
+import { createFilterChain } from '@catalyst-ts/filters'
 import { componentRegistry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -137,7 +137,7 @@ describe('healthCheckFilter', () => {
       if (check.mock.calls.length === 2) throw new Error('check broke')
       return { status: 'DEGRADED' as const, checkedAt: '', dependencies: [] }
     })
-    const chain = filterChain<string, string, object>()
+    const chain = createFilterChain<string, string, object>()
       .use<string, string>(
         healthCheckFilter<string, string, object>({
           check,

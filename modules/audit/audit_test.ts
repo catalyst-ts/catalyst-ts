@@ -1,7 +1,7 @@
 import { inspect } from 'node:util'
 
 import { runInEventScope } from '@catalyst-ts/async-context'
-import { filterChain } from '@catalyst-ts/filters'
+import { createFilterChain } from '@catalyst-ts/filters'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
 
@@ -146,7 +146,7 @@ describe('createAuditFilter', () => {
   const setup = (target?: (request: Request) => Promise<Response>) => {
     const sink = createInMemoryAuditSink()
     const auditor = createBufferedAuditor({ sink, trigger: 'http' })
-    const chain = filterChain<Request, Response, undefined>()
+    const chain = createFilterChain<Request, Response, undefined>()
       .use<Request, Response>(
         createAuditFilter<Request, Response, undefined>({
           auditor,

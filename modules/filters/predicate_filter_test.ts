@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Filter, filterChain, phaseFilter, shortCircuit } from './filter.ts'
-import { predicateFilter } from './predicate_filter.ts'
+import { createFilterChain, createPhaseFilter, type Filter, shortCircuit } from './filter.ts'
+import { createPredicateFilter } from './predicate_filter.ts'
 
 type Calls = string[]
 
@@ -15,15 +15,15 @@ function recording(calls: Calls): Filter<string, string, Calls> {
 }
 
 function chainOf(filter: Filter<string, string, Calls>) {
-  return filterChain<string, string, Calls>()
+  return createFilterChain<string, string, Calls>()
     .use(filter)
     .to(async (event) => `ok:${event}`)
 }
 
-describe('predicateFilter', () => {
+describe('createPredicateFilter', () => {
   it('runs the filter when there is no predicate', async () => {
     const calls: Calls = []
-    const chain = chainOf(predicateFilter(recording(calls)))
+    const chain = chainOf(createPredicateFilter(recording(calls)))
 
     expect(await chain.execute('a', calls)).toBe('ok:a+!')
     expect(calls).toEqual(['around:a'])
@@ -31,7 +31,7 @@ describe('predicateFilter', () => {
 
   it('skips the filter when the predicate is false, and runs the rest of the chain', async () => {
     const calls: Calls = []
-    const chain = chainOf(predicateFilter(recording(calls), { when: (event) => event !== 'health' }))
+    const chain = chainOf(createPredicateFilter(recording(calls), { when: (event) => event !== 'health' }))
 
     expect(await chain.execute('health', calls)).toBe('ok:health')
     expect(calls).toEqual([])
@@ -41,9 +41,9 @@ describe('predicateFilter', () => {
 
   it('accepts constants and async predicates, and gives the context to the predicate', async () => {
     const calls: Calls = []
-    expect(await chainOf(predicateFilter(recording(calls), { when: false })).execute('a', calls)).toBe('ok:a')
+    expect(await chainOf(createPredicateFilter(recording(calls), { when: false })).execute('a', calls)).toBe('ok:a')
 
-    const async = predicateFilter(recording(calls), {
+    const async = createPredicateFilter(recording(calls), {
       when: async (_event, context) => context.length === 0,
     })
     expect(await chainOf(async).execute('b', calls)).toBe('ok:b+!')
@@ -51,8 +51,8 @@ describe('predicateFilter', () => {
   })
 
   it('passes a short circuit of the wrapped filter to the chain', async () => {
-    const reject = predicateFilter<string, string, Calls>(
-      phaseFilter<string, string, Calls>({ before: async () => shortCircuit('forbidden') }),
+    const reject = createPredicateFilter<string, string, Calls>(
+      createPhaseFilter<string, string, Calls>({ before: async () => shortCircuit('forbidden') }),
       { when: (event) => event.startsWith('admin/') },
     )
 
@@ -62,7 +62,7 @@ describe('predicateFilter', () => {
 
   it('wraps a filter function', async () => {
     const chain = chainOf(
-      predicateFilter<string, string, Calls>(async (event, _context, next) => `${await next(event)}?`, {
+      createPredicateFilter<string, string, Calls>(async (event, _context, next) => `${await next(event)}?`, {
         when: (event) => event === 'a',
       }),
     )

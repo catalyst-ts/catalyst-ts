@@ -1,4 +1,4 @@
-import { type Filter, filterChain } from '@catalyst-ts/filters'
+import { createFilterChain, type Filter } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
 import { componentRegistry, Scope } from '@catalyst-ts/registry'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
@@ -233,7 +233,7 @@ describe('HttpDispatcher', () => {
 
 describe('errorFilter', () => {
   const chain = (error: unknown, mapError?: (error: unknown) => HttpError | undefined) =>
-    filterChain<Request, HttpApiResponse, undefined>()
+    createFilterChain<Request, HttpApiResponse, undefined>()
       .use<Request, HttpApiResponse>(errorFilter({ mapError }))
       .to(async () => {
         throw error
@@ -285,7 +285,7 @@ describe('errorFilter', () => {
 describe('corsFilter', () => {
   const build = (filter: Filter<Request, HttpApiResponse, undefined>, target = vi.fn(ok('data'))) => ({
     target,
-    chain: filterChain<Request, HttpApiResponse, undefined>()
+    chain: createFilterChain<Request, HttpApiResponse, undefined>()
       .use<Request, HttpApiResponse>(filter)
       .use<Request, HttpApiResponse>(errorFilter())
       .to(async (r) => await httpDispatcher().route('GET', '/data', target).dispatch(r)),
@@ -334,7 +334,7 @@ describe('corsFilter', () => {
 
 describe('healthFilter and metadataFilter', () => {
   const chain = (filter: Filter<Request, HttpApiResponse, undefined>) =>
-    filterChain<Request, HttpApiResponse, undefined>()
+    createFilterChain<Request, HttpApiResponse, undefined>()
       .use<Request, HttpApiResponse>(filter)
       .to(async () => await httpDispatcher().route('GET', '/x', ok('target')).dispatch(request('GET', '/x')))
 

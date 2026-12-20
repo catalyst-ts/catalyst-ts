@@ -30,7 +30,7 @@ the API, the same as your SDK and instrumentations.
 ## Example
 
 ```ts
-import { filterChain } from '@catalyst-ts/filters'
+import { createFilterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import { MessageResult } from '@catalyst-ts/messages-api'
@@ -48,7 +48,7 @@ const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request)
   headers: {},
   body: { id: request.pathParameters.id },
 }))
-const chain = filterChain<HttpApiRequest, HttpApiResponse, unknown>()
+const chain = createFilterChain<HttpApiRequest, HttpApiResponse, unknown>()
   .use<HttpApiRequest, HttpApiResponse>(otelHttpFilter())
   .to(async (request) => await dispatcher.dispatch(request))
 const handler = httpHandler({ chain, matchRoute: dispatcher.matchRoute })

@@ -62,7 +62,7 @@ export interface ContentBasedRouterOptions<Event, Result, Context> {
  *
  * @example
  * ```typescript
- * const router = contentBasedRouter({
+ * const router = createContentBasedRouter({
  *   route: (event) => event.type,
  *   targets: new Map([
  *     ['user', userTarget],
@@ -72,7 +72,7 @@ export interface ContentBasedRouterOptions<Event, Result, Context> {
  * })
  *
  * // Use in a filter chain
- * const chain = filterChain()
+ * const chain = createFilterChain()
  *   .use(authFilter)
  *   .to(router)
  *
@@ -85,7 +85,7 @@ export interface ContentBasedRouterOptions<Event, Result, Context> {
  * @template Result - The result type
  * @template Context - The context type shared across the chain
  */
-export function contentBasedRouter<Event, Result, Context>(
+export function createContentBasedRouter<Event, Result, Context>(
   options: ContentBasedRouterOptions<Event, Result, Context>,
 ): ExecuteTarget<Event, Result, Context> {
   return new ContentBasedRouterImpl(options)

@@ -12,7 +12,7 @@ npm install @catalyst-ts/http-controller
 ## Example
 
 ```ts
-import { filterChain } from '@catalyst-ts/filters'
+import { createFilterChain } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse } from '@catalyst-ts/http-api'
 import { corsFilter, errorFilter, httpDispatcher, HttpError } from '@catalyst-ts/http-controller'
 
@@ -26,7 +26,7 @@ const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request)
   return { statusCode: 200, headers: {}, body: order }
 })
 
-const chain = filterChain<HttpApiRequest, HttpApiResponse, undefined>()
+const chain = createFilterChain<HttpApiRequest, HttpApiResponse, undefined>()
   .use(corsFilter({ origins: ['https://shop.example.com'] }))
   .use(errorFilter())
   .to(async (request) => await dispatcher.dispatch(request))

@@ -6,7 +6,7 @@ import { asFilter, type Filter, type FilterFn, type NextFn } from './filter.ts'
 export type FilterPredicate<Args extends unknown[]> = boolean | ((...args: Args) => boolean | Promise<boolean>)
 
 /**
- * The options of {@link predicateFilter}.
+ * The options of {@link createPredicateFilter}.
  *
  * @template Event - The event type
  * @template Context - The context type
@@ -29,14 +29,14 @@ export interface PredicateFilterOptions<Event, Context> {
  *
  * @example
  * ```typescript
- * const auth = predicateFilter(authFilter, { when: (request) => request.path !== 'health' })
+ * const auth = createPredicateFilter(authFilter, { when: (request) => request.path !== 'health' })
  * ```
  *
  * @template Event - The event type
  * @template Result - The result type
  * @template Context - The context type
  */
-export function predicateFilter<Event, Result, Context>(
+export function createPredicateFilter<Event, Result, Context>(
   filter: Filter<Event, Result, Context> | FilterFn<Event, Result, Context>,
   options: PredicateFilterOptions<Event, Context> = {},
 ): Filter<Event, Result, Context> {

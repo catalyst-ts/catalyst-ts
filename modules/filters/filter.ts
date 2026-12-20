@@ -1,7 +1,7 @@
 const SHORT_CIRCUIT = Symbol('@catalyst-ts/filters.filter.SHORT_CIRCUIT')
 
 /**
- * The value that the `before` handler of a {@link phaseFilter} returns to stop the chain early with a result.
+ * The value that the `before` handler of a {@link createPhaseFilter} returns to stop the chain early with a result.
  * Make it with {@link shortCircuit}.
  *
  * @template Result - The result type of the filter that stops the chain
@@ -12,11 +12,11 @@ export interface ShortCircuit<Result> {
 }
 
 /**
- * Stops the chain early with a result. Return it from the `before` handler of a {@link phaseFilter}.
+ * Stops the chain early with a result. Return it from the `before` handler of a {@link createPhaseFilter}.
  *
  * @example
  * ```typescript
- * const auth = phaseFilter<Request, Response, Context>({
+ * const auth = createPhaseFilter<Request, Response, Context>({
  *   before: async (request) => (isAllowed(request) ? request : shortCircuit(Response.forbidden())),
  * })
  * ```
@@ -60,7 +60,7 @@ export type NextFn<TargetEvent, TargetResult> = (event: TargetEvent) => Promise<
  * - An error from the code of the filter itself reaches the outer filters as a {@link FilterOperationError}.
  *
  * A plain function with the signature of `around` is also a filter: see {@link FilterFn}. For a filter with separate
- * `before`, `success` and `failure` handlers, use {@link phaseFilter}.
+ * `before`, `success` and `failure` handlers, use {@link createPhaseFilter}.
  *
  * @example
  * ```typescript
@@ -139,14 +139,14 @@ export function asFilter<Event, Result, Context, TargetEvent = Event, TargetResu
   }
   if (typeof (filter as { around?: unknown } | undefined)?.around !== 'function') {
     throw new FilterChainConfigError(
-      'A filter needs an around method. Use phaseFilter() for before, success and failure handlers',
+      'A filter needs an around method. Use createPhaseFilter() for before, success and failure handlers',
     )
   }
   return filter
 }
 
 /**
- * The handlers of a filter in the phase form. Make the filter with {@link phaseFilter}. Each handler is optional.
+ * The handlers of a filter in the phase form. Make the filter with {@link createPhaseFilter}. Each handler is optional.
  *
  * @template Event - The input event type for this filter
  * @template Result - The result type this filter produces
@@ -180,7 +180,7 @@ export interface PhaseHandlers<Event, Result, Context, TargetEvent = Event, Targ
  *
  * @example
  * ```typescript
- * const auth = phaseFilter<Request, Response, Context>({
+ * const auth = createPhaseFilter<Request, Response, Context>({
  *   before: async (request) => (isAllowed(request) ? request : shortCircuit(Response.forbidden())),
  * })
  * ```
@@ -188,7 +188,7 @@ export interface PhaseHandlers<Event, Result, Context, TargetEvent = Event, Targ
  * @param handlers - The handlers. A missing handler passes the value on unchanged.
  * @returns The filter
  */
-export function phaseFilter<Event, Result, Context, TargetEvent = Event, TargetResult = Result>(
+export function createPhaseFilter<Event, Result, Context, TargetEvent = Event, TargetResult = Result>(
   handlers: PhaseHandlers<Event, Result, Context, TargetEvent, TargetResult>,
 ): Filter<Event, Result, Context, TargetEvent, TargetResult> {
   return {
@@ -284,7 +284,7 @@ export type FilterChainTarget<Event, Result, Context> =
   ExecuteTarget<Event, Result, Context> | ExecuteFn<Event, Result, Context>
 
 /**
- * The steps of a filter chain that is being made, from {@link filterChain}. Each {@link FilterChainSteps.use} adds
+ * The steps of a filter chain that is being made, from {@link createFilterChain}. Each {@link FilterChainSteps.use} adds
  * a filter and returns new steps, with the event and result types that the filter gives to the rest of the chain.
  * {@link FilterChainSteps.to} sets the target and returns the chain. The steps do not change: a step that is kept
  * and used again starts a new chain from that point.
@@ -447,7 +447,7 @@ function steps<Event, Result, Context, TargetEvent, TargetResult>(
  *
  * @example
  * ```typescript
- * const chain = filterChain<HttpApiRequest, HttpApiResponse>()
+ * const chain = createFilterChain<HttpApiRequest, HttpApiResponse>()
  *   .use(corsFilter({ origins: ['https://shop.example.com'] }))
  *   .use(errorFilter())
  *   .to((request) => dispatcher.dispatch(request))
@@ -458,7 +458,7 @@ function steps<Event, Result, Context, TargetEvent, TargetResult>(
  * @template Context - The context type, the same for all filters and the target
  * @returns The first step of the chain
  */
-export function filterChain<Event = unknown, Result = unknown, Context = unknown>(): FilterChainSteps<
+export function createFilterChain<Event = unknown, Result = unknown, Context = unknown>(): FilterChainSteps<
   Event,
   Result,
   Context

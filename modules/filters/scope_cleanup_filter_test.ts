@@ -1,8 +1,8 @@
 import { componentRegistry, type LifecycleManager, type Registry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it } from 'vitest'
 
-import { filterChain } from './filter.ts'
-import { scopeCleanupFilter } from './scope_cleanup_filter.ts'
+import { createFilterChain } from './filter.ts'
+import { createScopeCleanupFilter } from './scope_cleanup_filter.ts'
 
 function trackedRegistry(): { registry: Registry; destroyed: string[] } {
   const destroyed: string[] = []
@@ -26,12 +26,12 @@ function trackedRegistry(): { registry: Registry; destroyed: string[] } {
   return { registry, destroyed }
 }
 
-describe('scopeCleanupFilter', () => {
+describe('createScopeCleanupFilter', () => {
   it('destroys the Event-scoped instances after a success', async () => {
     const { registry, destroyed } = trackedRegistry()
-    const chain = filterChain<string, string, unknown>()
+    const chain = createFilterChain<string, string, unknown>()
       .use<string, string>(
-        scopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
+        createScopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
       )
       .to(async (event) => await registry.locate<string>('request-state', { eventId: event }))
 
@@ -44,9 +44,9 @@ describe('scopeCleanupFilter', () => {
   it('destroys the Event-scoped instances after a failure and rethrows', async () => {
     const { registry, destroyed } = trackedRegistry()
     const error = new Error('target failed')
-    const chain = filterChain<string, string, unknown>()
+    const chain = createFilterChain<string, string, unknown>()
       .use<string, string>(
-        scopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
+        createScopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
       )
       .to(async (event) => {
         await registry.locate('request-state', { eventId: event })
@@ -63,7 +63,7 @@ describe('scopeCleanupFilter', () => {
         throw new Error('destroy failed')
       },
     }
-    const filter = scopeCleanupFilter<string, string, unknown>({
+    const filter = createScopeCleanupFilter<string, string, unknown>({
       registry: failing,
       registryEvent: (event) => ({ eventId: event }),
     })

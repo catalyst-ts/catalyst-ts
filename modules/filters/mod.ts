@@ -8,10 +8,10 @@
  * - One filter primitive: `around(event, context, next)`. The filter code stays on the call stack while the rest
  *   of the chain runs, so it can set an async context (a span, a transaction, a timeout) for it
  * - A plain function `(event, context, next) => result` is also a filter (`FilterFn`)
- * - `phaseFilter()` for filters with `before`, `success` and `failure` handlers
+ * - `createPhaseFilter()` for filters with `before`, `success` and `failure` handlers
  * - Type-safe filter chains with support for type transformations
  * - Error handling with recovery options, and the position of the failed filter
- * - `filterChain()`: add the filters with `use` and end with the target with `to`; the types follow each filter
+ * - `createFilterChain()`: add the filters with `use` and end with the target with `to`; the types follow each filter
  *
  * Basic usage:
  * ```typescript
@@ -32,14 +32,14 @@
  * }
  *
  * // A filter in the phase form
- * const validate = phaseFilter<MyEvent, MyResult, MyContext>({
+ * const validate = createPhaseFilter<MyEvent, MyResult, MyContext>({
  *   before: async (event) => {
  *     if (event.data === '') throw new Error('No data')
  *     return event
  *   },
  * })
  *
- * const chain = filterChain<MyEvent, MyResult, MyContext>()
+ * const chain = createFilterChain<MyEvent, MyResult, MyContext>()
  *   .use(timing)
  *   .use(validate)
  *   .to(async (event, context) => ({ processed: true }))
@@ -61,7 +61,7 @@
  *
  * Error Handling:
  * ```typescript
- * const errorHandler = phaseFilter<Event, Result, Context>({
+ * const errorHandler = createPhaseFilter<Event, Result, Context>({
  *   failure: async (event, error, context) => {
  *     if (unwrap(error) instanceof ValidationError) {
  *       return { success: false }
@@ -73,11 +73,11 @@
  *
  * @see {@link Filter} for the filter interface
  * @see {@link FilterChain} for the chain interface
- * @see {@link filterChain} to make a chain
+ * @see {@link createFilterChain} to make a chain
  */
 
 export type { CalculateRouteFn, ContentBasedRouterOptions } from './content_based_router.ts'
-export { contentBasedRouter, RouteCalculationError } from './content_based_router.ts'
+export { createContentBasedRouter, RouteCalculationError } from './content_based_router.ts'
 export type {
   DynamicRouter,
   DynamicRouterOptions,
@@ -86,7 +86,7 @@ export type {
   Route,
   RouterCacheOptions,
 } from './dynamic_router.ts'
-export { dynamicRouter, RouteResolutionError } from './dynamic_router.ts'
+export { createDynamicRouter, RouteResolutionError } from './dynamic_router.ts'
 export type {
   ExecuteFn,
   ExecuteTarget,
@@ -101,22 +101,22 @@ export type {
 } from './filter.ts'
 export {
   asFilter,
+  createFilterChain,
+  createPhaseFilter,
   FilterChainConfigError,
   FilterChainError,
   FilterOperationError,
-  filterChain,
   isShortCircuit,
-  phaseFilter,
   shortCircuit,
   TargetExecutionError,
   unwrap,
 } from './filter.ts'
 export type { LoggingFilterOptions } from './logging_filter.ts'
-export { loggingFilter } from './logging_filter.ts'
+export { createLoggingFilter } from './logging_filter.ts'
 export type { FilterPredicate, PredicateFilterOptions } from './predicate_filter.ts'
-export { predicateFilter } from './predicate_filter.ts'
+export { createPredicateFilter } from './predicate_filter.ts'
 export type { RegistryResolverOptions, TargetRegistry } from './registry_resolver.ts'
-export { registryResolver } from './registry_resolver.ts'
+export { createRegistryResolver } from './registry_resolver.ts'
 export { getErrorRoute } from './route_errors.ts'
 export type { ScopeCleanupFilterOptions, ScopedRegistry } from './scope_cleanup_filter.ts'
-export { scopeCleanupFilter } from './scope_cleanup_filter.ts'
+export { createScopeCleanupFilter } from './scope_cleanup_filter.ts'

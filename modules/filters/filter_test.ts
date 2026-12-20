@@ -3,14 +3,14 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { describe, expect, it } from 'vitest'
 import {
   asFilter,
+  createFilterChain,
+  createPhaseFilter,
   DefaultFilterChain,
   type Filter,
   FilterChainConfigError,
   type FilterFn,
   FilterOperationError,
-  filterChain,
   type PhaseHandlers,
-  phaseFilter,
   TargetExecutionError,
   unwrap,
 } from './filter.ts'
@@ -76,9 +76,9 @@ describe('Filter Chain', () => {
 
   describe('Basic Operations', () => {
     it('should transform events through the filter chain', async () => {
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
-        .use(phaseFilter(multiplyFilter))
-        .use(phaseFilter(addFilter))
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(multiplyFilter))
+        .use(createPhaseFilter(addFilter))
         .to(testTarget)
 
       const result = await chain.execute({ value: 2 }, { multiplier: 3 })
@@ -87,7 +87,9 @@ describe('Filter Chain', () => {
 
     it('should handle optional handlers gracefully', async () => {
       const passthrough: PhaseHandlers<TestEvent, TestResult, TestContext> = {}
-      const chain = filterChain<TestEvent, TestResult, TestContext>().use(phaseFilter(passthrough)).to(testTarget)
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(passthrough))
+        .to(testTarget)
 
       const result = await chain.execute({ value: 5 }, { multiplier: 2 })
       expect(result.value).toBe(5)
@@ -96,7 +98,7 @@ describe('Filter Chain', () => {
 
   describe('Configuration Validation', () => {
     it('allows a chain with no filters', async () => {
-      const chain = filterChain<TestEvent, TestResult, TestContext>().to(testTarget)
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>().to(testTarget)
 
       await expect(chain.execute({ value: 1 }, { multiplier: 2 })).resolves.toBeDefined()
     })
@@ -109,23 +111,25 @@ describe('Filter Chain', () => {
 
   describe('Error Handling', () => {
     it('should handle errors in before handlers', async () => {
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
-        .use(phaseFilter(Object.assign(errorFilter, { failure: undefined })))
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(Object.assign(errorFilter, { failure: undefined })))
         .to(testTarget)
 
       await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(FilterOperationError)
     })
 
     it('should handle target execution errors', async () => {
-      const chain = filterChain<TestEvent, TestResult, TestContext>().use(phaseFilter(multiplyFilter)).to(errorTarget)
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(multiplyFilter))
+        .to(errorTarget)
 
       await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(TargetExecutionError)
     })
 
     it('should handle errors in success handlers', async () => {
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
-        .use(phaseFilter(multiplyFilter))
-        .use(phaseFilter(Object.assign(errorFilter, { before: undefined })))
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(multiplyFilter))
+        .use(createPhaseFilter(Object.assign(errorFilter, { before: undefined })))
         .to(testTarget)
 
       await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(FilterOperationError)
@@ -139,7 +143,9 @@ describe('Filter Chain', () => {
         },
       }
 
-      const chain = filterChain<TestEvent, TestResult, TestContext>().use(phaseFilter(throwingFilter)).to(testTarget)
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(throwingFilter))
+        .to(testTarget)
 
       await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(FilterOperationError)
     })
@@ -153,7 +159,9 @@ describe('Filter Chain', () => {
         failure: async (event) => ({ value: -event.value }), // Recovers by negating the value
       }
 
-      const chain = filterChain<TestEvent, TestResult, TestContext>().use(phaseFilter(recoveryFilter)).to(errorTarget)
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(recoveryFilter))
+        .to(errorTarget)
 
       const result = await chain.execute({ value: 5 }, { multiplier: 1 })
       expect(result.value).toBe(-5) // Value is negated due to error recovery
@@ -172,17 +180,17 @@ describe('Filter Chain', () => {
         },
       }
 
-      const chain1 = filterChain<TestEvent, TestResult, TestContext>()
-        .use(phaseFilter(secondRecovery))
-        .use(phaseFilter(firstRecovery))
+      const chain1 = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(secondRecovery))
+        .use(createPhaseFilter(firstRecovery))
         .to(errorTarget)
 
       const result1 = await chain1.execute({ value: 5 }, { multiplier: 1 })
       expect(result1.value).toBe(-5)
 
-      const chain2 = filterChain<TestEvent, TestResult, TestContext>()
-        .use(phaseFilter(firstRecovery))
-        .use(phaseFilter(secondRecovery))
+      const chain2 = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(firstRecovery))
+        .use(createPhaseFilter(secondRecovery))
         .to(errorTarget)
 
       const result2 = await chain2.execute({ value: 5 }, { multiplier: 1 })
@@ -203,9 +211,9 @@ describe('Filter Chain', () => {
         },
       }
 
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
-        .use(phaseFilter(outer))
-        .use(phaseFilter(rethrowing))
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(outer))
+        .use(createPhaseFilter(rethrowing))
         .to(errorTarget)
 
       const result = await chain.execute({ value: 5 }, { multiplier: 1 })
@@ -221,9 +229,9 @@ describe('Filter Chain', () => {
         },
       }
 
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
-        .use(phaseFilter(rethrowing))
-        .use(phaseFilter(rethrowing))
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
+        .use(createPhaseFilter(rethrowing))
+        .use(createPhaseFilter(rethrowing))
         .to(errorTarget)
 
       await expect(chain.execute({ value: 5 }, { multiplier: 1 })).rejects.toThrow(TargetExecutionError)
@@ -234,13 +242,13 @@ describe('Filter Chain', () => {
     it('does not change: a kept step starts a new chain, and the chains do not share filters', async () => {
       const calls: string[] = []
       const mark = (name: string) =>
-        phaseFilter<TestEvent, TestResult, TestContext>({
+        createPhaseFilter<TestEvent, TestResult, TestContext>({
           before: async (event) => {
             calls.push(name)
             return event
           },
         })
-      const start = filterChain<TestEvent, TestResult, TestContext>().use(mark('first'))
+      const start = createFilterChain<TestEvent, TestResult, TestContext>().use(mark('first'))
       const one = start.to(async (event) => ({ value: event.value }))
       const two = start.use(mark('second')).to(async (event) => ({ value: event.value }))
 
@@ -260,7 +268,7 @@ describe('Filter Chain', () => {
         _context,
         next,
       ) => await next({ ...event, user: 'ann' })
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
         .use(authenticate)
         .to(async (event) => ({ value: event.user.length }))
 
@@ -284,8 +292,8 @@ describe('Filter Chain', () => {
         failure: async () => ({ value: -1 }),
       }
 
-      const chain = filterChain<StringEvent, NumberResult, TestContext>()
-        .use(phaseFilter(transformFilter))
+      const chain = createFilterChain<StringEvent, NumberResult, TestContext>()
+        .use(createPhaseFilter(transformFilter))
         .to(testTarget)
 
       const result = await chain.execute({ text: 'hello' }, { multiplier: 1 })
@@ -299,10 +307,10 @@ describe('Filter Chain', () => {
     it('keeps the filter on the stack, so an async context reaches the rest of the chain', async () => {
       const storage = new AsyncLocalStorage<string>()
       const seen: (string | undefined)[] = []
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
         .use({ around: (event, _context, next) => storage.run('span', () => next(event)) })
         .use(
-          phaseFilter({
+          createPhaseFilter({
             before: async (event) => {
               seen.push(storage.getStore())
               return event
@@ -324,14 +332,14 @@ describe('Filter Chain', () => {
       const filter: Filter<{ text: string }, string, TestContext, TestEvent, TestResult> = {
         around: async (event, _context, next) => `length ${(await next({ value: event.text.length })).value}`,
       }
-      const chain = filterChain<{ text: string }, string, TestContext>().use(filter).to(target)
+      const chain = createFilterChain<{ text: string }, string, TestContext>().use(filter).to(target)
 
       expect(await chain.execute({ text: 'hello' }, { multiplier: 1 })).toBe('length 5')
     })
 
     it('stops the chain when the filter does not call next', async () => {
       let ran = false
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
         .use({ around: async () => ({ value: 42 }) })
         .to(async () => {
           ran = true
@@ -345,7 +353,7 @@ describe('Filter Chain', () => {
     it('passes an error from next on unchanged, and wraps an error of the filter itself', async () => {
       const own = new Error('own')
       let fromNext: unknown
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
         .use({
           around: async (event, _context, next) => {
             try {
@@ -372,7 +380,7 @@ describe('Filter Chain', () => {
     })
 
     it('rejects a second call to next', async () => {
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
         .use({
           around: async (event, _context, next) => {
             await next(event)
@@ -388,7 +396,7 @@ describe('Filter Chain', () => {
 
     it('rejects a call to next after the filter ended', async () => {
       let saved: ((event: TestEvent) => Promise<TestResult>) | undefined
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
         .use({
           around: async (_event, _context, next) => {
             saved = next
@@ -402,7 +410,7 @@ describe('Filter Chain', () => {
     })
 
     it('refuses a filter without an around method', () => {
-      const builder = filterChain<TestEvent, TestResult, TestContext>()
+      const builder = createFilterChain<TestEvent, TestResult, TestContext>()
       const phases = { before: async (event: TestEvent) => event } as unknown as Filter<
         TestEvent,
         TestResult,
@@ -415,7 +423,7 @@ describe('Filter Chain', () => {
 
   describe('filter functions', () => {
     it('accepts a plain function as a filter, with the types of the chain', async () => {
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
         .use(async (event, context, next) => {
           const result = await next({ value: event.value * context.multiplier })
           return { value: result.value + 1 }
@@ -428,7 +436,7 @@ describe('Filter Chain', () => {
     it('changes types with a typed filter function', async () => {
       const length: FilterFn<{ text: string }, string, TestContext, TestEvent, TestResult> = async (event, _c, next) =>
         `length ${(await next({ value: event.text.length })).value}`
-      const chain = filterChain<{ text: string }, string, TestContext>().use(length).to(testTarget)
+      const chain = createFilterChain<{ text: string }, string, TestContext>().use(length).to(testTarget)
 
       expect(await chain.execute({ text: 'abc' }, { multiplier: 1 })).toBe('length 3')
     })
@@ -443,12 +451,12 @@ describe('Filter Chain', () => {
     })
   })
 
-  describe('phaseFilter', () => {
+  describe('createPhaseFilter', () => {
     it('does not give an error of its own before handler to its failure handler', async () => {
       const failures: unknown[] = []
-      const chain = filterChain<TestEvent, TestResult, TestContext>()
+      const chain = createFilterChain<TestEvent, TestResult, TestContext>()
         .use(
-          phaseFilter({
+          createPhaseFilter({
             before: async () => {
               throw new Error('before')
             },

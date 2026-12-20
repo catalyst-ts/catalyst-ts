@@ -1,7 +1,7 @@
 # @catalyst-ts/filters
 
 Type-safe filter chains. A filter is a function `(event, context, next) => result` or an object with that `around`
-method, so its code stays on the stack while the rest of the chain runs. `phaseFilter()` gives the
+method, so its code stays on the stack while the rest of the chain runs. `createPhaseFilter()` gives the
 `before`/`success`/`failure` form. The module also has content-based and dynamic routers.
 
 `next` takes only the event. The chain gives the same context (for example the context of the runtime) to all filters
@@ -17,12 +17,12 @@ npm install @catalyst-ts/filters
 ## Example
 
 ```ts
-import { filterChain, phaseFilter, shortCircuit } from '@catalyst-ts/filters'
+import { createFilterChain, createPhaseFilter, shortCircuit } from '@catalyst-ts/filters'
 
 type Request = { path: string; user?: string }
 type Response = { status: number; body: string }
 
-const chain = filterChain<Request, Response, undefined>()
+const chain = createFilterChain<Request, Response, undefined>()
   // A filter function: times the rest of the chain
   .use(async (request, _context, next) => {
     const start = performance.now()
@@ -34,7 +34,7 @@ const chain = filterChain<Request, Response, undefined>()
   })
   // A filter in the phase form: stops the chain for anonymous users
   .use(
-    phaseFilter<Request, Response, undefined>({
+    createPhaseFilter<Request, Response, undefined>({
       before: async (request) =>
         request.user === undefined ? shortCircuit({ status: 401, body: 'Sign in' }) : request,
     }),

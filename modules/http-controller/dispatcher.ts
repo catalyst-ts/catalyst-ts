@@ -149,7 +149,7 @@ export interface HttpDispatcher<Principal = SecurityPrincipal> {
  * const dispatcher = httpDispatcher()
  *   .route('GET', '/orders/{id}', async (request) => ({ statusCode: 200, body: await orders.get(request.pathParameters.id) }))
  *   .addController(InvoiceController, () => new InvoiceController())
- * const handler = filterChain().use(errorFilter()).to((request) => dispatcher.dispatch(request))
+ * const handler = createFilterChain().use(errorFilter()).to((request) => dispatcher.dispatch(request))
  * ```
  */
 export function httpDispatcher<Principal = SecurityPrincipal>(

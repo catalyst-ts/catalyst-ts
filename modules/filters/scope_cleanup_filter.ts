@@ -5,7 +5,7 @@ import type { Filter, NextFn } from './filter.ts'
 const logger = getLibraryLogger('@catalyst-ts/filters')
 
 /**
- * The part of a registry that {@link scopeCleanupFilter} uses. `@catalyst-ts/registry` registries have it.
+ * The part of a registry that {@link createScopeCleanupFilter} uses. `@catalyst-ts/registry` registries have it.
  *
  * @template RegistryEvent - The event type of the registry
  */
@@ -14,7 +14,7 @@ export interface ScopedRegistry<RegistryEvent extends { readonly eventId: string
 }
 
 /**
- * Options for {@link scopeCleanupFilter}.
+ * Options for {@link createScopeCleanupFilter}.
  *
  * @template Event - The event type of the chain
  * @template Context - The context type of the chain
@@ -36,8 +36,8 @@ export interface ScopeCleanupFilterOptions<Event, Context, RegistryEvent extends
  *
  * @example
  * ```typescript
- * const chain = filterChain<Request, Response, Context>()
- *   .use(scopeCleanupFilter({ registry, registryEvent: (request) => ({ eventId: request.requestId }) }))
+ * const chain = createFilterChain<Request, Response, Context>()
+ *   .use(createScopeCleanupFilter({ registry, registryEvent: (request) => ({ eventId: request.requestId }) }))
  *   .use(errorFilter)
  *   .to(controller)
  * ```
@@ -47,7 +47,7 @@ export interface ScopeCleanupFilterOptions<Event, Context, RegistryEvent extends
  * @template Context - The context type of the chain
  * @template RegistryEvent - The event type of the registry
  */
-export function scopeCleanupFilter<
+export function createScopeCleanupFilter<
   Event,
   Result,
   Context,

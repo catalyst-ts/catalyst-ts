@@ -20,7 +20,7 @@ function setErrorRoute(error: object, route: string): void {
 }
 
 /**
- * Returns the route of the target that threw the error, when a router from `contentBasedRouter` or `dynamicRouter` executed it,
+ * Returns the route of the target that threw the error, when a router from `createContentBasedRouter` or `createDynamicRouter` executed it,
  * or undefined.
  */
 export function getErrorRoute(error: unknown): string | undefined {

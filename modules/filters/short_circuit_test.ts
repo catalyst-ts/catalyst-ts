@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createFilterChain,
+  createPhaseFilter,
   FilterChainError,
   FilterOperationError,
-  filterChain,
   isShortCircuit,
   type PhaseHandlers,
-  phaseFilter,
   shortCircuit,
   TargetExecutionError,
   unwrap,
@@ -40,17 +40,17 @@ function tracing(
 describe('shortCircuit', () => {
   it('stops the chain: later filters and the target do not run, outer filters see a success', async () => {
     const calls: Calls = []
-    const chain = filterChain<string, string, Calls>()
-      .use(phaseFilter(tracing('outer', calls)))
+    const chain = createFilterChain<string, string, Calls>()
+      .use(createPhaseFilter(tracing('outer', calls)))
       .use(
-        phaseFilter(
+        createPhaseFilter(
           tracing('stop', calls, async () => {
             calls.push('stop.before')
             return shortCircuit('cached')
           }),
         ),
       )
-      .use(phaseFilter(tracing('inner', calls)))
+      .use(createPhaseFilter(tracing('inner', calls)))
       .to(async () => {
         calls.push('target')
         return 'target'
@@ -62,8 +62,8 @@ describe('shortCircuit', () => {
 
   it('returns the result directly when the first filter stops the chain', async () => {
     const calls: Calls = []
-    const chain = filterChain<string, string, Calls>()
-      .use(phaseFilter(tracing('first', calls, async () => shortCircuit('early'))))
+    const chain = createFilterChain<string, string, Calls>()
+      .use(createPhaseFilter(tracing('first', calls, async () => shortCircuit('early'))))
       .to(async () => 'target')
 
     expect(await chain.execute('event', calls)).toBe('early')
@@ -71,9 +71,9 @@ describe('shortCircuit', () => {
   })
 
   it('lets an outer success handler change the short circuit result', async () => {
-    const chain = filterChain<string, number, unknown>()
-      .use<string, string>(phaseFilter({ success: async (_event, result) => result.length }))
-      .use(phaseFilter<string, string, unknown>({ before: async () => shortCircuit('four') }))
+    const chain = createFilterChain<string, number, unknown>()
+      .use<string, string>(createPhaseFilter({ success: async (_event, result) => result.length }))
+      .use(createPhaseFilter<string, string, unknown>({ before: async () => shortCircuit('four') }))
       .to(async () => 'target')
 
     expect(await chain.execute('event', undefined)).toBe(4)
@@ -91,9 +91,9 @@ describe('unwrap', () => {
   it('returns the value that the target threw', async () => {
     const original = new RangeError('not found')
     let seen: unknown
-    const chain = filterChain<string, string, unknown>()
+    const chain = createFilterChain<string, string, unknown>()
       .use(
-        phaseFilter({
+        createPhaseFilter({
           failure: async (_event, error) => {
             seen = error
             return 'recovered'
@@ -112,16 +112,16 @@ describe('unwrap', () => {
 
   it('follows the causes through nested chains', async () => {
     const original = { code: 'not-an-error' }
-    const inner = filterChain<string, string, unknown>()
+    const inner = createFilterChain<string, string, unknown>()
       .use(
-        phaseFilter({
+        createPhaseFilter({
           before: async () => {
             throw original
           },
         }),
       )
       .to(async () => 'target')
-    const outer = filterChain<string, string, unknown>().use<string, string>(phaseFilter({})).to(inner)
+    const outer = createFilterChain<string, string, unknown>().use<string, string>(createPhaseFilter({})).to(inner)
 
     const error = await outer.execute('event', undefined).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(TargetExecutionError)

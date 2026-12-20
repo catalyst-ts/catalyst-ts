@@ -2,7 +2,7 @@ import type { ResolvedTarget, ResolveTargetFn } from './dynamic_router.ts'
 import type { FilterChainTarget } from './filter.ts'
 
 /**
- * The part of a registry that `registryResolver` uses. A `Registry` from `@catalyst-ts/registry` has it.
+ * The part of a registry that `createRegistryResolver` uses. A `Registry` from `@catalyst-ts/registry` has it.
  */
 export interface TargetRegistry<RegistryEvent> {
   has(key: string): boolean
@@ -32,14 +32,14 @@ export interface RegistryResolverOptions<Event, Context, RegistryEvent> {
  *
  * @example
  * ```typescript
- * const router = dynamicRouter({
+ * const router = createDynamicRouter({
  *   route: (event) => event.type,
- *   resolve: registryResolver(registry, { prefix: 'handler/' }),
+ *   resolve: createRegistryResolver(registry, { prefix: 'handler/' }),
  *   cache: { enabled: true },
  * })
  * ```
  */
-export function registryResolver<Event, Result, Context, RegistryEvent = Context>(
+export function createRegistryResolver<Event, Result, Context, RegistryEvent = Context>(
   registry: TargetRegistry<RegistryEvent>,
   options: RegistryResolverOptions<Event, Context, RegistryEvent> = {},
 ): ResolveTargetFn<Event, Result, Context> {

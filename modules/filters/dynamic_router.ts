@@ -132,13 +132,13 @@ export interface DynamicRouterOptions<Event, Result, Context> {
    *
    * Do not cache a target that belongs to one event, for example an Event-scoped component from the registry: the
    * next events would get the same, stale instance. A resolver marks such a target with `cacheable: false`, and
-   * `registryResolver` does this for every component that is not Application-scoped.
+   * `createRegistryResolver` does this for every component that is not Application-scoped.
    */
   cache?: RouterCacheOptions
 }
 
 /**
- * A target that routes each event to a target that it resolves, from {@link dynamicRouter}.
+ * A target that routes each event to a target that it resolves, from {@link createDynamicRouter}.
  *
  * @template Event - The input event type
  * @template Result - The result type
@@ -153,7 +153,7 @@ export interface DynamicRouter<Event, Result, Context> extends ExecuteTarget<Eve
 
 /**
  * A target that can be used in a filter chain to dynamically route events to different targets.
- * This is a variation of {@link contentBasedRouter}, the only difference here is that after the route
+ * This is a variation of {@link createContentBasedRouter}, the only difference here is that after the route
  * is calculated, the target is resolved asynchronously.
  *
  * This target will:
@@ -171,7 +171,7 @@ export interface DynamicRouter<Event, Result, Context> extends ExecuteTarget<Eve
  *   ['order', orderTarget],
  * ])
  *
- * const router = dynamicRouter({
+ * const router = createDynamicRouter({
  *   route: (event) => event.type,
  *   resolve: async (route) => targetMap.get(route),
  *   default: notFoundTarget,
@@ -179,7 +179,7 @@ export interface DynamicRouter<Event, Result, Context> extends ExecuteTarget<Eve
  * })
  *
  * // Use in a filter chain
- * const chain = filterChain()
+ * const chain = createFilterChain()
  *   .use(authFilter)
  *   .to(router)
  *
@@ -191,7 +191,7 @@ export interface DynamicRouter<Event, Result, Context> extends ExecuteTarget<Eve
  * @throws {RouteCalculationError} If route calculation fails
  * @throws {RouteResolutionError} If route resolution fails and no default target is available
  */
-export function dynamicRouter<Event, Result, Context>(
+export function createDynamicRouter<Event, Result, Context>(
   options: DynamicRouterOptions<Event, Result, Context>,
 ): DynamicRouter<Event, Result, Context> {
   return new DynamicRouterImpl(options)
