@@ -9,7 +9,8 @@ import { join } from 'node:path'
 
 /** Packages that need a third-party peer to run at all: package name → the required peers. */
 const REQUIRED_PEERS = {
-  // '@catalyst-ts/otel': ['@opentelemetry/api', '@opentelemetry/api-logs'],
+  // The bridge exists to call the OpenTelemetry API
+  '@catalyst-ts/otel': ['@opentelemetry/api'],
 }
 
 const root = new URL('..', import.meta.url).pathname

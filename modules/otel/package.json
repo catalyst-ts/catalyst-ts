@@ -1,0 +1,52 @@
+{
+  "name": "@catalyst-ts/otel",
+  "version": "0.3.0",
+  "description": "Optional bridge from catalyst to the OpenTelemetry API: active span, logs, HTTP and message spans, metrics",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
+    "directory": "modules/otel"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/filters": "^0.3.0",
+    "@catalyst-ts/http-api": "^0.3.0",
+    "@catalyst-ts/logger-api": "^0.3.0",
+    "@catalyst-ts/messages-api": "^0.3.0",
+    "@catalyst-ts/trace-context": "^0.3.0"
+  },
+  "peerDependencies": {
+    "@opentelemetry/api": "^1.10.0"
+  },
+  "devDependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/context-async-hooks": "^3.2.0",
+    "@opentelemetry/core": "^3.2.0",
+    "@opentelemetry/sdk-logs": "^3.2.0",
+    "@opentelemetry/sdk-metrics": "^3.2.0",
+    "@opentelemetry/sdk-trace": "^3.2.0"
+  }
+}

@@ -19,6 +19,14 @@ version. Breaking changes start with **Breaking:**.
 - messages-api: a Fault result can carry `retryAfter`, the seconds to wait before the next attempt:
   `MessageResult.fault(details, { retryAfter })`, or a thrown value with a `retryAfter` number. It is a hint:
   Cloudflare Queues use it, and SQS retries at the end of the visibility timeout.
+- `@catalyst-ts/otel`: an optional bridge to the OpenTelemetry API, with `@opentelemetry/api` 1.10 or later as the
+  only peer dependency. `registerOtel()` makes the active span the active trace context of the core, and sends the
+  log records of the catalyst loggers to the Logs API. `otelHttpFilter()` names the server span of
+  auto-instrumentation with the route, or starts a server span when there is none. `otelReceiver()` gives each
+  message a consumer span with the sender as the parent. Metrics: `http.server.request.duration` (for its own spans),
+  `messaging.process.duration` and `catalyst.health.status` (`observeHealth()`).
+- trace-context: a provider can give the propagation fields of the active context with `carrier()`, for example with
+  `baggage`. Outgoing messages use them in `propagation`.
 
 ### Fixed
 

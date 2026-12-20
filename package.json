@@ -11,6 +11,7 @@
     "modules/logger-api",
     "modules/mcp-api",
     "modules/messages-api",
+    "modules/otel",
     "modules/registry",
     "modules/repository",
     "modules/runtime",
