@@ -130,6 +130,9 @@ version. Breaking changes start with **Breaking:**.
   and no other package used it.
 - http-controller: `addControllers` takes the registry by its shape (`ControllerRegistry`, a `locate` method), so
   `@catalyst-ts/registry` is no longer a direct dependency.
+- logger-api and runtime: no `node:process` import. The diagnostics of `logger-api` read `CATALYST_LOGGER_LOG_LEVEL`
+  only when the runtime has `process`, and write with `console`. `createEnvironment()` without a source has no values
+  on a runtime without `process`.
 - repository: `aggregateHealth` also takes named components (`aggregateHealth({ orders: ordersConnection })`), and takes
   a registry by its shape (`HealthRegistry`: `list`, `scopeOf` and `locate`). The package no longer depends on
   `@catalyst-ts/registry`. `AggregateHealthOptions` has the event type as its type parameter, without a constraint.

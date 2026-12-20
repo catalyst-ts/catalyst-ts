@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type EventInformation, type LoggerFactoryOptions, type LoggerOptions, Severity } from './api.ts'
-import { NoopLogger, NoopLoggerFactory, NoopLoggerFactoryProvider } from './noop.ts'
 import { _diag } from './internal.ts'
+import { NoopLogger, NoopLoggerFactory, NoopLoggerFactoryProvider } from './noop.ts'
 
 type DiagType = typeof _diag
 

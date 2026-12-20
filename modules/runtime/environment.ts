@@ -1,5 +1,3 @@
-import process from 'node:process'
-
 /**
  * A source of environment values, for example `process.env` or the `env` bindings of a Cloudflare Worker.
  */
@@ -79,7 +77,7 @@ export interface Environment {
  * const tables = env.array('TABLE_NAMES')
  * ```
  *
- * @param source - The values. The default is `process.env`.
+ * @param source - The values. The default is `process.env`, or no values on a runtime without `process`.
  */
 export function createEnvironment(source?: EnvironmentSource): Environment {
   return new EnvironmentReader(source)
@@ -89,10 +87,10 @@ class EnvironmentReader implements Environment {
   readonly #source: EnvironmentSource
 
   /**
-   * @param source - The values. The default is `process.env`.
+   * @param source - The values. The default is `process.env`, or no values on a runtime without `process`.
    */
   constructor(source?: EnvironmentSource) {
-    this.#source = source ?? process.env
+    this.#source = source ?? (globalThis as { process?: { env?: EnvironmentSource } }).process?.env ?? {}
   }
 
   /**

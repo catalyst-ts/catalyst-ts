@@ -1,5 +1,3 @@
-import process from 'node:process'
-
 /**
  * Diagnostic levels in order. A message is written when its level is at or above the configured level.
  * `OFF` is above every level, so it turns diagnostics off.
@@ -20,13 +18,15 @@ export function _parseLevel(value: string | undefined): number {
 }
 
 /**
- * Reads the diagnostic log level from CATALYST_LOGGER_LOG_LEVEL. A library must not fail at import time
- * when the runtime does not allow env access (for example Deno without --allow-env), so fall back to the
- * default level in that case.
+ * Reads the diagnostic log level from CATALYST_LOGGER_LOG_LEVEL. A runtime without `process` (a browser, or a
+ * Cloudflare Worker without Node.js compatibility) gives the default level. A library must not fail at import time
+ * when the runtime does not allow env access (for example Deno without --allow-env), so fall back to the default
+ * level in that case too.
  */
 function _readLevel(): number {
   try {
-    return _parseLevel(process.env.CATALYST_LOGGER_LOG_LEVEL)
+    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+    return _parseLevel(env?.CATALYST_LOGGER_LOG_LEVEL)
   } catch {
     return LEVELS[DEFAULT_LEVEL]
   }
@@ -48,8 +48,13 @@ function _write(level: Exclude<Level, 'OFF'>, message: string, details?: Record<
   if (LEVELS[level] < _LEVEL) {
     return
   }
-  const stream = LEVELS[level] >= LEVELS.ERROR ? process.stderr : process.stdout
-  stream.write(`${JSON.stringify(_entry(level, message, details))}\n`)
+  // The console is on every runtime; console.error goes to stderr on Node.js, Bun and Deno
+  const line = JSON.stringify(_entry(level, message, details))
+  if (LEVELS[level] >= LEVELS.ERROR) {
+    console.error(line)
+  } else {
+    console.log(line)
+  }
 }
 
 const trace = (message: string, details?: Record<string, unknown>): void => _write('TRACE', message, details)
