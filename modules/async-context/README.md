@@ -6,7 +6,7 @@ otherwise (Node.js, Bun, and Cloudflare Workers with `nodejs_compat`). It has no
 [docs/RUNTIMES.md](https://github.com/catalyst-ts/catalyst-ts/blob/main/docs/RUNTIMES.md) for the cost on each
 runtime.
 
-The runtime entry points of catalyst (`httpHandler`, `processBatch` and the scheduled handlers) run each event in an
+The runtime entry points of catalyst (`createHttpHandler`, `processBatch` and the scheduled handlers) run each event in an
 event scope. Logs, audit records, the trace context and event-scoped components read it, so a handler does not pass
 these facts down by hand.
 

@@ -448,8 +448,8 @@ function steps<Event, Result, Context, TargetEvent, TargetResult>(
  * @example
  * ```typescript
  * const chain = createFilterChain<HttpApiRequest, HttpApiResponse>()
- *   .use(corsFilter({ origins: ['https://shop.example.com'] }))
- *   .use(errorFilter())
+ *   .use(createCorsFilter({ origins: ['https://shop.example.com'] }))
+ *   .use(createErrorFilter())
  *   .to((request) => dispatcher.dispatch(request))
  * ```
  *

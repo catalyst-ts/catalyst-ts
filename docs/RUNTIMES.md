@@ -35,23 +35,23 @@ The development of this repository needs Node.js 22.19 or later, for Miniflare.
 
 ## The cost of the async context
 
-`httpHandler`, `processBatch` and the scheduled handlers run each event in an event scope, with the trace context of
+`createHttpHandler`, `processBatch` and the scheduled handlers run each event in an event scope, with the trace context of
 the caller. This has a fixed cost for each event, and on Node.js 22 a cost for each `await` in the event.
 
 `scripts/bench-async-context.mjs` measures it: a handler with 5 or 50 `await` steps and 3 log writes that read the
-event attributes, without a scope (plain) and in the scope that `httpHandler` makes. The last column is a whole request
-through `httpHandler` (the request model, the scope, an `errorFilter` and a JSON response). The times are microseconds
+event attributes, without a scope (plain) and in the scope that `createHttpHandler` makes. The last column is a whole request
+through `createHttpHandler` (the request model, the scope, an `createErrorFilter` and a JSON response). The times are microseconds
 for each event, the median of 7 runs, on an Apple M4 Pro. Compare the rows with each other: the absolute times change
 with the machine.
 
-| Runtime                                               | 5 awaits: plain | in scope | added        | 50 awaits: plain | in scope | added        | Request through `httpHandler` |
-| ----------------------------------------------------- | --------------- | -------- | ------------ | ---------------- | -------- | ------------ | ----------------------------- |
-| Node.js 22.18.0                                       | 0.23            | 1.08     | +0.86 (378%) | 1.63             | 6.11     | +4.48 (275%) | 3.46                          |
-| Node.js 22.24.0                                       | 0.22            | 1.09     | +0.87 (387%) | 1.57             | 6.13     | +4.57 (292%) | 3.45                          |
-| Node.js 22.24.0, `--experimental-async-context-frame` | 0.23            | 0.81     | +0.58 (247%) | 1.59             | 2.08     | +0.49 (31%)  | 2.38                          |
-| Node.js 24.24.0                                       | 0.22            | 0.73     | +0.51 (228%) | 1.54             | 2.13     | +0.58 (38%)  | 2.15                          |
-| Node.js 26.15.1                                       | 0.22            | 0.68     | +0.46 (214%) | 1.38             | 1.80     | +0.42 (30%)  | 1.96                          |
-| Bun 1.3.11                                            | 0.17            | 0.50     | +0.32 (184%) | 1.06             | 1.60     | +0.54 (50%)  | 2.17                          |
+| Runtime                                               | 5 awaits: plain | in scope | added        | 50 awaits: plain | in scope | added        | Request through `createHttpHandler` |
+| ----------------------------------------------------- | --------------- | -------- | ------------ | ---------------- | -------- | ------------ | ----------------------------------- |
+| Node.js 22.18.0                                       | 0.23            | 1.08     | +0.86 (378%) | 1.63             | 6.11     | +4.48 (275%) | 3.46                                |
+| Node.js 22.24.0                                       | 0.22            | 1.09     | +0.87 (387%) | 1.57             | 6.13     | +4.57 (292%) | 3.45                                |
+| Node.js 22.24.0, `--experimental-async-context-frame` | 0.23            | 0.81     | +0.58 (247%) | 1.59             | 2.08     | +0.49 (31%)  | 2.38                                |
+| Node.js 24.24.0                                       | 0.22            | 0.73     | +0.51 (228%) | 1.54             | 2.13     | +0.58 (38%)  | 2.15                                |
+| Node.js 26.15.1                                       | 0.22            | 0.68     | +0.46 (214%) | 1.38             | 1.80     | +0.42 (30%)  | 1.96                                |
+| Bun 1.3.11                                            | 0.17            | 0.50     | +0.32 (184%) | 1.06             | 1.60     | +0.54 (50%)  | 2.17                                |
 
 What the numbers say:
 
@@ -64,7 +64,7 @@ What the numbers say:
 - **On Node.js 22, `--experimental-async-context-frame`** turns on the implementation of Node.js 24, and the cost is
   then the same as on Node.js 24. All the tests pass with it. It is experimental on Node.js 22, so use it only when you
   cannot move to Node.js 24.
-- **A whole request through `httpHandler`** costs 2 to 3.5 µs of CPU, without the network. Node.js 26 is the fastest,
+- **A whole request through `createHttpHandler`** costs 2 to 3.5 µs of CPU, without the network. Node.js 26 is the fastest,
   then Node.js 24 and Bun (about the same), then Node.js 22.
 
 Run it again after a change that touches the hot path:

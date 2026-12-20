@@ -7,11 +7,11 @@ import { createFilterChain, createScopeCleanupFilter } from '@catalyst-ts/filter
 import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
 import {
   addControllers,
-  corsFilter,
-  errorFilter,
+  createCorsFilter,
+  createErrorFilter,
+  createHealthFilter,
+  createHttpDispatcher,
   HttpError,
-  healthFilter,
-  httpDispatcher,
   problemResponse,
 } from '@catalyst-ts/http-controller'
 import {
@@ -186,12 +186,12 @@ function application() {
 
       commands.addReceiver(messageDispatcher<PlaceOrder>().route('order-commands', placeOrderReceiver(orders, events)))
 
-      const dispatcher = httpDispatcher()
+      const dispatcher = createHttpDispatcher()
       addControllers(dispatcher, registry, { catalog })
 
       const chain = createFilterChain<Request, HttpApiResponse, undefined>()
-        .use<Request, HttpApiResponse>(corsFilter({ origins: settings().allowedOrigins }))
-        .use<Request, HttpApiResponse>(healthFilter({ check: async () => await aggregateHealth(registry) }))
+        .use<Request, HttpApiResponse>(createCorsFilter({ origins: settings().allowedOrigins }))
+        .use<Request, HttpApiResponse>(createHealthFilter({ check: async () => await aggregateHealth(registry) }))
         .use<Request, HttpApiResponse>(
           createAuditFilter<Request, HttpApiResponse, undefined>({
             auditor: createBufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' } }),
@@ -205,7 +205,7 @@ function application() {
             outcome: (response) => ({ status: response.statusCode < 400 ? 'Success' : 'Error' }),
           }),
         )
-        .use<Request, HttpApiResponse>(errorFilter())
+        .use<Request, HttpApiResponse>(createErrorFilter())
         .use<Request, HttpApiResponse>(
           createLoginPolicyFilter<Request, HttpApiResponse, undefined>({
             policy: requireAuthenticated,

@@ -12,7 +12,7 @@ import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { HttpError, problemResponse } from './problem.ts'
 
 /**
- * Options for {@link errorFilter}.
+ * Options for {@link createErrorFilter}.
  */
 export interface ErrorFilterOptions {
   /** The logger. The default is the library logger of `@catalyst-ts/http-controller`. */
@@ -32,7 +32,7 @@ export interface ErrorFilterOptions {
  * report them. The audit detail of an `AuditableError` is copied to the response, so an audit filter in front of
  * this filter records it.
  */
-export function errorFilter<Principal, Context>(
+export function createErrorFilter<Principal, Context>(
   options: ErrorFilterOptions = {},
 ): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
   return new ErrorFilterImpl<Principal, Context>(options)

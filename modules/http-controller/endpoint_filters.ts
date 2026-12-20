@@ -13,7 +13,7 @@ export interface HealthReport {
 }
 
 /**
- * Options for {@link healthFilter}.
+ * Options for {@link createHealthFilter}.
  */
 export interface HealthFilterOptions {
   /** Checks the health, for example `() => aggregateHealth(registry)`. */
@@ -32,7 +32,7 @@ function isEndpoint(request: HttpApiRequest<unknown, unknown>, path: string): bo
  * Answers `GET /health` before authentication, with 200 for OK and DEGRADED, and 503 for ERROR and UNKNOWN, so a
  * load balancer can use it. Put it after the CORS filter and before the authentication filter. Other requests go on.
  */
-export function healthFilter<Principal, Context>(
+export function createHealthFilter<Principal, Context>(
   options: HealthFilterOptions,
 ): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
   return new HealthFilterImpl<Principal, Context>(options)
@@ -74,7 +74,7 @@ class HealthFilterImpl<Principal, Context>
 }
 
 /**
- * Options for {@link metadataFilter}.
+ * Options for {@link createMetadataFilter}.
  */
 export interface MetadataFilterOptions {
   /** Gives the API description, for example an OpenAPI document. It is loaded once. */
@@ -89,7 +89,7 @@ export interface MetadataFilterOptions {
  * Answers `GET /openapi.json` with the API description, before authentication. The document is loaded on the first
  * request, and `info.version` gets the deployed version, so the description and the code do not disagree.
  */
-export function metadataFilter<Principal, Context>(
+export function createMetadataFilter<Principal, Context>(
   options: MetadataFilterOptions,
 ): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
   return new MetadataFilterImpl<Principal, Context>(options)

@@ -88,7 +88,7 @@ function joinPath(prefix: string | undefined, pattern: string): string {
 }
 
 /**
- * Sends each HTTP request to the handler of its route and method, from {@link httpDispatcher}.
+ * Sends each HTTP request to the handler of its route and method, from {@link createHttpDispatcher}.
  *
  * @template Principal - The principal type of the requests
  */
@@ -146,13 +146,13 @@ export interface HttpDispatcher<Principal = SecurityPrincipal> {
  *
  * @example
  * ```typescript
- * const dispatcher = httpDispatcher()
+ * const dispatcher = createHttpDispatcher()
  *   .route('GET', '/orders/{id}', async (request) => ({ statusCode: 200, body: await orders.get(request.pathParameters.id) }))
  *   .addController(InvoiceController, () => new InvoiceController())
- * const handler = createFilterChain().use(errorFilter()).to((request) => dispatcher.dispatch(request))
+ * const handler = createFilterChain().use(createErrorFilter()).to((request) => dispatcher.dispatch(request))
  * ```
  */
-export function httpDispatcher<Principal = SecurityPrincipal>(
+export function createHttpDispatcher<Principal = SecurityPrincipal>(
   options: HttpDispatcherOptions = {},
 ): HttpDispatcher<Principal> {
   return new Dispatcher<Principal>(options)

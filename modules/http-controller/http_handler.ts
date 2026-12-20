@@ -10,7 +10,7 @@ import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
 /**
- * The parts of an HTTP application that {@link httpHandler} connects to a runtime.
+ * The parts of an HTTP application that {@link createHttpHandler} connects to a runtime.
  */
 export interface HttpApplication<Context = unknown, Principal = SecurityPrincipal> {
   /**
@@ -48,19 +48,19 @@ export interface HttpApplication<Context = unknown, Principal = SecurityPrincipa
  * Give a function to build the application on the first request (at cold start), for example a `startup()` of
  * `@catalyst-ts/runtime`. It runs once.
  *
- * An error that the chain does not handle goes to the runtime adapter, which answers `500`. Put an `errorFilter`
+ * An error that the chain does not handle goes to the runtime adapter, which answers `500`. Put an `createErrorFilter`
  * in the chain to answer with problem details.
  *
  * @example
  * ```ts
- * export const handler = httpHandler(startup(async () => {
- *   const dispatcher = httpDispatcher().route('GET', '/hello', async () => ({ statusCode: 200, headers: {}, body: 'hi' }))
- *   const chain = createFilterChain().use(errorFilter()).to((r) => dispatcher.dispatch(r))
+ * export const handler = createHttpHandler(startup(async () => {
+ *   const dispatcher = createHttpDispatcher().route('GET', '/hello', async () => ({ statusCode: 200, headers: {}, body: 'hi' }))
+ *   const chain = createFilterChain().use(createErrorFilter()).to((r) => dispatcher.dispatch(r))
  *   return { chain, matchRoute: dispatcher.matchRoute }
  * }))
  * ```
  */
-export function httpHandler<Context = unknown, Principal = SecurityPrincipal>(
+export function createHttpHandler<Context = unknown, Principal = SecurityPrincipal>(
   application: HttpApplication<Context, Principal> | (() => Promise<HttpApplication<Context, Principal>>),
 ): RawHttpHandler<Context> {
   let built: Promise<HttpApplication<Context, Principal>> | undefined

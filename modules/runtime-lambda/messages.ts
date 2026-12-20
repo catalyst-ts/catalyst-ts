@@ -184,7 +184,7 @@ export interface LambdaHandlers {
  * @example
  * ```ts
  * export const handler = lambdaHandler({
- *   http: lambdaHttpHandler(httpHandler(app)),
+ *   http: lambdaHttpHandler(createHttpHandler(app)),
  *   sqs: lambdaSqsHandler(dispatcher),
  *   schedule: lambdaScheduleHandler(cleanup),
  * })

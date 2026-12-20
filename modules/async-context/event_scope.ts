@@ -35,7 +35,7 @@ interface ActiveScope {
 const active = sharedContextVariable<ActiveScope>('@catalyst-ts/async-context.eventScope')
 
 /**
- * Runs a function in the scope of one event. The runtime entry points call it for each event (`httpHandler`,
+ * Runs a function in the scope of one event. The runtime entry points call it for each event (`createHttpHandler`,
  * `processBatch`, the scheduled handlers), so a handler does not.
  *
  * When the function ends, the callbacks of {@link onEventScopeEnd} run, the last one first. A callback that throws

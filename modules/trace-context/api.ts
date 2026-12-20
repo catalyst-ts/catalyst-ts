@@ -87,7 +87,7 @@ export const TraceContextAPI = {
   /**
    * Runs a function with the trace context of the caller (from `traceparent` of a request or the propagation fields
    * of a message) as the active trace context, when the provider has none. So logs, audit records and outgoing
-   * messages keep the trace id of the caller without OpenTelemetry. The runtime entry points (`httpHandler` and
+   * messages keep the trace id of the caller without OpenTelemetry. The runtime entry points (`createHttpHandler` and
    * `processBatch`) call it for each event.
    *
    * @param traceContext - The trace context of the caller. When it is undefined, the function runs without one.

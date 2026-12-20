@@ -2,7 +2,7 @@ import type { Filter, NextFn } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse, normalizeResponseHeader } from '@catalyst-ts/http-api'
 
 /**
- * Options for {@link corsFilter}.
+ * Options for {@link createCorsFilter}.
  */
 export interface CorsOptions {
   /** The allowed origins: `*`, a list such as `['https://app.example.com']`, or a function. */
@@ -26,7 +26,7 @@ export interface CorsOptions {
  *
  * For other requests, it adds the CORS headers to the response, also to an error response from the error filter.
  */
-export function corsFilter<Principal, Context>(
+export function createCorsFilter<Principal, Context>(
   options: CorsOptions,
 ): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
   return new CorsFilterImpl<Principal, Context>(options)

@@ -38,7 +38,7 @@ export interface ScopeCleanupFilterOptions<Event, Context, RegistryEvent extends
  * ```typescript
  * const chain = createFilterChain<Request, Response, Context>()
  *   .use(createScopeCleanupFilter({ registry, registryEvent: (request) => ({ eventId: request.requestId }) }))
- *   .use(errorFilter)
+ *   .use(createErrorFilter)
  *   .to(controller)
  * ```
  *

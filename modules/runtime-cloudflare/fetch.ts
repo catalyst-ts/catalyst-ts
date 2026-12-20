@@ -134,7 +134,7 @@ const problem = (status: number, title: string): Response =>
  * @example
  * ```ts
  * export default {
- *   fetch: workerFetchHandler(httpHandler(app)),
+ *   fetch: workerFetchHandler(createHttpHandler(app)),
  * }
  * ```
  */

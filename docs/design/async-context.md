@@ -133,16 +133,16 @@ own errors to the log.
 
 A value is set with `run()` by a runtime entry point or by an `around` filter. Other code only reads.
 
-| Variable               | Set by                                                                | Read by                                                  |
-| ---------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |
-| Event scope            | `httpHandler`, `processBatch`, `runScheduledHandler`                  | Logger (attributes), registry, audit (correlation id)    |
-| Incoming trace context | `httpHandler` (from `traceparent`), `processBatch` (from the message) | `TraceContextAPI.active()` when the provider has no span |
-| Audit record           | The audit filter                                                      | `addAuditDetail()` anywhere in the handler               |
-| Log attributes         | `runWithLogAttributes(attributes, fn)`                                | The library logger and the OpenTelemetry logger          |
+| Variable               | Set by                                                                      | Read by                                                  |
+| ---------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Event scope            | `createHttpHandler`, `processBatch`, `runScheduledHandler`                  | Logger (attributes), registry, audit (correlation id)    |
+| Incoming trace context | `createHttpHandler` (from `traceparent`), `processBatch` (from the message) | `TraceContextAPI.active()` when the provider has no span |
+| Audit record           | The audit filter                                                            | `addAuditDetail()` anywhere in the handler               |
+| Log attributes         | `runWithLogAttributes(attributes, fn)`                                      | The library logger and the OpenTelemetry logger          |
 
 The entry points are runtime-neutral, so each runtime gets the scope with no code of its own:
 
-- `httpHandler` (`http-controller`): every HTTP runtime calls it. The scope is the request id and the correlation id
+- `createHttpHandler` (`http-controller`): every HTTP runtime calls it. The scope is the request id and the correlation id
   of the request (`x-request-id`, `x-correlation-id`).
 - `processBatch` (`messages-api`): every queue and topic adapter calls it. Each message has its own scope: its message
   id, and its `correlationId` attribute when it has one. The dead letter handler runs in the same scope.
@@ -199,7 +199,7 @@ hidden inputs make code hard to test and to read.
 
 ## Changes from the proposal
 
-1. **The entry points set the scope, not each runtime adapter.** `httpHandler`, `processBatch` and
+1. **The entry points set the scope, not each runtime adapter.** `createHttpHandler`, `processBatch` and
    `runScheduledHandler` are shared by all runtimes, so the scope is in three places, not in nine.
 2. **A sender does not fill `correlationId` from the event scope.** In `messages-api`, `correlationId` is the EIP
    Correlation Identifier: a reply has the `correlationId` of its request, and a request without one gets its own

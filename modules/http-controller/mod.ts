@@ -4,9 +4,9 @@
  *
  * A typical chain, outside to inside:
  *
- * 1. `corsFilter`: answers preflight requests, adds CORS headers.
- * 2. `healthFilter`, `metadataFilter`: public endpoints, before authentication.
- * 3. An audit filter, then `errorFilter`: errors become problem details, and the audit sees the final response.
+ * 1. `createCorsFilter`: answers preflight requests, adds CORS headers.
+ * 2. `createHealthFilter`, `createMetadataFilter`: public endpoints, before authentication.
+ * 3. An audit filter, then `createErrorFilter`: errors become problem details, and the audit sees the final response.
  * 4. Authentication and the login policy.
  * 5. `HttpDispatcher.dispatch` as the target.
  *

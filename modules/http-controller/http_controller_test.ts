@@ -13,10 +13,10 @@ import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it, vi } from 'vitest'
 
 import { addControllers } from './controllers.ts'
-import { corsFilter } from './cors_filter.ts'
-import { httpDispatcher } from './dispatcher.ts'
-import { healthFilter, metadataFilter } from './endpoint_filters.ts'
-import { errorFilter } from './error_filter.ts'
+import { createCorsFilter } from './cors_filter.ts'
+import { createHttpDispatcher } from './dispatcher.ts'
+import { createHealthFilter, createMetadataFilter } from './endpoint_filters.ts'
+import { createErrorFilter } from './error_filter.ts'
 import { HttpError, PROBLEM_JSON, problemResponse, statusTitle } from './problem.ts'
 
 type Request = HttpApiRequest<unknown, SecurityPrincipal>
@@ -76,7 +76,7 @@ describe('HttpError and problem details', () => {
 
 describe('HttpDispatcher', () => {
   const dispatcher = () =>
-    httpDispatcher()
+    createHttpDispatcher()
       .route('GET', '/orders', ok(['o-1']))
       .route('POST', '/orders', async () => ({ statusCode: 201, headers: {}, body: { id: 'o-2' } }))
       .route('GET', '/orders/{id}', async (r) => ({ statusCode: 200, headers: {}, body: { id: r.pathParameters.id } }))
@@ -126,7 +126,11 @@ describe('HttpDispatcher', () => {
         canceled = true
       },
     })
-    const d = httpDispatcher().route('GET', '/events', async () => ({ statusCode: 200, headers: {}, body: stream }))
+    const d = createHttpDispatcher().route('GET', '/events', async () => ({
+      statusCode: 200,
+      headers: {},
+      body: stream,
+    }))
     const head = await d.dispatch(request('HEAD', '/events'))
     expect(head.rawBody).toBeUndefined()
     expect(head.headers['Content-Type']).toEqual(['application/octet-stream'])
@@ -142,13 +146,13 @@ describe('HttpDispatcher', () => {
 
   it('rejects duplicate routes and versions without a version header', () => {
     expect(() => dispatcher().route('GET', '/orders', ok(1))).toThrow("Route already has a handler: 'GET /orders'")
-    expect(() => httpDispatcher().route('GET', '/a', ok(1), { version: '1' })).toThrow(
+    expect(() => createHttpDispatcher().route('GET', '/a', ok(1), { version: '1' })).toThrow(
       "Route 'GET /a' has a version, but the dispatcher has no version header",
     )
   })
 
   it('selects the version with a header', async () => {
-    const d = httpDispatcher({ versionHeader: 'Api-Version' })
+    const d = createHttpDispatcher({ versionHeader: 'Api-Version' })
       .route('GET', '/orders', ok('v1'), { version: '1' })
       .route('GET', '/orders', ok('v2'), { version: '2' })
       .route('GET', '/orders', ok('v10'), { version: '10' })
@@ -162,7 +166,7 @@ describe('HttpDispatcher', () => {
       extensions: { supportedVersions: ['1', '2', '10'] },
     })
 
-    const pinned = httpDispatcher({ versionHeader: 'Api-Version', defaultVersion: '1' })
+    const pinned = createHttpDispatcher({ versionHeader: 'Api-Version', defaultVersion: '1' })
       .route('GET', '/a', ok('v1'), { version: '1' })
       .route('GET', '/a', ok('v2'), { version: '2' })
     expect(json(await pinned.dispatch(request('GET', '/a')))).toBe('v1')
@@ -183,7 +187,7 @@ describe('HttpDispatcher', () => {
     defineMapping(OrderController, 'get', 'orders/{id}', { method: 'GET' })
     defineMapping(OrderController, 'change', 'orders/{id}', { method: ['PUT', 'PATCH'] })
 
-    const d = httpDispatcher().addController(OrderController, () => new OrderController())
+    const d = createHttpDispatcher().addController(OrderController, () => new OrderController())
     expect(json(await d.dispatch(request('GET', '/v1/orders/7')))).toBe('order 7')
     expect(json(await d.dispatch(request('PATCH', '/v1/orders/7')))).toBe('PATCH 7')
     expect(d.routes().map((r) => `${r.method} ${r.pattern} ${String(r.metadata.handler)}`)).toEqual([
@@ -193,14 +197,16 @@ describe('HttpDispatcher', () => {
     ])
 
     class Empty {}
-    expect(() => httpDispatcher().addController(Empty, () => new Empty())).toThrow("Controller 'Empty' has no mappings")
+    expect(() => createHttpDispatcher().addController(Empty, () => new Empty())).toThrow(
+      "Controller 'Empty' has no mappings",
+    )
     class NoMethod {
       async run() {
         return { statusCode: 204, headers: {} }
       }
     }
     defineMapping(NoMethod, 'run', 'run')
-    expect(() => httpDispatcher().addController(NoMethod, () => new NoMethod())).toThrow(
+    expect(() => createHttpDispatcher().addController(NoMethod, () => new NoMethod())).toThrow(
       "Mapping 'run' of 'NoMethod' has no HTTP method",
     )
   })
@@ -221,7 +227,7 @@ describe('HttpDispatcher', () => {
     const registry = createRegistry()
     registerComponents(registry, { catalog })
 
-    const d = httpDispatcher()
+    const d = createHttpDispatcher()
     expect(addControllers(d, registry, { catalog })).toEqual(['ping'])
     expect(json(await d.dispatch(request('GET', '/ping')))).toBe('pong')
     await d.dispatch(
@@ -231,10 +237,10 @@ describe('HttpDispatcher', () => {
   })
 })
 
-describe('errorFilter', () => {
+describe('createErrorFilter', () => {
   const chain = (error: unknown, mapError?: (error: unknown) => HttpError | undefined) =>
     createFilterChain<Request, HttpApiResponse, undefined>()
-      .use<Request, HttpApiResponse>(errorFilter({ mapError }))
+      .use<Request, HttpApiResponse>(createErrorFilter({ mapError }))
       .to(async () => {
         throw error
       })
@@ -282,19 +288,19 @@ describe('errorFilter', () => {
   })
 })
 
-describe('corsFilter', () => {
+describe('createCorsFilter', () => {
   const build = (filter: Filter<Request, HttpApiResponse, undefined>, target = vi.fn(ok('data'))) => ({
     target,
     chain: createFilterChain<Request, HttpApiResponse, undefined>()
       .use<Request, HttpApiResponse>(filter)
-      .use<Request, HttpApiResponse>(errorFilter())
-      .to(async (r) => await httpDispatcher().route('GET', '/data', target).dispatch(r)),
+      .use<Request, HttpApiResponse>(createErrorFilter())
+      .to(async (r) => await createHttpDispatcher().route('GET', '/data', target).dispatch(r)),
   })
   const preflight = (origin: string) =>
     request('OPTIONS', '/data', { Origin: [origin], 'Access-Control-Request-Method': ['GET'] })
 
   it('answers a preflight before the other filters and the target', async () => {
-    const { chain, target } = build(corsFilter({ origins: ['https://app.example.com'], credentials: true }))
+    const { chain, target } = build(createCorsFilter({ origins: ['https://app.example.com'], credentials: true }))
     const response = await chain.execute(preflight('https://app.example.com'), undefined)
     expect(response.statusCode).toBe(204)
     expect(response.headers).toMatchObject({
@@ -313,7 +319,9 @@ describe('corsFilter', () => {
   })
 
   it('adds the headers to normal and error responses', async () => {
-    const { chain } = build(corsFilter({ origins: (o) => o.endsWith('.example.com'), exposeHeaders: ['X-Total'] }))
+    const { chain } = build(
+      createCorsFilter({ origins: (o) => o.endsWith('.example.com'), exposeHeaders: ['X-Total'] }),
+    )
     const response = await chain.execute(request('GET', '/data', { Origin: ['https://a.example.com'] }), undefined)
     expect(response.headers['Access-Control-Allow-Origin']).toEqual(['https://a.example.com'])
     expect(response.headers['Access-Control-Expose-Headers']).toEqual(['X-Total'])
@@ -323,24 +331,24 @@ describe('corsFilter', () => {
     expect(missing.statusCode).toBe(404)
     expect(missing.headers['Access-Control-Allow-Origin']).toEqual(['https://a.example.com'])
 
-    const any = build(corsFilter({ origins: '*' }))
+    const any = build(createCorsFilter({ origins: '*' }))
     const star = await any.chain.execute(request('GET', '/data', { Origin: ['https://x.org'] }), undefined)
     expect(star.headers['Access-Control-Allow-Origin']).toEqual(['*'])
-    expect(() => corsFilter({ origins: '*', credentials: true })).toThrow(
+    expect(() => createCorsFilter({ origins: '*', credentials: true })).toThrow(
       "CORS credentials need a list of origins, not '*'",
     )
   })
 })
 
-describe('healthFilter and metadataFilter', () => {
+describe('createHealthFilter and createMetadataFilter', () => {
   const chain = (filter: Filter<Request, HttpApiResponse, undefined>) =>
     createFilterChain<Request, HttpApiResponse, undefined>()
       .use<Request, HttpApiResponse>(filter)
-      .to(async () => await httpDispatcher().route('GET', '/x', ok('target')).dispatch(request('GET', '/x')))
+      .to(async () => await createHttpDispatcher().route('GET', '/x', ok('target')).dispatch(request('GET', '/x')))
 
   it('answers the health endpoint with 200 or 503', async () => {
     let status: 'OK' | 'ERROR' = 'OK'
-    const c = chain(healthFilter({ check: async () => ({ status, dependencies: [{ key: 'db' }] }) }))
+    const c = chain(createHealthFilter({ check: async () => ({ status, dependencies: [{ key: 'db' }] }) }))
     const healthy = await c.execute(request('GET', '/health'), undefined)
     expect(healthy.statusCode).toBe(200)
     expect(healthy.headers['Cache-Control']).toEqual(['no-store'])
@@ -350,7 +358,7 @@ describe('healthFilter and metadataFilter', () => {
     expect(json(await c.execute(request('GET', '/x'), undefined))).toBe('target')
 
     const broken = chain(
-      healthFilter({
+      createHealthFilter({
         path: '/ready',
         statusOnly: true,
         check: async () => {
@@ -365,7 +373,7 @@ describe('healthFilter and metadataFilter', () => {
 
   it('serves the API description with the deployed version, loaded once', async () => {
     const document = vi.fn(async () => ({ openapi: '3.1.0', info: { title: 'Orders', version: '0.0.0' } }))
-    const c = chain(metadataFilter({ document, version: '1.4.2' }))
+    const c = chain(createMetadataFilter({ document, version: '1.4.2' }))
     const response = await c.execute(request('GET', '/openapi.json'), undefined)
     expect(json(response)).toEqual({ openapi: '3.1.0', info: { title: 'Orders', version: '1.4.2' } })
     await c.execute(request('GET', '/openapi.json'), undefined)

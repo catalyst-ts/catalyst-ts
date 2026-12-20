@@ -32,7 +32,7 @@ the API, the same as your SDK and instrumentations.
 ```ts
 import { createFilterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
-import { httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
+import { createHttpDispatcher, createHttpHandler } from '@catalyst-ts/http-controller'
 import { MessageResult } from '@catalyst-ts/messages-api'
 import { otelHttpFilter, otelReceiver, registerOtel } from '@catalyst-ts/otel'
 import { trace } from '@opentelemetry/api'
@@ -43,7 +43,7 @@ const spans = new InMemorySpanExporter()
 trace.setGlobalTracerProvider(new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter: spans })] }))
 registerOtel()
 
-const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request) => ({
+const dispatcher = createHttpDispatcher().route('GET', '/orders/{id}', async (request) => ({
   statusCode: 200,
   headers: {},
   body: { id: request.pathParameters.id },
@@ -51,7 +51,7 @@ const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request)
 const chain = createFilterChain<HttpApiRequest, HttpApiResponse, unknown>()
   .use<HttpApiRequest, HttpApiResponse>(otelHttpFilter())
   .to(async (request) => await dispatcher.dispatch(request))
-const handler = httpHandler({ chain, matchRoute: dispatcher.matchRoute })
+const handler = createHttpHandler({ chain, matchRoute: dispatcher.matchRoute })
 
 const receiver = otelReceiver(async () => MessageResult.success(), { system: 'aws_sqs' })
 

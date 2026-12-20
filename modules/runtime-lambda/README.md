@@ -27,12 +27,12 @@ dependency: the package runs without it.
 
 ```ts
 import { apiGatewayV2Event, sqsEvent } from '@catalyst-ts/runtime-lambda/testing'
-import { httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
+import { createHttpDispatcher, createHttpHandler } from '@catalyst-ts/http-controller'
 import { MessageResult } from '@catalyst-ts/messages-api'
 import { lambdaHandler, lambdaHttpHandler, lambdaSqsHandler } from '@catalyst-ts/runtime-lambda'
 import type { Context } from 'aws-lambda'
 
-const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request) => ({
+const dispatcher = createHttpDispatcher().route('GET', '/orders/{id}', async (request) => ({
   statusCode: 200,
   headers: {},
   body: { id: request.pathParameters.id },
@@ -41,7 +41,10 @@ const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request)
 // One function for HTTP and for an SQS queue
 export const handler = lambdaHandler({
   http: lambdaHttpHandler(
-    httpHandler({ chain: { execute: (request) => dispatcher.dispatch(request) }, matchRoute: dispatcher.matchRoute }),
+    createHttpHandler({
+      chain: { execute: (request) => dispatcher.dispatch(request) },
+      matchRoute: dispatcher.matchRoute,
+    }),
   ),
   sqs: lambdaSqsHandler<{ orderId: string }>(async (message) => {
     console.log('placing', message.body.orderId)
