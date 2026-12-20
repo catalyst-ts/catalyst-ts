@@ -43,6 +43,8 @@ version. Breaking changes start with **Breaking:**.
   DefaultRegistryProvider()` is now `registryProvider()`. Both return the interfaces `Registry` and `RegistryProvider`.
   `DefaultRegistryOptions` is now `ComponentRegistryOptions`.
 - stereotypes: **Breaking:** `new ComponentCatalog()` is now `componentCatalog()`. `ComponentCatalog` is an interface.
+- runtime: **Breaking:** `new Environment(source)` is now `environment(source)`, and `new CachedToken(load, options)` is
+  now `cachedToken(load, options)`. `Environment` and `CachedToken` are interfaces.
 
 ## [0.6.0] - 2026-12-20
 

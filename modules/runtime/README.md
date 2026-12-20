@@ -12,7 +12,7 @@ npm install @catalyst-ts/runtime
 ## Example
 
 ```ts
-import { CachedToken, defineConfig, resolveToken, startup } from '@catalyst-ts/runtime'
+import { cachedToken, defineConfig, resolveToken, startup } from '@catalyst-ts/runtime'
 
 const settings = defineConfig((env) => ({
   region: env.string('REGION', 'eu-west-1'),
@@ -20,7 +20,7 @@ const settings = defineConfig((env) => ({
 }))
 
 // Loaded on first use, then kept for 5 minutes
-const apiKey = new CachedToken(async () => 'secret-from-a-vault', { ttlMs: 5 * 60_000 })
+const apiKey = cachedToken(async () => 'secret-from-a-vault', { ttlMs: 5 * 60_000 })
 
 // Runs once, on the first call, also when calls overlap
 const app = startup(async () => ({ region: settings().region, key: await resolveToken(apiKey) }))

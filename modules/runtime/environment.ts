@@ -23,18 +23,69 @@ const TRUE = new Set(['true', '1', 'yes', 'on'])
 const FALSE = new Set(['false', '0', 'no', 'off'])
 
 /**
+ * Typed getters for environment values, from {@link environment}.
+ */
+export interface Environment {
+  /**
+   * Returns the value, or undefined when it is missing or empty.
+   */
+  optional(key: string): string | undefined
+  /**
+   * Returns true when the value is present and not empty.
+   */
+  has(key: string): boolean
+  /**
+   * Returns the value as a string.
+   */
+  string(key: string, defaultValue?: string): string
+  /**
+   * Returns the value as an integer. It must be a safe integer in decimal notation.
+   */
+  int(key: string, defaultValue?: number): number
+  /**
+   * Returns the value as a finite number.
+   */
+  number(key: string, defaultValue?: number): number
+  /**
+   * Returns the value as a boolean. `true`, `1`, `yes` and `on` are true; `false`, `0`, `no` and `off` are false.
+   * Case is ignored.
+   */
+  boolean(key: string, defaultValue?: boolean): boolean
+  /**
+   * Returns the value as a list. The items are trimmed, and empty items are removed.
+   *
+   * @param separator - The separator. The default is a comma.
+   */
+  array(key: string, defaultValue?: readonly string[], separator?: string): string[]
+  /**
+   * Returns the value as a URL.
+   */
+  url(key: string, defaultValue?: string): URL
+  /**
+   * Returns the value when it is one of the allowed values.
+   */
+  oneOf<const T extends string>(key: string, allowed: readonly T[], defaultValue?: T): T
+}
+
+/**
  * Typed getters for environment values. Each getter without a default throws an {@link EnvironmentError} when the
  * value is missing, and each getter throws when the value has the wrong form. An empty value counts as missing.
  *
  * @example
  * ```typescript
- * const env = new Environment()
+ * const env = environment()
  * const port = env.int('PORT', 8080)
  * const debug = env.boolean('DEBUG', false)
  * const tables = env.array('TABLE_NAMES')
  * ```
+ *
+ * @param source - The values. The default is `process.env`.
  */
-export class Environment {
+export function environment(source?: EnvironmentSource): Environment {
+  return new EnvironmentReader(source)
+}
+
+class EnvironmentReader implements Environment {
   readonly #source: EnvironmentSource
 
   /**

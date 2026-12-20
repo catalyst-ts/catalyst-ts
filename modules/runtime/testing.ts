@@ -4,7 +4,7 @@
  * @module
  */
 import type { Config } from './config.ts'
-import { Environment } from './environment.ts'
+import { type Environment, environment } from './environment.ts'
 
 /**
  * Returns an environment with the given values only, so a test does not depend on the real environment.
@@ -15,7 +15,7 @@ import { Environment } from './environment.ts'
  * ```
  */
 export function fakeEnvironment(values: Readonly<Record<string, string>> = {}): Environment {
-  return new Environment({ ...values })
+  return environment({ ...values })
 }
 
 /**

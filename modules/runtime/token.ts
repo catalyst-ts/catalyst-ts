@@ -56,18 +56,34 @@ export interface CachedTokenOptions {
 }
 
 /**
+ * A token that loads its value once and keeps it, from {@link cachedToken}.
+ *
+ * @template T - The value type
+ */
+export interface CachedToken<T> extends AsyncToken<T> {
+  /**
+   * Forgets the value, so the next `get()` loads it again. A load that is running is not used for later calls.
+   */
+  invalidate(): void
+}
+
+/**
  * A token that loads its value once and keeps it. Concurrent `get()` calls share one load. A load error is not
  * kept: the next `get()` loads again. Use `invalidate()` after a rotation, for example when a password is refused.
  *
  * @example
  * ```typescript
- * const password = new CachedToken(async () => await secrets.get('db-password'), { ttlMs: 15 * 60_000 })
+ * const password = cachedToken(async () => await secrets.get('db-password'), { ttlMs: 15 * 60_000 })
  * const connection = await connect({ password: await password.get() })
  * ```
  *
  * @template T - The value type
  */
-export class CachedToken<T> implements AsyncToken<T> {
+export function cachedToken<T>(load: () => Promise<T>, options: CachedTokenOptions = {}): CachedToken<T> {
+  return new CachingToken(load, options)
+}
+
+class CachingToken<T> implements CachedToken<T> {
   readonly [ASYNC_TOKEN] = true as const
   readonly #load: () => Promise<T>
   readonly #ttlMs: number | undefined

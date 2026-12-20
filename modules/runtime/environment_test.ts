@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { Environment, EnvironmentError } from './environment.ts'
+import { EnvironmentError, environment } from './environment.ts'
 
-const env = new Environment({
+const env = environment({
   NAME: 'orders',
   EMPTY: '  ',
   PORT: '8080',
@@ -19,7 +19,7 @@ const env = new Environment({
   LEVEL: 'debug',
 })
 
-describe('Environment', () => {
+describe('environment', () => {
   it('reads strings, and treats an empty value as missing', () => {
     expect(env.string('NAME')).toBe('orders')
     expect(env.optional('EMPTY')).toBeUndefined()
@@ -65,7 +65,7 @@ describe('Environment', () => {
   it('uses process.env by default', () => {
     process.env.CATALYST_RUNTIME_TEST = 'from-process'
     try {
-      expect(new Environment().string('CATALYST_RUNTIME_TEST')).toBe('from-process')
+      expect(environment().string('CATALYST_RUNTIME_TEST')).toBe('from-process')
     } finally {
       delete process.env.CATALYST_RUNTIME_TEST
     }

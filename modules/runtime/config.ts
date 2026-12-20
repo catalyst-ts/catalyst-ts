@@ -1,4 +1,4 @@
-import { Environment } from './environment.ts'
+import { type Environment, environment } from './environment.ts'
 
 /**
  * A typed configuration that is loaded once, when it is first read. See {@link defineConfig}.
@@ -28,7 +28,7 @@ export interface Config<T> {
  */
 export interface ConfigOptions {
   /**
-   * Gives the environment to load from. The default is a new `Environment` on `process.env`, created at load time.
+   * Gives the environment to load from. The default is `environment()` on `process.env`, made at load time.
    */
   readonly environment?: () => Environment
 }
@@ -57,7 +57,7 @@ export function defineConfig<T extends object>(load: (env: Environment) => T, op
 
   const get = (): T => {
     if (current === undefined) {
-      const env = options.environment?.() ?? new Environment()
+      const env = options.environment?.() ?? environment()
       current = { value: Object.freeze(load(env)) }
     }
     return current.value
