@@ -1,9 +1,23 @@
-import { activeEventScope } from '@catalyst-ts/async-context'
+import { activeEventScope, activeSignal } from '@catalyst-ts/async-context'
 import { describe, expect, it } from 'vitest'
 
 import { runScheduledHandler } from './schedule.ts'
 
 describe('runScheduledHandler', () => {
+  it('gives the signal to the event scope', async () => {
+    const controller = new AbortController()
+    let seen: AbortSignal | undefined
+    await runScheduledHandler(
+      async () => {
+        seen = activeSignal()
+      },
+      { scheduledTime: new Date() },
+      undefined,
+      { signal: controller.signal },
+    )
+    expect(seen).toBe(controller.signal)
+  })
+
   it('runs the handler in the event scope of the run', async () => {
     const event = { scheduledTime: new Date('2026-12-20T00:00:00Z'), name: 'nightly' }
     const seen: unknown[] = []
@@ -13,7 +27,7 @@ describe('runScheduledHandler', () => {
       },
       event,
       'ctx',
-      'run-1',
+      { eventId: 'run-1' },
     )
     expect(seen).toEqual([event, 'ctx', { eventId: 'run-1', trigger: 'schedule' }])
   })

@@ -58,6 +58,13 @@ console.log(await handler(apiGatewayV2Event({ path: '/orders/o-1' }), context))
 console.log(await handler(sqsEvent('order-commands', [{ body: { orderId: 'o-1' } }]), context))
 ```
 
+## The deadline of an event
+
+Each handler gives the event an abort signal that aborts `deadlineMarginMs` (default 500 ms) before the Lambda
+timeout: `activeSignal()` of `@catalyst-ts/async-context` returns it. Give it to calls that can take long, so the
+handler has time to log, audit and answer. In a batch, the messages that have not started when it aborts are not
+processed but retried.
+
 ## More
 
 This package is part of [catalyst-ts](https://github.com/catalyst-ts/catalyst-ts), runtime-neutral TypeScript

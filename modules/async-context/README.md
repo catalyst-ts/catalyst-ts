@@ -32,6 +32,29 @@ await runInEventScope({ eventId: 'r-1', trigger: 'http', correlationId: 'c-1' },
 })
 ```
 
+## The signal of the event
+
+`activeSignal()` gives the abort signal of the current event. It aborts when the event must stop:
+
+| Runtime               | The signal aborts                                                                |
+| --------------------- | -------------------------------------------------------------------------------- |
+| Lambda (all handlers) | 500 ms before the Lambda timeout (the `deadlineMarginMs` option of the handlers) |
+| Node.js (`serve`)     | when the client goes before the response is complete (not on Bun 1.3)            |
+| Workers (`fetch`)     | when the client goes, with the compatibility flag `enable_request_signal`        |
+
+Give it to calls that can take long, so they stop in time for the handler to log, audit and answer:
+
+```ts
+import { activeSignal } from '@catalyst-ts/async-context'
+
+async function priceOf(item: string): Promise<unknown> {
+  const response = await fetch(`https://prices.example.com/${item}`, { signal: activeSignal() })
+  return await response.json()
+}
+```
+
+Outside an event, or when the runtime gives no signal, it is undefined, which `fetch` accepts.
+
 ## Rules
 
 - Use it for observability and scoping (ids, the trace context, an open audit record), not for inputs that decide

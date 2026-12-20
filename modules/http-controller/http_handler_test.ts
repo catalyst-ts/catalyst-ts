@@ -1,4 +1,4 @@
-import { activeEventScope } from '@catalyst-ts/async-context'
+import { activeEventScope, activeSignal } from '@catalyst-ts/async-context'
 import { createFilterChain } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
@@ -30,6 +30,21 @@ function application(seen: unknown[]) {
 }
 
 describe('createHttpHandler', () => {
+  it('gives the signal of the raw request to the event scope', async () => {
+    const controller = new AbortController()
+    let seen: AbortSignal | undefined
+    const chain = createFilterChain<Request, HttpApiResponse, undefined>().to(async () => {
+      seen = activeSignal()
+      return HttpApiResponse.of({ statusCode: 204, headers: {} })
+    })
+    const handler = createHttpHandler<undefined, { user: string }>({ chain })
+    await handler(
+      { method: 'GET', url: 'https://api.example.com/x', headers: {}, signal: controller.signal },
+      undefined,
+    )
+    expect(seen).toBe(controller.signal)
+  })
+
   it('runs the chain with the route, the principal and the runtime context', async () => {
     const seen: unknown[] = []
     const handler = createHttpHandler<string, { user: string }>(application(seen))

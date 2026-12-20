@@ -216,6 +216,13 @@ export interface RawHttpRequest {
    * `X-Request-Id` header is used, or a new UUID.
    */
   readonly requestId?: string
+
+  /**
+   * Aborts when the request must stop: the client has gone, or the time of the runtime is almost over. The runtime
+   * adapters set it, and `createHttpHandler` of `@catalyst-ts/http-controller` gives it to the event scope, so
+   * `activeSignal()` of `@catalyst-ts/async-context` returns it.
+   */
+  readonly signal?: AbortSignal
 }
 
 /**

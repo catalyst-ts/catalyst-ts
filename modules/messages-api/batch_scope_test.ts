@@ -1,4 +1,4 @@
-import { activeEventScope } from '@catalyst-ts/async-context'
+import { activeEventScope, activeSignal } from '@catalyst-ts/async-context'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
 
@@ -11,6 +11,25 @@ function message(id: string, extra: Partial<BasicMessage<string, string>> = {}):
 }
 
 describe('processBatch and the event scope', () => {
+  it('gives the signal to each message, and retries the messages that have not started after it aborts', async () => {
+    const controller = new AbortController()
+    const seen: unknown[] = []
+    const result = await processBatch(
+      [message('m-1'), message('m-2'), message('m-3')],
+      async (received) => {
+        seen.push([received.messageId, activeSignal()])
+        if (received.messageId === 'm-1') {
+          controller.abort()
+        }
+        return MessageResult.success()
+      },
+      { signal: controller.signal },
+    )
+    expect(seen).toEqual([['m-1', controller.signal]])
+    expect(result.retryMessageIds).toEqual(['m-2', 'm-3'])
+    expect(result.items[1]?.result).toMatchObject({ status: 'Fault', details: { code: 'NotProcessed' } })
+  })
+
   it('runs each message in its own scope, with the trace context of its sender', async () => {
     const seen: unknown[] = []
     const batch = [

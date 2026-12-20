@@ -12,6 +12,7 @@ import type {
   APIGatewayProxyStructuredResultV2,
   Context,
 } from 'aws-lambda'
+import { type DeadlineOptions, deadlineSignal } from './deadline.ts'
 import {
   fromAlbEvent,
   fromApiGatewayV1Event,
@@ -45,7 +46,7 @@ export type LambdaHttpResult = APIGatewayProxyResult | APIGatewayProxyStructured
 /**
  * Options of {@link createLambdaHttpHandler}.
  */
-export type LambdaHttpOptions = ToResultOptions
+export type LambdaHttpOptions = ToResultOptions & DeadlineOptions
 
 const problem = (statusCode: number, title: string): RawHttpResponse => ({
   statusCode,
@@ -64,10 +65,12 @@ async function respond(
   handler: RawHttpHandler<LambdaInvocation<LambdaHttpEvent>>,
   event: LambdaHttpEvent,
   context: Context,
+  options: DeadlineOptions,
 ): Promise<RawHttpResponse> {
   let raw: RawHttpRequest
   try {
-    raw = toRaw(event)
+    const signal = deadlineSignal(context, options.deadlineMarginMs)
+    raw = signal === undefined ? toRaw(event) : { ...toRaw(event), signal }
   } catch (error) {
     logger.warn('The HTTP event cannot be mapped to a request', { error })
     return problem(400, 'Bad Request')
@@ -92,7 +95,7 @@ export function createLambdaHttpHandler(
   options: LambdaHttpOptions = {},
 ): (event: LambdaHttpEvent, context: Context) => Promise<LambdaHttpResult> {
   return async (event, context) => {
-    const response = await respond(handler, event, context)
+    const response = await respond(handler, event, context, options)
     try {
       return await toResult(event, response, options)
     } catch (error) {
@@ -139,14 +142,14 @@ export interface AwsLambdaStreaming {
  */
 export function createLambdaStreamingHttpHandler(
   handler: RawHttpHandler<LambdaInvocation<LambdaHttpEvent>>,
-  options: { readonly awslambda?: AwsLambdaStreaming } = {},
+  options: DeadlineOptions & { readonly awslambda?: AwsLambdaStreaming } = {},
 ): unknown {
   const runtime = options.awslambda ?? (globalThis as { awslambda?: AwsLambdaStreaming }).awslambda
   if (runtime === undefined) {
     throw new Error('Response streaming needs the awslambda global of the Lambda Node.js runtime')
   }
   return runtime.streamifyResponse(async (event, responseStream, context) => {
-    const response = await respond(handler, event, context)
+    const response = await respond(handler, event, context, options)
     const headers: Record<string, string> = {}
     const cookies: string[] = []
     for (const [name, values] of Object.entries(response.headers)) {

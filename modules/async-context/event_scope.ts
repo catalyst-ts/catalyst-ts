@@ -21,6 +21,11 @@ export interface EventScope {
    * attribute of a message.
    */
   readonly correlationId?: string
+  /**
+   * Aborts when the event must stop: when the time of the runtime is almost over (the Lambda timeout), or when the
+   * client has gone. Give it to the calls that can take long, for example `fetch(url, { signal: activeSignal() })`.
+   */
+  readonly signal?: AbortSignal
 }
 
 /** A callback that runs when an event scope ends. */
@@ -66,6 +71,22 @@ export async function runInEventScope<R>(scope: EventScope, fn: () => Promise<R>
  */
 export function activeEventScope(): EventScope | undefined {
   return active.get()?.scope
+}
+
+/**
+ * Returns the abort signal of the current event: it aborts when the event must stop, for example shortly before the
+ * Lambda timeout, or when the client of a request has gone. Give it to calls that can take long, so they stop in time
+ * for the handler to log, audit and answer.
+ *
+ * @example
+ * ```ts
+ * const response = await fetch(url, { signal: activeSignal() })
+ * ```
+ *
+ * @returns The signal, or undefined outside an event, or when the runtime gives no signal
+ */
+export function activeSignal(): AbortSignal | undefined {
+  return active.get()?.scope.signal
 }
 
 /**

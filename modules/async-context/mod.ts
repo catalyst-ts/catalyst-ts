@@ -8,6 +8,6 @@
  */
 
 export type { EventScope, EventScopeEndCallback, EventTrigger } from './event_scope.ts'
-export { activeEventScope, onEventScopeEnd, runInEventScope } from './event_scope.ts'
+export { activeEventScope, activeSignal, onEventScopeEnd, runInEventScope } from './event_scope.ts'
 export type { ContextVariable } from './variable.ts'
 export { asyncContextSupported, createContextVariable, sharedContextVariable } from './variable.ts'

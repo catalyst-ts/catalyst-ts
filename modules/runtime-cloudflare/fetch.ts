@@ -89,6 +89,8 @@ export async function toRawHttpRequest(request: Request, options: WorkerFetchOpt
     headers,
     ...(body === undefined ? {} : { body }),
     ...(ray === null ? {} : { requestId: ray }),
+    // Aborts when the client goes, with the compatibility flag `enable_request_signal`
+    ...(request.signal === undefined ? {} : { signal: request.signal }),
   }
 }
 

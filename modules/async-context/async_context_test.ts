@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { activeEventScope, onEventScopeEnd, runInEventScope } from './event_scope.ts'
+import { activeEventScope, activeSignal, onEventScopeEnd, runInEventScope } from './event_scope.ts'
 import { _variableOf, asyncContextSupported, createContextVariable, sharedContextVariable } from './variable.ts'
 
 const tick = (ms = 1): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
@@ -67,6 +67,17 @@ describe('event scope', () => {
     expect(seen).toEqual({ eventId: 'e-1', trigger: 'http', correlationId: 'c-1' })
     expect(Object.isFrozen(seen)).toBe(true)
     expect(activeEventScope()).toBeUndefined()
+  })
+
+  it('gives the signal of the event with activeSignal', async () => {
+    const controller = new AbortController()
+    expect(activeSignal()).toBeUndefined()
+    const seen = await runInEventScope({ eventId: 'e-1', trigger: 'http', signal: controller.signal }, async () => {
+      await tick()
+      return activeSignal()
+    })
+    expect(seen).toBe(controller.signal)
+    expect(await runInEventScope({ eventId: 'e-2', trigger: 'http' }, async () => activeSignal())).toBeUndefined()
   })
 
   it('keeps concurrent events apart', async () => {

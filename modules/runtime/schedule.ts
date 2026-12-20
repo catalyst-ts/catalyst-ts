@@ -23,19 +23,35 @@ export interface ScheduledEvent {
 export type ScheduledHandler<Context = unknown> = (event: ScheduledEvent, context: Context) => Promise<void>
 
 /**
+ * Options of {@link runScheduledHandler}.
+ */
+export interface RunScheduledHandlerOptions {
+  /** The id of the run, for example the request id of the invocation. The default is a random UUID. */
+  readonly eventId?: string
+  /**
+   * Aborts when the run must stop, for example shortly before the Lambda timeout. The handler gets it with
+   * `activeSignal()` of `@catalyst-ts/async-context`.
+   */
+  readonly signal?: AbortSignal
+}
+
+/**
  * Runs a scheduled handler in the scope of one event (trigger `schedule`), so its logs, audit records and
  * event-scoped components have the id of the run. The scheduled handlers of the runtime adapters call it.
  *
  * @param handler - The handler
  * @param event - The scheduled event
  * @param context - The runtime context
- * @param eventId - The id of the run, for example the request id of the invocation. The default is a random UUID.
+ * @param options - The id of the run and the signal
  */
 export async function runScheduledHandler<Context>(
   handler: ScheduledHandler<Context>,
   event: ScheduledEvent,
   context: Context,
-  eventId: string = crypto.randomUUID(),
+  options: RunScheduledHandlerOptions = {},
 ): Promise<void> {
-  await runInEventScope({ eventId, trigger: 'schedule' }, () => handler(event, context))
+  const { eventId = crypto.randomUUID(), signal } = options
+  await runInEventScope({ eventId, trigger: 'schedule', ...(signal === undefined ? {} : { signal }) }, () =>
+    handler(event, context),
+  )
 }

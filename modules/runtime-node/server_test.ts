@@ -65,6 +65,46 @@ describe('serve', () => {
     expect(seen.body).toBe('{"item":"book"}')
   })
 
+  // Bun 1.3 gives no event when the client goes after the body was read
+  it.skipIf(isBun)('aborts the signal of the request when the client goes before the response', async () => {
+    let started: () => void = () => {}
+    const handlerStarted = new Promise<void>((resolve) => {
+      started = resolve
+    })
+    let aborted: (value: boolean) => void = () => {}
+    const result = new Promise<boolean>((resolve) => {
+      aborted = resolve
+    })
+    const { url } = await start(async (request: RawHttpRequest) => {
+      started()
+      const timer = setTimeout(() => aborted(false), 2000)
+      request.signal?.addEventListener('abort', () => {
+        clearTimeout(timer)
+        aborted(true)
+      })
+      await result
+      return { statusCode: 204, headers: {} }
+    })
+
+    const client = httpRequest(url)
+    client.on('error', () => {})
+    client.end()
+    await handlerStarted
+    client.destroy()
+    expect(await result).toBe(true)
+  })
+
+  it('does not abort the signal of a request that was answered', async () => {
+    let signal: AbortSignal | undefined
+    const { url } = await start(async (request: RawHttpRequest) => {
+      signal = request.signal
+      return { statusCode: 204, headers: {} }
+    })
+    expect((await fetch(url)).status).toBe(204)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(signal?.aborted).toBe(false)
+  })
+
   it('gives no body for a request without one, and passes the Node.js request in the context', async () => {
     let context: NodeHttpContext | undefined
     let raw: RawHttpRequest | undefined

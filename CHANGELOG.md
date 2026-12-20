@@ -25,6 +25,16 @@ version. Breaking changes start with **Breaking:**.
 - http-controller: `createErrorFilter` sends a `SchemaValidationError` as `422 Unprocessable Content`, with an `errors`
   member: one `{ detail, pointer }` for each issue (RFC 9457). In a message receiver the error gives an Error result,
   so the message is not retried.
+- async-context: `activeSignal()` gives the abort signal of the current event (`EventScope.signal`), for example for
+  `fetch(url, { signal: activeSignal() })`. It aborts when the event must stop.
+- http-api: `RawHttpRequest.signal`. `createHttpHandler` gives it to the event scope.
+- messages-api: the `signal` option of `processBatch`. Each message gets it in its event scope, and after it aborts the
+  messages that have not started are retried.
+- runtime-lambda: each handler gives the event a signal that aborts `deadlineMarginMs` (default 500 ms) before the
+  Lambda timeout. `deadlineSignal(context, marginMs)` makes it.
+- runtime-node: the signal of a request aborts when the client goes before the response is complete (not on Bun 1.3).
+- runtime-cloudflare: the signal of a request is `request.signal`, which aborts when the client goes, with the
+  compatibility flag `enable_request_signal`.
 
 ### Changed
 
@@ -96,6 +106,9 @@ version. Breaking changes start with **Breaking:**.
   `setGlobalProvider()` and `getProvider()`, and `RegistryAPI.setGlobalRegistryProvider()` and
   `getGlobalRegistryProvider()` are now `setGlobalProvider()` and `getProvider()`. `setGlobalProvider()` returns
   nothing. `RegistryAPI.disable()` is new: it removes the provider and forgets the registries.
+- runtime: **Breaking:** the last parameter of `runScheduledHandler()` is an options object: `{ eventId, signal }`.
+  Replace `runScheduledHandler(handler, event, context, id)` with `runScheduledHandler(handler, event, context, {
+  eventId: id })`.
 
 ## [0.6.0] - 2026-12-20
 

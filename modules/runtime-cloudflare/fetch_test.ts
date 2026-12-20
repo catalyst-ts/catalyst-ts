@@ -98,8 +98,9 @@ describe('createWorkerFetchHandler', () => {
 
 describe('toRawHttpRequest', () => {
   it('has no body for GET or an empty body, and no request id without cf-ray', async () => {
-    const raw: RawHttpRequest = await toRawHttpRequest(new Request('https://x.test/a', { headers: { 'X-A': '1' } }))
-    expect(raw).toEqual({ method: 'GET', url: 'https://x.test/a', headers: { 'x-a': ['1'] } })
+    const request = new Request('https://x.test/a', { headers: { 'X-A': '1' } })
+    const raw: RawHttpRequest = await toRawHttpRequest(request)
+    expect(raw).toEqual({ method: 'GET', url: 'https://x.test/a', headers: { 'x-a': ['1'] }, signal: request.signal })
     const empty = await toRawHttpRequest(new Request('https://x.test/a', { method: 'POST', body: '' }))
     expect(empty.body).toBeUndefined()
   })

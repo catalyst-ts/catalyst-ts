@@ -11,6 +11,7 @@ import {
 import { runScheduledHandler, type ScheduledHandler } from '@catalyst-ts/runtime'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { Context, EventBridgeEvent, SNSEvent, SQSBatchResponse, SQSEvent } from 'aws-lambda'
+import { type DeadlineOptions, deadlineSignal } from './deadline.ts'
 import { awsEventSource } from './event_source.ts'
 import {
   type DeadLetterHandling,
@@ -33,7 +34,8 @@ const logger = getLibraryLogger('@catalyst-ts/runtime-lambda')
  */
 export interface LambdaMessageOptions<Body = unknown, Principal = SecurityPrincipal>
   extends FromRecordOptions<Body, Principal>,
-    Omit<ProcessBatchOptions<BasicMessage<Body, Principal>>, 'ordered'> {
+    Omit<ProcessBatchOptions<BasicMessage<Body, Principal>>, 'ordered' | 'signal'>,
+    DeadlineOptions {
   /**
    * Process the messages one at a time, in order, and stop at the first failure. The default is true for a FIFO queue
    * (a name that ends with `.fifo`), and false otherwise.
@@ -70,12 +72,13 @@ export function createLambdaSqsHandler<Body = unknown, Principal = SecurityPrinc
   receiver: Receiver<BasicMessage<Body, Principal>>,
   options: LambdaMessageOptions<Body, Principal> = {},
 ): (event: SQSEvent, context: Context) => Promise<SQSBatchResponse> {
-  return async (event) => {
+  return async (event, context) => {
     const { messages, invalid } = fromSqsEvent<Body, Principal>(event, options)
     const queue = resourceName(event.Records[0]?.eventSourceARN ?? '')
     const result = await processBatch(messages, receiver, {
       ...options,
       ordered: options.ordered ?? queue.endsWith('.fifo'),
+      signal: deadlineSignal(context, options.deadlineMarginMs),
     })
     logResult(queue, result, invalid)
     // A dead letter that onDeadLetter took is done; the other dead letters and the invalid records follow deadLetters
@@ -121,9 +124,13 @@ export function createLambdaSnsHandler<Body = unknown, Principal = SecurityPrinc
   receiver: Receiver<BasicMessage<Body, Principal>>,
   options: LambdaMessageOptions<Body, Principal> = {},
 ): (event: SNSEvent, context: Context) => Promise<void> {
-  return async (event) => {
+  return async (event, context) => {
     const { messages, invalid } = fromSnsEvent<Body, Principal>(event, options)
-    const result = await processBatch(messages, receiver, { ...options, ordered: options.ordered ?? false })
+    const result = await processBatch(messages, receiver, {
+      ...options,
+      ordered: options.ordered ?? false,
+      signal: deadlineSignal(context, options.deadlineMarginMs),
+    })
     throwOnFailure(
       resourceName(event.Records[0]?.Sns.TopicArn ?? ''),
       result,
@@ -140,15 +147,17 @@ export function createLambdaSnsHandler<Body = unknown, Principal = SecurityPrinc
  */
 export function createLambdaEventBridgeHandler<Detail = unknown, Principal = SecurityPrincipal>(
   receiver: Receiver<BasicMessage<EventBridgeMessageBody<Detail>, Principal>>,
-  options: {
+  options: DeadlineOptions & {
     readonly channel?: string
     readonly principal?: (source: string) => Principal
     readonly deadLetters?: DeadLetterHandling
   } = {},
 ): (event: EventBridgeEvent<string, Detail>, context: Context) => Promise<void> {
-  return async (event) => {
+  return async (event, context) => {
     const message = fromEventBridgeEvent<Detail, Principal>(event, options)
-    const result = await processBatch([message], receiver)
+    const result = await processBatch([message], receiver, {
+      signal: deadlineSignal(context, options.deadlineMarginMs),
+    })
     throwOnFailure(message.channel, result, [], options.deadLetters, false)
   }
 }
@@ -159,9 +168,15 @@ export function createLambdaEventBridgeHandler<Detail = unknown, Principal = Sec
  */
 export function createLambdaScheduleHandler(
   handler: ScheduledHandler<LambdaInvocation>,
+  options: DeadlineOptions = {},
 ): (event: EventBridgeEvent<'Scheduled Event', unknown> | SchedulerInput, context: Context) => Promise<void> {
   return async (event, context) => {
-    await runScheduledHandler(handler, toScheduledEvent(event), { event, context }, context.awsRequestId)
+    await runScheduledHandler(
+      handler,
+      toScheduledEvent(event),
+      { event, context },
+      { eventId: context.awsRequestId, signal: deadlineSignal(context, options.deadlineMarginMs) },
+    )
   }
 }
 

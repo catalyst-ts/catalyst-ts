@@ -9,6 +9,7 @@
  *
  * @module
  */
+export * from './deadline.ts'
 export * from './event_source.ts'
 export * from './events_http.ts'
 export * from './events_messages.ts'

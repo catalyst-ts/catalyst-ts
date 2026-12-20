@@ -236,6 +236,8 @@ function problem(target: ServerResponse, statusCode: number, title: string): voi
  * - Each request is mapped straight to a `RawHttpRequest`, and the response is written back. A stream body is sent as
  *   it comes.
  * - The body is limited while it is read (`maxBodySize`).
+ * - The request has a signal that aborts when the client goes before the response is complete, so
+ *   `activeSignal()` of `@catalyst-ts/async-context` stops the calls of the handler. Bun 1.3 gives no event for it.
  * - On `SIGTERM` or `SIGINT`, the server stops gracefully, see {@link NodeHttpServer.close}.
  *
  * @example
@@ -255,9 +257,20 @@ export function serve(handler: RawHttpHandler<NodeHttpContext>, options: ServeOp
       // Tell a keep-alive client to open a new connection, to another instance
       response.setHeader('Connection', 'close')
     }
+    // Aborts when the client goes before the response is complete; activeSignal() gives it to the handler. Bun 1.3
+    // gives no event when the client goes after the body was read, so there the signal does not abort.
+    const aborted = new AbortController()
+    response.once('close', () => {
+      if (!response.writableFinished) {
+        aborted.abort(new Error('The client closed the connection'))
+      }
+    })
     let raw: RawHttpRequest
     try {
-      raw = toRawHttpRequest(request, await readRequestBody(request, maxBodySize), options)
+      raw = {
+        ...toRawHttpRequest(request, await readRequestBody(request, maxBodySize), options),
+        signal: aborted.signal,
+      }
     } catch (error) {
       if (error instanceof ContentTooLargeError) {
         problem(response, 413, 'Content Too Large')

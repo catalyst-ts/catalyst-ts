@@ -82,7 +82,12 @@ export function createHttpHandler<Context = unknown, Principal = SecurityPrincip
       { raw, matchRoute: app.matchRoute, parsePrincipal: app.parsePrincipal },
       app.requestOptions,
     )
-    const scope = { eventId: request.requestId, trigger: 'http', correlationId: request.correlationId }
+    const scope = {
+      eventId: request.requestId,
+      trigger: 'http',
+      correlationId: request.correlationId,
+      ...(raw.signal === undefined ? {} : { signal: raw.signal }),
+    }
     const response = await runInEventScope(scope, () =>
       TraceContextAPI.run(request.traceContext, () => app.chain.execute(request, context)),
     )

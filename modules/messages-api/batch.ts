@@ -46,6 +46,12 @@ export interface ProcessBatchOptions<Message extends BasicMessage<unknown, unkno
    * the result in `deadLetters` is the only record.
    */
   readonly onDeadLetter?: (item: BatchItemResult<Message>) => Promise<void>
+  /**
+   * Aborts when the batch must stop, for example shortly before the Lambda timeout. Each message gets it in its event
+   * scope (`activeSignal()` of `@catalyst-ts/async-context`). After it aborts, the messages that have not started are
+   * not processed but retried.
+   */
+  readonly signal?: AbortSignal
 }
 
 const SKIPPED_AFTER_FAULT: MessageResult = Object.freeze({
@@ -53,13 +59,19 @@ const SKIPPED_AFTER_FAULT: MessageResult = Object.freeze({
   details: Object.freeze({ code: 'NotProcessed', message: 'An earlier message in the ordered batch failed' }),
 })
 
-/** The event scope of one message: its id, and the `correlationId` attribute when it has one. */
-function messageScope(message: BasicMessage<unknown, unknown>): EventScope {
+const SKIPPED_AFTER_ABORT: MessageResult = Object.freeze({
+  status: ProcessingStatus.Fault,
+  details: Object.freeze({ code: 'NotProcessed', message: 'The batch stopped before the message started' }),
+})
+
+/** The event scope of one message: its id, the `correlationId` attribute when it has one, and the signal. */
+function messageScope(message: BasicMessage<unknown, unknown>, signal: AbortSignal | undefined): EventScope {
   const correlationId = (message.attributes as { correlationId?: unknown } | undefined)?.correlationId
   return {
     eventId: message.messageId,
     trigger: 'message',
     ...(typeof correlationId === 'string' ? { correlationId } : {}),
+    ...(signal === undefined ? {} : { signal }),
   }
 }
 
@@ -121,7 +133,11 @@ export async function processBatch<Message extends BasicMessage<unknown, unknown
       items[index] = { message, result: SKIPPED_AFTER_FAULT, disposition: MessageDisposition.Retry }
       return
     }
-    items[index] = await runInEventScope(messageScope(message), () =>
+    if (options.signal?.aborted === true) {
+      items[index] = { message, result: SKIPPED_AFTER_ABORT, disposition: MessageDisposition.Retry }
+      return
+    }
+    items[index] = await runInEventScope(messageScope(message, options.signal), () =>
       TraceContextAPI.run(traceContextOf(message), () => handleOne(message)),
     )
     if (options.ordered === true && items[index].disposition === MessageDisposition.Retry) {
