@@ -87,7 +87,7 @@ export interface ContextVariable<T> {
 }
 
 /** A variable for one module or object, for example the resolution chain of one registry. */
-export function createContextVariable<T>(): ContextVariable<T>
+export function contextVariable<T>(): ContextVariable<T>
 
 /** One variable for each name in the process. Two copies of a package get the same variable. */
 export function sharedContextVariable<T>(name: string): ContextVariable<T>
@@ -106,7 +106,7 @@ Rules:
   `nodejs_compat` (the e2e Workers project tests this).
 - Only `run()`. No `enterWith()`: Workers does not have it, and it leaks values.
 
-The registry used `AsyncLocalStorage` directly for its resolution chain. It now uses `createContextVariable()`, so
+The registry used `AsyncLocalStorage` directly for its resolution chain. It now uses `contextVariable()`, so
 no package imports `node:async_hooks`.
 
 ### 2. The event scope

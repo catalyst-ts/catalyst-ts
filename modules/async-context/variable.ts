@@ -100,7 +100,7 @@ export function _variableOf<T>(storage: Storage<T> | undefined): ContextVariable
  * @template T - The value type
  * @returns A new variable
  */
-export function createContextVariable<T>(): ContextVariable<T> {
+export function contextVariable<T>(): ContextVariable<T> {
   return _variableOf(storageFactory?.<T>())
 }
 
@@ -124,7 +124,7 @@ const shared: Map<string, ContextVariable<unknown>> = store[KEY]
 export function sharedContextVariable<T>(name: string): ContextVariable<T> {
   let variable = shared.get(name)
   if (variable === undefined) {
-    variable = createContextVariable<unknown>()
+    variable = contextVariable<unknown>()
     shared.set(name, variable)
   }
   return variable as ContextVariable<T>

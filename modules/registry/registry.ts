@@ -1,4 +1,4 @@
-import { activeEventScope, createContextVariable, onEventScopeEnd } from '@catalyst-ts/async-context'
+import { activeEventScope, contextVariable, onEventScopeEnd } from '@catalyst-ts/async-context'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 
 import {
@@ -113,14 +113,14 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
    * locate() calls for unrelated components do not see each other's keys as circular dependencies. Without an
    * async context in the runtime, a cycle is not detected here: the creation timeout stops it.
    */
-  private readonly resolutionChain = createContextVariable<readonly ComponentKey[]>()
+  private readonly resolutionChain = contextVariable<readonly ComponentKey[]>()
   /** The ids of the event scopes that destroy their Event-scoped instances when they end. */
   private readonly scopedEvents: Set<string> = new Set()
   /**
    * True while an Application-scoped component is created. Then locate() does not use the event scope, so a
    * singleton does not keep an Event-scoped instance of the event that happened to create it.
    */
-  private readonly creatingApplication = createContextVariable<boolean>()
+  private readonly creatingApplication = contextVariable<boolean>()
   /** Instances being created, so concurrent locate() calls for the same key share one creation. */
   private readonly pending: Map<string | symbol, Map<ComponentKey, Promise<unknown>>> = new Map()
   /** The registration key of each cached instance, by event id and resolved key. */

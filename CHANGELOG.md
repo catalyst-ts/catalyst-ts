@@ -26,6 +26,8 @@ version. Breaking changes start with **Breaking:**.
   removed. Replace `new DefaultFilterChainBuilder<E, R, C>().addFilter(f).setTarget(t).build()` with
   `filterChain<E, R, C>().use(f).to(t)`. A chain can now have no filters, and `DefaultFilterChain` checks its target
   when it is made, not at the first `execute`.
+- async-context: **Breaking:** `createContextVariable()` is now `contextVariable()`. All packages now make components
+  with factory functions with no `create` prefix: see `docs/design/api-style.md`.
 
 ## [0.6.0] - 2026-12-20
 

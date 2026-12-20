@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { activeEventScope, onEventScopeEnd, runInEventScope } from './event_scope.ts'
-import { _variableOf, asyncContextSupported, createContextVariable, sharedContextVariable } from './variable.ts'
+import { _variableOf, asyncContextSupported, contextVariable, sharedContextVariable } from './variable.ts'
 
 const tick = (ms = 1): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -11,7 +11,7 @@ describe('context variables', () => {
   })
 
   it('keep the value of each chain, also after await and in timers', async () => {
-    const variable = createContextVariable<string>()
+    const variable = contextVariable<string>()
     const read = async (): Promise<(string | undefined)[]> => {
       const before = variable.get()
       await tick(5)
@@ -25,7 +25,7 @@ describe('context variables', () => {
   })
 
   it('give the outer value again after a nested run', () => {
-    const variable = createContextVariable<number>()
+    const variable = contextVariable<number>()
     variable.run(1, () => {
       expect(variable.run(2, () => variable.get())).toBe(2)
       expect(variable.get()).toBe(1)
@@ -33,8 +33,8 @@ describe('context variables', () => {
   })
 
   it('are separate when created separately', () => {
-    const first = createContextVariable<string>()
-    const second = createContextVariable<string>()
+    const first = contextVariable<string>()
+    const second = contextVariable<string>()
     first.run('x', () => expect(second.get()).toBeUndefined())
   })
 
