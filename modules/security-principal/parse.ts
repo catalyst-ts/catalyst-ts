@@ -1,8 +1,8 @@
 import {
   type AuthenticationMethod,
-  AuthenticationMethod as Method,
   type Identity,
   IdentityType,
+  AuthenticationMethod as Method,
   type PrincipalClaims,
   type SecurityPrincipal,
 } from './types.ts'

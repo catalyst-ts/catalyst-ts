@@ -36,8 +36,13 @@ import { aggregateHealth, createConnectionTemplate } from '@catalyst-ts/reposito
 import { createInMemoryCrudRepository, type InMemoryCrudRepository } from '@catalyst-ts/repository/testing'
 import { defineConfig, type Environment, startup } from '@catalyst-ts/runtime'
 import { fakeConfig, loadConfig } from '@catalyst-ts/runtime/testing'
-import { hasRoles, parsePrincipal, requireAuthenticated, type SecurityPrincipal } from '@catalyst-ts/security-principal'
-import { createLoginPolicyFilter } from '@catalyst-ts/security-principal/filter'
+import {
+  createLoginPolicyFilter,
+  hasRoles,
+  parsePrincipal,
+  requireAuthenticated,
+  type SecurityPrincipal,
+} from '@catalyst-ts/security-principal'
 import {
   createComponentCatalog,
   defineComponent,

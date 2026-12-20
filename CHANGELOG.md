@@ -136,6 +136,9 @@ version. Breaking changes start with **Breaking:**.
 - repository: `aggregateHealth` also takes named components (`aggregateHealth({ orders: ordersConnection })`), and takes
   a registry by its shape (`HealthRegistry`: `list`, `scopeOf` and `locate`). The package no longer depends on
   `@catalyst-ts/registry`. `AggregateHealthOptions` has the event type as its type parameter, without a constraint.
+- security-principal: **Breaking:** the `@catalyst-ts/security-principal/filter` subpath is removed. Import
+  `createLoginPolicyFilter` and `LoginPolicyFilter` from `@catalyst-ts/security-principal`. The subpath kept
+  `@catalyst-ts/filters` out of the main entry point, and the package no longer depends on it.
 
 ## [0.6.0] - 2026-12-20
 

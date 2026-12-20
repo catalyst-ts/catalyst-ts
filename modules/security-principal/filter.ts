@@ -1,9 +1,3 @@
-/**
- * A filter that applies a login policy, for a chain of `@catalyst-ts/filters`.
- *
- * @module
- */
-
 import type { LoginPolicy } from './policy.ts'
 import type { SecurityPrincipal } from './types.ts'
 

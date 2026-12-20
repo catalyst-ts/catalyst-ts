@@ -1,7 +1,7 @@
 # @catalyst-ts/security-principal
 
 The security principal of a request or message: identity and authentication types, a parser for token claims,
-guards and login policies. `@catalyst-ts/security-principal/filter` has a login policy filter.
+guards, login policies and a login policy filter.
 
 ## Install
 

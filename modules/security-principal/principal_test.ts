@@ -1,11 +1,10 @@
 import { createFilterChain, type Filter } from '@catalyst-ts/filters'
 import { describe, expect, it } from 'vitest'
-
-import { createLoginPolicyFilter } from './filter.ts'
 import {
   AuthenticationMethod,
   allOf,
   anyOf,
+  createLoginPolicyFilter,
   enrichPrincipal,
   formatServiceInfo,
   hasAnyRole,
