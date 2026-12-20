@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { RegexRouteMatcher, type RouteMatcher, TrieRouteMatcher } from './request_routes.ts'
+import { type RouteMatcher, regexRouteMatcher, trieRouteMatcher } from './request_routes.ts'
 
 describe('Route Matchers', () => {
   // Test both implementations with the same test cases
   const implementations: [string, (routes: string[]) => RouteMatcher][] = [
-    ['RegexRouteMatcher', (routes) => new RegexRouteMatcher(routes)],
-    ['TrieRouteMatcher', (routes) => new TrieRouteMatcher(routes)],
+    ['RegexRouteMatcher', (routes) => regexRouteMatcher(routes)],
+    ['TrieRouteMatcher', (routes) => trieRouteMatcher(routes)],
   ]
 
   implementations.forEach(([name, createMatcher]) => {
@@ -306,7 +306,7 @@ describe('Route Matchers', () => {
 
   describe('RegexRouteMatcher placeholders inside a segment', () => {
     it('should match a placeholder with literal text around it', () => {
-      const matcher = new RegexRouteMatcher(['/files/{name}.json', '/v{version}/items'])
+      const matcher = regexRouteMatcher(['/files/{name}.json', '/v{version}/items'])
 
       expect(matcher.match('/files/report.json')?.parameters).toEqual({ name: 'report' })
       expect(matcher.match('/files/a.b.json')?.parameters).toEqual({ name: 'a.b' })
@@ -315,7 +315,7 @@ describe('Route Matchers', () => {
     })
 
     it('should stay fast for a long path that almost matches', () => {
-      const matcher = new RegexRouteMatcher(['/files/{name}.json'])
+      const matcher = regexRouteMatcher(['/files/{name}.json'])
       const path = `/files/${'.'.repeat(50_000)}x`
 
       const start = performance.now()
@@ -326,8 +326,8 @@ describe('Route Matchers', () => {
 
   describe('TrieRouteMatcher placeholders inside a segment', () => {
     it('should reject them', () => {
-      expect(() => new TrieRouteMatcher(['/files/{name}.json'])).toThrow(
-        'TrieRouteMatcher supports only whole-segment placeholders',
+      expect(() => trieRouteMatcher(['/files/{name}.json'])).toThrow(
+        'trieRouteMatcher supports only whole-segment placeholders',
       )
     })
   })

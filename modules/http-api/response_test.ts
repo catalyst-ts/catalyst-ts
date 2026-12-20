@@ -5,7 +5,7 @@ import { MediaType } from './http_media_types.ts'
 import { HttpStatusCode } from './http_status_code.ts'
 import { parseAccept } from './request_accept.ts'
 import {
-  BodySerializerRegistry,
+  bodySerializerRegistry,
   defaultBodySerializers,
   HttpApiResponse,
   type HttpApiResponseInput,
@@ -188,7 +188,7 @@ describe('HttpApiResponse', () => {
     })
 
     it('should use the serializers of the response', () => {
-      const serializers = new BodySerializerRegistry(defaultBodySerializers).register(['text/csv'], (body: unknown) => {
+      const serializers = bodySerializerRegistry(defaultBodySerializers).register(['text/csv'], (body: unknown) => {
         if (!Array.isArray(body)) {
           throw new Error('Expected array for CSV serialization')
         }

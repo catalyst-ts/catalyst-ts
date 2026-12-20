@@ -73,42 +73,45 @@ export async function readResponseBody(
 }
 
 /**
- * A registry of body serializers, by media type.
+ * A registry of body serializers, by media type, from {@link bodySerializerRegistry}.
  */
-export class BodySerializerRegistry {
-  private readonly serializers: Map<string, BodySerializer>
-
-  /**
-   * @param base a registry to copy the serializers from, for example `defaultBodySerializers`
-   */
-  constructor(base?: BodySerializerRegistry) {
-    this.serializers = new Map(base?.serializers)
-  }
-
-  /**
-   * Register a body serializer for the given media types.
-   */
-  register(mediaTypes: string[], serializer: BodySerializer): this {
-    for (const mediaType of mediaTypes) {
-      this.serializers.set(mediaType, serializer)
-    }
-    return this
-  }
-
-  /**
-   * Get the body serializer for the given media type.
-   */
-  getSerializer(mediaType: string): BodySerializer | undefined {
-    return this.serializers.get(mediaType)
-  }
-
+export interface BodySerializerRegistry {
+  /** Registers a body serializer for the given media types, and returns the registry. */
+  register(mediaTypes: string[], serializer: BodySerializer): BodySerializerRegistry
+  /** Returns the body serializer for the given media type. */
+  getSerializer(mediaType: string): BodySerializer | undefined
   /**
    * Returns the media types that have a serializer, in the order they were first registered.
    * Content negotiation uses this order to break ties, so the first registered type is the default.
    */
-  mediaTypes(): string[] {
-    return [...this.serializers.keys()]
+  mediaTypes(): string[]
+}
+
+/**
+ * Returns a new registry of body serializers.
+ *
+ * @param base - A registry to copy the serializers from, for example `defaultBodySerializers`
+ * @returns The registry
+ */
+export function bodySerializerRegistry(base?: BodySerializerRegistry): BodySerializerRegistry {
+  const serializers = new Map<string, BodySerializer>()
+  for (const mediaType of base?.mediaTypes() ?? []) {
+    const serializer = base?.getSerializer(mediaType)
+    if (serializer !== undefined) {
+      serializers.set(mediaType, serializer)
+    }
   }
+  const registry: BodySerializerRegistry = {
+    register(mediaTypes: string[], serializer: BodySerializer): BodySerializerRegistry {
+      for (const mediaType of mediaTypes) {
+        serializers.set(mediaType, serializer)
+      }
+      return registry
+    },
+    getSerializer: (mediaType: string) => serializers.get(mediaType),
+    mediaTypes: () => [...serializers.keys()],
+  }
+  return registry
 }
 
 /**
@@ -163,9 +166,9 @@ function acceptQuality(accept: Accept, mediaType: string): number {
 /**
  * The default body serializers, for JSON and binary bodies. A response uses them when it has no registry of its own.
  * A serializer registered here affects every response in the process: to add a serializer for some responses only,
- * give those responses their own registry, for example `new BodySerializerRegistry(defaultBodySerializers)`.
+ * give those responses their own registry, for example `bodySerializerRegistry(defaultBodySerializers)`.
  */
-export const defaultBodySerializers: BodySerializerRegistry = new BodySerializerRegistry()
+export const defaultBodySerializers: BodySerializerRegistry = bodySerializerRegistry()
 
 /**
  * Register a body serializer for the JSON media type.

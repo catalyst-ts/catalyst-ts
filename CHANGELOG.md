@@ -36,6 +36,9 @@ version. Breaking changes start with **Breaking:**.
 - filters: **Breaking:** the classes are factory functions: `loggingFilter(options)`, `predicateFilter(filter,
   options)`, `scopeCleanupFilter(options)`, `contentBasedRouter(options)` and `dynamicRouter(options)`. `DynamicRouter`
   is an interface. `DefaultFilterChain` is no longer exported: use `filterChain()`.
+- http-api: **Breaking:** the classes are factory functions: `bodyParserRegistry(base)`, `bodySerializerRegistry(base)`,
+  `regexRouteMatcher(routes)` and `trieRouteMatcher(routes)`. `BodyParserRegistry` and `BodySerializerRegistry` are
+  interfaces, and `BodyParserRegistry` has `mediaTypes()`, as `BodySerializerRegistry` has.
 
 ## [0.6.0] - 2026-12-20
 

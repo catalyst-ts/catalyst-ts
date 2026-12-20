@@ -155,18 +155,22 @@ export interface RouteMatcher {
  * - Less efficient for large number of routes
  * - More complex regex patterns can impact performance
  */
-export class RegexRouteMatcher implements RouteMatcher {
+export function regexRouteMatcher(routes: string[]): RouteMatcher {
+  return new RegexRouteMatcherImpl(routes)
+}
+
+class RegexRouteMatcherImpl implements RouteMatcher {
   // Each route is stored along with its compiled regex
   readonly routes: { route: string; regex: RegExp }[] = []
 
   /**
-   * Creates a RegexRouteMatcher with the given route patterns.
+   * Creates a regex route matcher with the given route patterns.
    *
    * @param routes Array of route patterns (e.g., ["/users/{user_id}", "/posts/{post_id}"])
    *
    * Example:
    * ```ts
-   * const matcher = new RegexRouteMatcher([
+   * const matcher = regexRouteMatcher([
    *   "/users/{user_id}",
    *   "/posts/{post_id}/comments/{comment_id}"
    * ])
@@ -282,17 +286,21 @@ class TrieNode {
  * - Uses more memory for routes with few common prefixes
  * - Less flexible than regex for complex patterns
  */
-export class TrieRouteMatcher implements RouteMatcher {
+export function trieRouteMatcher(routes: string[]): RouteMatcher {
+  return new TrieRouteMatcherImpl(routes)
+}
+
+class TrieRouteMatcherImpl implements RouteMatcher {
   readonly root: TrieNode = new TrieNode()
 
   /**
-   * Creates a TrieRouteMatcher with the given route patterns.
+   * Creates a trie route matcher with the given route patterns.
    *
    * @param routes Array of route patterns to register
    *
    * Example:
    * ```ts
-   * const matcher = new TrieRouteMatcher([
+   * const matcher = trieRouteMatcher([
    *   "/api/users/{user_id}",
    *   "/api/users/{user_id}/posts",
    *   "/api/posts/{post_id}"
@@ -327,7 +335,7 @@ export class TrieRouteMatcher implements RouteMatcher {
       if (segment.param !== undefined) {
         if (segment.prefix !== '' || segment.suffix !== '') {
           throw new Error(
-            `Invalid route '${route}': TrieRouteMatcher supports only whole-segment placeholders like '{${segment.param}}'`,
+            `Invalid route '${route}': trieRouteMatcher supports only whole-segment placeholders like '{${segment.param}}'`,
           )
         }
         // All parameters at this position share one wildcard node; the name is stored per route.

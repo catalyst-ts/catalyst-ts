@@ -7,7 +7,7 @@ import {
   normalizeResponseHeader,
   type RouteMatcher,
   type RouteMatchResult,
-  TrieRouteMatcher,
+  trieRouteMatcher,
 } from '@catalyst-ts/http-api'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import { getAllMappingDetails, getComponentDetails } from '@catalyst-ts/stereotypes'
@@ -46,7 +46,7 @@ export interface HttpRouteOptions {
  * Options for {@link HttpDispatcher}.
  */
 export interface HttpDispatcherOptions {
-  /** Makes the route matcher from the route patterns. The default is a `TrieRouteMatcher`. */
+  /** Makes the route matcher from the route patterns. The default is `trieRouteMatcher`. */
   readonly matcher?: (patterns: string[]) => RouteMatcher
   /**
    * Header versioning: the request header that selects the API version of a route, for example `Api-Version`.
@@ -209,7 +209,7 @@ export class HttpDispatcher<Principal = SecurityPrincipal> {
   readonly matchRoute = (path: string): RouteMatchResult | undefined => {
     if (this.#matcher === undefined) {
       const patterns = [...this.#routes.keys()]
-      this.#matcher = this.#options.matcher?.(patterns) ?? new TrieRouteMatcher(patterns)
+      this.#matcher = this.#options.matcher?.(patterns) ?? trieRouteMatcher(patterns)
     }
     return this.#matcher.match(path)
   }
