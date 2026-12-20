@@ -8,7 +8,7 @@ const logger = getLibraryLogger('@catalyst-ts/runtime-node')
 const MAX_DELAY = 2 ** 31 - 1
 
 /**
- * A schedule of a {@link localScheduler}: a cron expression or an interval, and the task to run.
+ * A schedule of a {@link createLocalScheduler}: a cron expression or an interval, and the task to run.
  */
 export type LocalSchedule<Context> = {
   /** The name of the schedule, for the logs and for `runNow`. */
@@ -29,7 +29,7 @@ export type LocalSchedule<Context> = {
 )
 
 /**
- * Options of {@link localScheduler}.
+ * Options of {@link createLocalScheduler}.
  */
 export interface LocalSchedulerOptions<Context> {
   /** The context that each run gets. */
@@ -44,7 +44,7 @@ interface Entry<Context> {
 }
 
 /**
- * Runs scheduled tasks in the process, from {@link localScheduler}.
+ * Runs scheduled tasks in the process, from {@link createLocalScheduler}.
  *
  * @template Context - The context that each run gets
  */
@@ -77,13 +77,15 @@ export interface LocalScheduler<Context = undefined> {
  *
  * @example
  * ```ts
- * const scheduler = localScheduler({ context: undefined })
+ * const scheduler = createLocalScheduler({ context: undefined })
  *   .add({ name: 'cleanup', cron: '0 * * * *', run: cleanup })
  * scheduler.start()
  * serve(handler, { onShutdown: () => scheduler.stop() })
  * ```
  */
-export function localScheduler<Context = undefined>(options: LocalSchedulerOptions<Context>): LocalScheduler<Context> {
+export function createLocalScheduler<Context = undefined>(
+  options: LocalSchedulerOptions<Context>,
+): LocalScheduler<Context> {
   return new Scheduler<Context>(options)
 }
 

@@ -1,6 +1,6 @@
 import type { ScheduledEvent } from '@catalyst-ts/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { localScheduler } from './scheduler.ts'
+import { createLocalScheduler } from './scheduler.ts'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -8,10 +8,10 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
-describe('localScheduler', () => {
+describe('createLocalScheduler', () => {
   it('runs a cron schedule at each matching minute, with the event and the context', async () => {
     const runs: [ScheduledEvent, string][] = []
-    const scheduler = localScheduler({ context: 'dev' }).add({
+    const scheduler = createLocalScheduler({ context: 'dev' }).add({
       name: 'cleanup',
       cron: '*/5 * * * *',
       run: async (event, context) => {
@@ -36,7 +36,7 @@ describe('localScheduler', () => {
   it('runs an interval schedule, skips a run while the last one is running, and goes on after an error', async () => {
     let calls = 0
     let release: () => void = () => undefined
-    const scheduler = localScheduler({ context: undefined }).add({
+    const scheduler = createLocalScheduler({ context: undefined }).add({
       name: 'poll',
       every: 1000,
       run: async () => {
@@ -62,7 +62,7 @@ describe('localScheduler', () => {
 
   it('runs a schedule now, and checks its input', async () => {
     const run = vi.fn(async () => undefined)
-    const scheduler = localScheduler({ context: 1 }).add({ name: 'report', cron: '0 0 * * *', run })
+    const scheduler = createLocalScheduler({ context: 1 }).add({ name: 'report', cron: '0 0 * * *', run })
     await scheduler.runNow('report')
     expect(run).toHaveBeenCalledWith(expect.objectContaining({ name: 'report', cron: '0 0 * * *' }), 1)
     await expect(scheduler.runNow('other')).rejects.toThrow("There is no schedule named 'other'")
