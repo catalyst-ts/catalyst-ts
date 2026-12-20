@@ -1,6 +1,6 @@
 import { activeEventScope } from '@catalyst-ts/async-context'
 import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
-import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
+import { type HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
 import { HttpDispatcher } from './dispatcher.ts'
@@ -65,12 +65,11 @@ describe('httpHandler', () => {
       chain: {
         execute: async () => {
           await new Promise((resolve) => setTimeout(resolve, 1))
-          return {
+          return HttpApiResponse.of({
             statusCode: 200,
             headers: {},
-            body: undefined,
-            rawBody: JSON.stringify({ scope: activeEventScope(), trace: TraceContextAPI.active()?.traceId }),
-          } as unknown as HttpApiResponse
+            body: { scope: activeEventScope(), trace: TraceContextAPI.active()?.traceId },
+          })
         },
       },
     })
