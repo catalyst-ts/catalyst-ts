@@ -50,7 +50,7 @@ export const DEFAULT_CREATION_TIMEOUT_MS = 20_000
 /**
  * Options for {@link createRegistry}.
  */
-export interface ComponentRegistryOptions {
+export interface RegistryOptions {
   /**
    * The time in milliseconds that a creation of an Application- or Event-scoped component (the factory or builder,
    * and `init()`) can take. When it takes longer, for example because a connection never answers, the callers get
@@ -102,9 +102,7 @@ export class CreationTimeoutError extends Error {
  * })
  * ```
  */
-export function createRegistry<E extends EventContext = EventContext>(
-  options: ComponentRegistryOptions = {},
-): Registry<E> {
+export function createRegistry<E extends EventContext = EventContext>(options: RegistryOptions = {}): Registry<E> {
   return new ComponentRegistry<E>(options)
 }
 
@@ -132,7 +130,7 @@ class ComponentRegistry<E extends EventContext = EventContext> implements Regist
   private readonly owners: Map<string | symbol, Map<ComponentKey, ComponentKey>> = new Map()
   private readonly creationTimeoutMs: number
 
-  constructor(options: ComponentRegistryOptions = {}) {
+  constructor(options: RegistryOptions = {}) {
     const timeout = options.creationTimeoutMs ?? DEFAULT_CREATION_TIMEOUT_MS
     if (!Number.isFinite(timeout) || timeout < 0) {
       throw new Error(`Invalid creation timeout: '${timeout}'`)

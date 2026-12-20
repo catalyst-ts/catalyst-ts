@@ -1,6 +1,6 @@
 # Design note: how the API makes things
 
-Status: implemented (option A), not released yet. It comes in 0.7.0.
+Status: implemented (option A, with the `create…` prefix), not released yet. It comes in 0.7.0.
 
 ## Problem
 
@@ -37,9 +37,12 @@ So each new package chooses again, and users must remember which style each pack
 ### The rules
 
 1. **A component comes from a factory function.** A component is a thing that users configure and plug in: a filter, a
-   dispatcher, a router, a cache, a sink, a sender, a scheduler, a provider, a registry, an entry point.
-   - The name is the noun in lowerCamelCase, with no `create` or `new` prefix: `errorFilter()`, `httpDispatcher()`,
-     `inMemoryObjectCache()`.
+   dispatcher, a router, a cache, a sink, a sender, a scheduler, a provider, a registry, an entry-point handler.
+   - The name is `create` and the noun: `createErrorFilter()`, `createHttpDispatcher()`,
+     `createInMemoryObjectCache()`, `createLambdaHandler()`. The prefix says that each call makes a new instance, and
+     not that it gives a shared one (such as `defaultComponentCatalog`). It leaves the noun free for a variable
+     (`const errorFilter = createErrorFilter()`), and it is the convention of Node.js (`createServer()`) and Vue
+     (`createApp()`). The first version of this note had no prefix; we changed it before the release.
    - The options are one object, the last parameter.
    - The function returns an **interface**, not a class. When the component has more than a framework interface
      (`Filter`, `ObjectCache`, `MessageSender`, …), the package exports an interface with the PascalCase noun, for
@@ -52,7 +55,7 @@ So each new package chooses again, and users must remember which style each pack
      `Severity`, `DocumentSequence`);
    - **base classes** that users extend (`BaseObjectCache`).
 3. **Fluent methods** return the same object when the step does not change a type (`dispatcher.route(...)`), and new
-   steps when it does (`filterChain().use(...)`).
+   steps when it does (`createFilterChain().use(...)`).
 4. **One verb for one act.** Both dispatchers add a route with `route()`.
 5. **Decorators** keep their PascalCase names (`@Component`, `@Controller`), as TypeScript decorators usually have.
 
@@ -60,18 +63,25 @@ So each new package chooses again, and users must remember which style each pack
 
 A prefix tells what kind of function it is:
 
-| Prefix            | Kind                                                                                 | Examples                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| (a noun)          | A factory: makes a component. It can be called anywhere.                             | `errorFilter()`, `httpDispatcher()`, `inMemoryObjectCache()`                                                            |
-| `active…()`       | Reads the async context of the current event. It gives a value only inside an event. | `activeEventScope()`, `activeAuditRecord()`, `TraceContextAPI.active()`                                                 |
-| `run…(value, fn)` | Runs `fn` in a scope that holds the value, and returns the result of `fn`.           | `runInEventScope()`, `runWithAuditRecord()`, `runWithLogAttributes()`, `TraceContextAPI.run()`, `ContextVariable.run()` |
-| `add…(value)`     | Returns a copy of the value with more facts, often from the active context.          | `addActiveAttributes()`, `addActiveTraceContext()`, `addTraceContextToMessage()`                                        |
-| `value.with…(…)`  | A method of a value: returns a copy with one field changed.                          | `request.withRoute(match)`                                                                                              |
+| Prefix                          | Kind                                                                                 | Examples                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `create…()`                     | A factory: makes a new component or handler. It can be called anywhere.              | `createErrorFilter()`, `createHttpDispatcher()`, `createLambdaHandler()`                                                |
+| `active…()`                     | Reads the async context of the current event. It gives a value only inside an event. | `activeEventScope()`, `activeAuditRecord()`, `TraceContextAPI.active()`                                                 |
+| `run…(value, fn)`               | Runs `fn` in a scope that holds the value, and returns the result of `fn`.           | `runInEventScope()`, `runWithAuditRecord()`, `runWithLogAttributes()`, `TraceContextAPI.run()`, `ContextVariable.run()` |
+| `add…(value)`                   | Returns a copy of the value with more facts, often from the active context.          | `addActiveAttributes()`, `addActiveTraceContext()`, `addTraceContextToMessage()`                                        |
+| `as…`, `from…`, `to…`, `parse…` | Converts a value.                                                                    | `asFilter()`, `fromSqsEvent()`, `toResponse()`, `parseTraceparent()`                                                    |
+| a verb                          | Does an action.                                                                      | `serve()`, `processBatch()`, `registerOtel()`, `startup()`                                                              |
+| `value.with…(…)`                | A method of a value: returns a copy with one field changed.                          | `request.withRoute(match)`                                                                                              |
+
+Small values keep a plain name: `shortCircuit()`, `constantToken()`, `serviceInfo()`, `problemResponse()`, and the
+test events of `runtime-lambda`. `sharedContextVariable(name)` also keeps its name: it gives the shared variable of
+the name, which is not always a new one.
 
 We do not use the `use…` prefix of Vue composables and React hooks. There it means that the function connects to an
 implicit context (the current component) and must be called in a certain place. Our factories have no implicit
-context, and `use` is the method that adds a filter to a chain. The functions that do depend on where they are called
-are the `active…` functions.
+context, and `use` is the method that adds a filter to a chain. Vue itself uses `create…` for factories (`createApp()`)
+and `use…` for composables; our `create…` and `active…` are the same pair: the `active…` functions are the ones that
+depend on where they are called.
 
 `run` is the verb of the TC39 `AsyncContext.Variable` (`variable.run(value, fn)`). OpenTelemetry uses
 `context.with(context, fn)` for the same thing; we keep `with` for value methods only.
@@ -80,50 +90,54 @@ are the `active…` functions.
 
 - A factory that returns an interface hides the implementation: a filter can be a closure or a class, and users do
   not see the difference. This is the same contract as `FilterFn`.
-- It is the style of the entry points and of the newest APIs (`filterChain`, `serve`, `httpHandler`, `startup`).
+- All factories have one form, whether the old API was a class or a function.
 - An interface can be implemented in a test without a cast. A class with `#private` fields cannot.
 
 ## The changes
 
 All are breaking, in 0.7.0. In each row, the factory takes the arguments of the old constructor.
 
-| Package            | Before                                                       | After                                                                                 |
-| ------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| async-context      | `createContextVariable()`                                    | `contextVariable()`                                                                   |
-| audit              | `createAuditFilter(options)`                                 | `auditFilter(options)`                                                                |
-| audit              | `new BufferedAuditor(options)`                               | `bufferedAuditor(options)`, interface `BufferedAuditor`                               |
-| audit              | `new InMemoryAuditSink()`                                    | `inMemoryAuditSink()`, interface `InMemoryAuditSink`                                  |
-| cache              | `new InMemoryObjectCache(options)`                           | `inMemoryObjectCache(options)`, interface `InMemoryObjectCache`                       |
-| filters            | `new DefaultFilterChain(...)`                                | not exported: use `filterChain()`                                                     |
-| filters            | `new LoggingFilter(options)`                                 | `loggingFilter(options)`                                                              |
-| filters            | `new PredicateFilter(filter, options)`                       | `predicateFilter(filter, options)`                                                    |
-| filters            | `new ScopeCleanupFilter(options)`                            | `scopeCleanupFilter(options)`                                                         |
-| filters            | `new ContentBasedRouter(options)`                            | `contentBasedRouter(options)`                                                         |
-| filters            | `new DynamicRouter(options)`                                 | `dynamicRouter(options)`, interface `DynamicRouter`                                   |
-| http-api           | `new BodyParserRegistry(base)`                               | `bodyParserRegistry(base)`, interface `BodyParserRegistry`                            |
-| http-api           | `new BodySerializerRegistry(base)`                           | `bodySerializerRegistry(base)`, interface `BodySerializerRegistry`                    |
-| http-api           | `new RegexRouteMatcher(routes)`                              | `regexRouteMatcher(routes)`                                                           |
-| http-api           | `new TrieRouteMatcher(routes)`                               | `trieRouteMatcher(routes)`                                                            |
-| http-controller    | `new HttpDispatcher(options)`                                | `httpDispatcher(options)`, interface `HttpDispatcher`                                 |
-| http-controller    | `new ErrorFilter(options)`                                   | `errorFilter(options)`                                                                |
-| http-controller    | `new CorsFilter(options)`                                    | `corsFilter(options)`                                                                 |
-| http-controller    | `new HealthFilter(options)`                                  | `healthFilter(options)`                                                               |
-| http-controller    | `new MetadataFilter(options)`                                | `metadataFilter(options)`                                                             |
-| messages-api       | `new MessageDispatcher(options)`, `register()`               | `messageDispatcher(options)`, `route()`, interface `MessageDispatcher`                |
-| messages-api       | `new InMemoryChannel(...)`, `new InMemoryChannelSender(...)` | `inMemoryChannel(...)`, interface `InMemoryChannel`; `inMemoryChannelSender(channel)` |
-| messages-api       | `new InMemoryTopic(...)`                                     | `inMemoryTopic(...)`, interface `InMemoryTopic`                                       |
-| messages-api       | `DocumentSequenceSender.fromMessageSender(sender)`           | `documentSequenceSender(sender)`, interface `DocumentSequenceSender`                  |
-| otel               | `new OtelLoggerFactoryProvider(options)`                     | `otelLoggerFactoryProvider(options)`                                                  |
-| registry           | `new DefaultRegistry(options)`                               | `componentRegistry(options)` (the name `registry` is a decorator)                     |
-| registry           | `new DefaultRegistryProvider()`                              | `registryProvider()`                                                                  |
-| repository         | `new HealthCheckFilter(options)`                             | `healthCheckFilter(options)`                                                          |
-| repository         | `new InMemoryCrudRepository(idOf, entities)`                 | `inMemoryCrudRepository(idOf, entities)`, type `InMemoryCrudRepository`               |
-| runtime            | `new Environment(source)`                                    | `environment(source)`, interface `Environment`                                        |
-| runtime            | `new CachedToken(load, options)`                             | `cachedToken(load, options)`, interface `CachedToken`                                 |
-| runtime-cloudflare | `new WorkerQueueSender(...)`                                 | `workerQueueSender(...)`                                                              |
-| runtime-node       | `new LocalScheduler(...)`                                    | `localScheduler(...)`, interface `LocalScheduler`                                     |
-| security-principal | `new LoginPolicyFilter(options)`                             | `loginPolicyFilter(options)`                                                          |
-| stereotypes        | `new ComponentCatalog()`                                     | `componentCatalog()`, interface `ComponentCatalog`                                    |
+| Package            | Before                                                       | After                                                                                             |
+| ------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| async-context      | `createContextVariable()`                                    | `createContextVariable()` (no change)                                                             |
+| audit              | `createAuditFilter(options)`                                 | `createAuditFilter(options)` (no change)                                                          |
+| audit              | `new BufferedAuditor(options)`                               | `createBufferedAuditor(options)`, interface `BufferedAuditor`                                     |
+| audit              | `new InMemoryAuditSink()`                                    | `createInMemoryAuditSink()`, interface `InMemoryAuditSink`                                        |
+| cache              | `new InMemoryObjectCache(options)`                           | `createInMemoryObjectCache(options)`, interface `InMemoryObjectCache`                             |
+| filters            | `new DefaultFilterChain(...)`                                | not exported: use `createFilterChain()`                                                           |
+| filters            | `new LoggingFilter(options)`                                 | `createLoggingFilter(options)`                                                                    |
+| filters            | `new PredicateFilter(filter, options)`                       | `createPredicateFilter(filter, options)`                                                          |
+| filters            | `new ScopeCleanupFilter(options)`                            | `createScopeCleanupFilter(options)`                                                               |
+| filters            | `new ContentBasedRouter(options)`                            | `createContentBasedRouter(options)`                                                               |
+| filters            | `new DynamicRouter(options)`                                 | `createDynamicRouter(options)`, interface `DynamicRouter`                                         |
+| http-api           | `new BodyParserRegistry(base)`                               | `createBodyParserRegistry(base)`, interface `BodyParserRegistry`                                  |
+| http-api           | `new BodySerializerRegistry(base)`                           | `createBodySerializerRegistry(base)`, interface `BodySerializerRegistry`                          |
+| http-api           | `new RegexRouteMatcher(routes)`                              | `createRegexRouteMatcher(routes)`                                                                 |
+| http-api           | `new TrieRouteMatcher(routes)`                               | `createTrieRouteMatcher(routes)`                                                                  |
+| http-controller    | `new HttpDispatcher(options)`                                | `createHttpDispatcher(options)`, interface `HttpDispatcher`                                       |
+| http-controller    | `new ErrorFilter(options)`                                   | `createErrorFilter(options)`                                                                      |
+| http-controller    | `new CorsFilter(options)`                                    | `createCorsFilter(options)`                                                                       |
+| http-controller    | `new HealthFilter(options)`                                  | `createHealthFilter(options)`                                                                     |
+| http-controller    | `new MetadataFilter(options)`                                | `createMetadataFilter(options)`                                                                   |
+| messages-api       | `new MessageDispatcher(options)`, `register()`               | `createMessageDispatcher(options)`, `createRoute()`, interface `MessageDispatcher`                |
+| messages-api       | `new InMemoryChannel(...)`, `new InMemoryChannelSender(...)` | `createInMemoryChannel(...)`, interface `InMemoryChannel`; `createInMemoryChannelSender(channel)` |
+| messages-api       | `new InMemoryTopic(...)`                                     | `createInMemoryTopic(...)`, interface `InMemoryTopic`                                             |
+| messages-api       | `DocumentSequenceSender.fromMessageSender(sender)`           | `createDocumentSequenceSender(sender)`, interface `DocumentSequenceSender`                        |
+| otel               | `new OtelLoggerFactoryProvider(options)`                     | `createOtelLoggerFactoryProvider(options)`                                                        |
+| registry           | `new DefaultRegistry(options)`                               | `createRegistry(options)`                                                                         |
+| registry           | `new DefaultRegistryProvider()`                              | `createRegistryProvider()`                                                                        |
+| repository         | `new HealthCheckFilter(options)`                             | `createHealthCheckFilter(options)`                                                                |
+| repository         | `new InMemoryCrudRepository(idOf, entities)`                 | `createInMemoryCrudRepository(idOf, entities)`, type `InMemoryCrudRepository`                     |
+| runtime            | `new Environment(source)`                                    | `createEnvironment(source)`, interface `Environment`                                              |
+| runtime            | `new CachedToken(load, options)`                             | `createCachedToken(load, options)`, interface `CachedToken`                                       |
+| runtime-cloudflare | `new WorkerQueueSender(...)`                                 | `createWorkerQueueSender(...)`                                                                    |
+| runtime-node       | `new LocalScheduler(...)`                                    | `createLocalScheduler(...)`, interface `LocalScheduler`                                           |
+| security-principal | `new LoginPolicyFilter(options)`                             | `createLoginPolicyFilter(options)`                                                                |
+| stereotypes        | `new ComponentCatalog()`                                     | `createComponentCatalog()`, interface `ComponentCatalog`                                          |
+
+The functions that were factories already get the prefix too: `createPhaseFilter()`, `createRegistryResolver()`,
+`createJsonLineAuditSink()`, `createConnectionTemplate()`, `createFakeEnvironment()`, `createHttpHandler()`, the
+`createOtel…()` functions, the `createLambda…Handler()` functions and the `createWorker…Handler()` functions.
 
 They stay classes: the errors, `HttpApiRequest`, `HttpApiResponse`, `Severity`, `DocumentSequence` and
 `BaseObjectCache`.
@@ -137,6 +151,6 @@ They stay classes: the errors, `HttpApiRequest`, `HttpApiResponse`, `Severity`, 
   `Filter`, `contentBasedRouter` returns `ExecuteTarget`, the senders return `MessageSender`, and the route matchers
   return `RouteMatcher`.
 - `Registry.locate` lists the `(key, event)` form last. TypeScript infers a type parameter from the last signature of
-  an overloaded function, so `registryResolver(registry)` still infers the event type of the registry.
-- A generic filter such as `errorFilter()` cannot infer its own `Principal` and `Context` from the chain, the same as
-  the class could not. When the next steps need the exact request type, give it: `.use<Request, HttpApiResponse>(errorFilter())`.
+  an overloaded function, so `createRegistryResolver(registry)` still infers the event type of the registry.
+- A generic filter such as `createErrorFilter()` cannot infer its own `Principal` and `Context` from the chain, the same as
+  the class could not. When the next steps need the exact request type, give it: `.use<Request, HttpApiResponse>(createErrorFilter())`.

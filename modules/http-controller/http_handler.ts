@@ -48,8 +48,8 @@ export interface HttpApplication<Context = unknown, Principal = SecurityPrincipa
  * Give a function to build the application on the first request (at cold start), for example a `startup()` of
  * `@catalyst-ts/runtime`. It runs once.
  *
- * An error that the chain does not handle goes to the runtime adapter, which answers `500`. Put an `createErrorFilter`
- * in the chain to answer with problem details.
+ * An error that the chain does not handle goes to the runtime adapter, which answers `500`. Put the filter from
+ * `createErrorFilter` in the chain to answer with problem details.
  *
  * @example
  * ```ts

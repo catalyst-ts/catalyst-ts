@@ -12,60 +12,75 @@ version. Breaking changes start with **Breaking:**.
 
 - cache: `BaseObjectCache`, a base class for an `ObjectCache` on another store: the subclass gives `get`, `set` and
   `delete`, and the base class gives `getOrLoad`.
-- filters: `filterChain()` makes a filter chain: add the filters with `use`, and end with the target with `to`, which
-  returns the chain. The types follow each filter, as before. Each step returns new steps, so a kept step can start
-  more than one chain.
+- filters: `createFilterChain()` makes a filter chain: add the filters with `use`, and end with the target with `to`,
+  which returns the chain. The types follow each filter, as before. Each step returns new steps, so a kept step can
+  start more than one chain.
 
 ### Changed
 
+- All packages: **Breaking:** a component comes from a factory function with the prefix `create`, and the factory
+  returns an interface. Classes are exported only for errors, values (`HttpApiRequest`, `HttpApiResponse`, `Severity`,
+  `DocumentSequence`) and base classes (`BaseObjectCache`). The type names stay, as interfaces, so type annotations do
+  not change. Each function name has a prefix for its kind: `create…` makes a component, `active…` reads the current
+  event, `run…` runs a function in a scope, and `add…` returns a copy with more facts. See
+  `docs/design/api-style.md`. The entries below list the changes of each package.
 - cache: **Breaking:** `getOrLoad` is a method of `ObjectCache`, and the function `getOrLoad(cache, key, load)` is
   removed. Use `cache.getOrLoad(key, load)`. A custom `ObjectCache` must have the method: extend `BaseObjectCache`, or
   write it. `getOrLoad` now loads each key once at a time: when concurrent calls miss the same key, they share one
-  load.
+  load. `new InMemoryObjectCache(options)` is now `createInMemoryObjectCache(options)`.
 - filters: **Breaking:** `DefaultFilterChainBuilder`, `FilterChainBuilder` and `createFilterChainBuilder` are
   removed. Replace `new DefaultFilterChainBuilder<E, R, C>().addFilter(f).setTarget(t).build()` with
-  `filterChain<E, R, C>().use(f).to(t)`. A chain can now have no filters, and the chain checks its target when it is
-  made, not at the first `execute`.
-- async-context: **Breaking:** `createContextVariable()` is now `contextVariable()`. All packages now make components
-  with factory functions with no `create` prefix: see `docs/design/api-style.md`.
-- cache: **Breaking:** `new InMemoryObjectCache(options)` is now `inMemoryObjectCache(options)`. `InMemoryObjectCache`
-  is an interface.
-- audit: **Breaking:** `createAuditFilter(options)` is now `auditFilter(options)`, `new BufferedAuditor(options)` is now
-  `bufferedAuditor(options)`, and `new InMemoryAuditSink()` is now `inMemoryAuditSink()`. `BufferedAuditor` and
-  `InMemoryAuditSink` are interfaces.
-- filters: **Breaking:** the classes are factory functions: `loggingFilter(options)`, `predicateFilter(filter,
-  options)`, `scopeCleanupFilter(options)`, `contentBasedRouter(options)` and `dynamicRouter(options)`. `DynamicRouter`
-  is an interface. `DefaultFilterChain` is no longer exported: use `filterChain()`.
-- http-api: **Breaking:** the classes are factory functions: `bodyParserRegistry(base)`, `bodySerializerRegistry(base)`,
-  `regexRouteMatcher(routes)` and `trieRouteMatcher(routes)`. `BodyParserRegistry` and `BodySerializerRegistry` are
-  interfaces, and `BodyParserRegistry` has `mediaTypes()`, as `BodySerializerRegistry` has.
-- registry: **Breaking:** `new DefaultRegistry(options)` is now `componentRegistry(options)`, and `new
-  DefaultRegistryProvider()` is now `registryProvider()`. Both return the interfaces `Registry` and `RegistryProvider`.
-  `DefaultRegistryOptions` is now `ComponentRegistryOptions`.
-- stereotypes: **Breaking:** `new ComponentCatalog()` is now `componentCatalog()`. `ComponentCatalog` is an interface.
-- runtime: **Breaking:** `new Environment(source)` is now `environment(source)`, and `new CachedToken(load, options)` is
-  now `cachedToken(load, options)`. `Environment` and `CachedToken` are interfaces.
-- repository: **Breaking:** `new HealthCheckFilter(options)` is now `healthCheckFilter(options)`, and `new
-  InMemoryCrudRepository(idOf, entities)` is now `inMemoryCrudRepository(idOf, entities)`.
-- security-principal: **Breaking:** `new LoginPolicyFilter(options)` is now `loginPolicyFilter(options)`.
-- http-controller: **Breaking:** the classes are factory functions: `httpDispatcher(options)`, `errorFilter(options)`,
-  `corsFilter(options)`, `healthFilter(options)` and `metadataFilter(options)`. `HttpDispatcher` is an interface.
-- messages-api: **Breaking:** the classes are factory functions: `messageDispatcher(options)`, `inMemoryChannel(name,
-  principal, maxBufferSize, options)`, `inMemoryChannelSender(channel)`, `inMemoryTopic(name, principal)`, and
-  `documentSequenceSender(sender)` in place of `DocumentSequenceSender.fromMessageSender(sender)`.
-  `MessageDispatcher.register()` is now `route()`, the same verb as `HttpDispatcher.route()`. `MessageDispatcher`,
-  `InMemoryChannel`, `InMemoryTopic` and `DocumentSequenceSender` are interfaces.
-- otel: **Breaking:** `new OtelLoggerFactoryProvider(options)` is now `otelLoggerFactoryProvider(options)`.
-- runtime-cloudflare: **Breaking:** `new WorkerQueueSender(producer, options)` is now `workerQueueSender(producer,
-  options)`. It returns a `MessageSender`.
-- runtime-node: **Breaking:** `new LocalScheduler(options)` is now `localScheduler(options)`. `LocalScheduler` is an
+  `createFilterChain<E, R, C>().use(f).to(t)`. A chain can now have no filters, and the chain checks its target when it
+  is made, not at the first `execute`. `DefaultFilterChain` is no longer exported.
+- filters: **Breaking:** `phaseFilter()` is now `createPhaseFilter()`, and `registryResolver()` is now
+  `createRegistryResolver()`. The classes are factory functions: `createLoggingFilter(options)`,
+  `createPredicateFilter(filter, options)`, `createScopeCleanupFilter(options)`, `createContentBasedRouter(options)` and
+  `createDynamicRouter(options)`. `DynamicRouter` is an interface.
+- audit: **Breaking:** `new BufferedAuditor(options)` is now `createBufferedAuditor(options)`, `new
+  InMemoryAuditSink()` is now `createInMemoryAuditSink()`, and `jsonLineAuditSink()` is now
+  `createJsonLineAuditSink()`. `BufferedAuditor` and `InMemoryAuditSink` are interfaces.
+- http-api: **Breaking:** the classes are factory functions: `createBodyParserRegistry(base)`,
+  `createBodySerializerRegistry(base)`, `createRegexRouteMatcher(routes)` and `createTrieRouteMatcher(routes)`.
+  `BodyParserRegistry` and `BodySerializerRegistry` are interfaces, and `BodyParserRegistry` has `mediaTypes()`, as
+  `BodySerializerRegistry` has.
+- http-controller: **Breaking:** `httpHandler()` is now `createHttpHandler()`. The classes are factory functions:
+  `createHttpDispatcher(options)`, `createErrorFilter(options)`, `createCorsFilter(options)`,
+  `createHealthFilter(options)` and `createMetadataFilter(options)`. `HttpDispatcher` is an interface.
+- messages-api: **Breaking:** the classes are factory functions: `createMessageDispatcher(options)`,
+  `createInMemoryChannel(name, principal, maxBufferSize, options)`, `createInMemoryChannelSender(channel)`,
+  `createInMemoryTopic(name, principal)`, and `createDocumentSequenceSender(sender)` in place of
+  `DocumentSequenceSender.fromMessageSender(sender)`. `MessageDispatcher.register()` is now `route()`, the same verb as
+  `HttpDispatcher.route()`. `MessageDispatcher`, `InMemoryChannel`, `InMemoryTopic` and `DocumentSequenceSender` are
+  interfaces. `withMessageTraceContext()` is now `addTraceContextToMessage()`.
+- registry: **Breaking:** `new DefaultRegistry(options)` is now `createRegistry(options)`, and `new
+  DefaultRegistryProvider()` is now `createRegistryProvider()`. They return the interfaces `Registry` and
+  `RegistryProvider`. `DefaultRegistryOptions` is now `RegistryOptions`.
+- stereotypes: **Breaking:** `new ComponentCatalog()` is now `createComponentCatalog()`. `ComponentCatalog` is an
   interface.
-- logger-api, trace-context, otel, messages-api: **Breaking:** one prefix for each kind of function (see "Names" in
-  `docs/design/api-style.md`). A function that runs a function in a scope starts with `run`: `withLogAttributes()` is
-  now `runWithLogAttributes()`, and `TraceContextAPI.with()` is now `TraceContextAPI.run()`. A function that returns a
-  copy with more facts starts with `add`: `withActiveAttributes()`, `withActiveTraceContext()` and `withActiveContext()`
-  are now `addActiveAttributes()`, `addActiveTraceContext()` and `addActiveContext()`, and `withMessageTraceContext()`
-  is now `addTraceContextToMessage()`.
+- runtime: **Breaking:** `new Environment(source)` is now `createEnvironment(source)`, `new CachedToken(load, options)`
+  is now `createCachedToken(load, options)`, and `fakeEnvironment()` is now `createFakeEnvironment()`. `Environment` and
+  `CachedToken` are interfaces.
+- repository: **Breaking:** `new HealthCheckFilter(options)` is now `createHealthCheckFilter(options)`, `new
+  InMemoryCrudRepository(idOf, entities)` is now `createInMemoryCrudRepository(idOf, entities)`, and
+  `connectionTemplate()` is now `createConnectionTemplate()`.
+- security-principal: **Breaking:** `new LoginPolicyFilter(options)` is now `createLoginPolicyFilter(options)`.
+- logger-api: **Breaking:** `withLogAttributes()` is now `runWithLogAttributes()`, and `withActiveAttributes()`,
+  `withActiveTraceContext()` and `withActiveContext()` are now `addActiveAttributes()`, `addActiveTraceContext()` and
+  `addActiveContext()`.
+- trace-context: **Breaking:** `TraceContextAPI.with()` is now `TraceContextAPI.run()`, the verb of the TC39
+  `AsyncContext.Variable`.
+- otel: **Breaking:** `otelHttpFilter()`, `otelReceiver()` and `otelTraceContextProvider()` are now
+  `createOtelHttpFilter()`, `createOtelReceiver()` and `createOtelTraceContextProvider()`, and `new
+  OtelLoggerFactoryProvider(options)` is now `createOtelLoggerFactoryProvider(options)`.
+- runtime-lambda: **Breaking:** the handler factories have the prefix: `createLambdaHandler()`,
+  `createLambdaHttpHandler()`, `createLambdaStreamingHttpHandler()`, `createLambdaSqsHandler()`,
+  `createLambdaSnsHandler()`, `createLambdaEventBridgeHandler()` and `createLambdaScheduleHandler()`.
+- runtime-cloudflare: **Breaking:** `workerFetchHandler()`, `workerQueueHandler()` and `workerScheduledHandler()` are
+  now `createWorkerFetchHandler()`, `createWorkerQueueHandler()` and `createWorkerScheduledHandler()`, and `new
+  WorkerQueueSender(producer, options)` is now `createWorkerQueueSender(producer, options)`, which returns a
+  `MessageSender`.
+- runtime-node: **Breaking:** `new LocalScheduler(options)` is now `createLocalScheduler(options)`. `LocalScheduler`
+  is an interface.
 
 ## [0.6.0] - 2026-12-20
 
