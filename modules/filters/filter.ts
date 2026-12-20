@@ -39,6 +39,10 @@ export function isShortCircuit(value: unknown): value is ShortCircuit<unknown> {
  * Runs the rest of the chain, the next filters and the target, with an event. A filter calls it at most once, and
  * only while its own `around` runs.
  *
+ * `next` takes only the event: the chain gives the same context to all filters and to the target, and a filter
+ * cannot replace it. To give data to the steps after it, a filter puts the data in the event (also with a new event
+ * type), or in an async context.
+ *
  * @template TargetEvent - The event type of the rest of the chain
  * @template TargetResult - The result type of the rest of the chain
  */

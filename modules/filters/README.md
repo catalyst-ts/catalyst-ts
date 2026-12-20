@@ -4,6 +4,10 @@ Type-safe filter chains. A filter is a function `(event, context, next) => resul
 method, so its code stays on the stack while the rest of the chain runs. `phaseFilter()` gives the
 `before`/`success`/`failure` form. The module also has content-based and dynamic routers.
 
+`next` takes only the event. The chain gives the same context (for example the context of the runtime) to all filters
+and to the target, so a filter does not pass it on and cannot replace it. To give data to the steps after it, a filter
+puts the data in the event, also with a new event type.
+
 ## Install
 
 ```sh
