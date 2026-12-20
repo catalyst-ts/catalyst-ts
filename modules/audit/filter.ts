@@ -1,9 +1,15 @@
-import { type Filter, type NextFn, unwrap } from '@catalyst-ts/filters'
-
 import { runWithAuditRecord } from './active.ts'
 import { auditDetailOf } from './auditable_error.ts'
 import type { Auditor, AuditRecord } from './auditor.ts'
 import type { AuditDetail, AuditEnd, AuditStart } from './entry.ts'
+
+/**
+ * The filter of {@link createAuditFilter}: a filter of `@catalyst-ts/filters` (give it to `createFilterChain().use()`).
+ * This package declares the shape itself, so it does not depend on `@catalyst-ts/filters`.
+ */
+export interface AuditFilter<Event, Result, Context> {
+  around(event: Event, context: Context, next: (event: Event) => Promise<Result>): Promise<Result>
+}
 
 /**
  * Options for {@link createAuditFilter}.
@@ -19,8 +25,7 @@ export interface AuditFilterOptions<Event, Result, Context> {
    */
   readonly outcome?: (result: Result, event: Event) => AuditEnd
   /**
-   * Gives the end of the record from an error (unwrapped from the filter chain errors). The default is `Error` with
-   * the error name and code. The message is
+   * Gives the end of the record from an error. The default is `Error` with the error name and code. The message is
    * not in the record by default, because it can hold data for the logs only.
    */
   readonly failure?: (error: unknown, event: Event) => AuditEnd
@@ -62,7 +67,7 @@ function defaultFailure(error: unknown): AuditEnd {
  */
 export function createAuditFilter<Event, Result, Context>(
   options: AuditFilterOptions<Event, Result, Context>,
-): Filter<Event, Result, Context> {
+): AuditFilter<Event, Result, Context> {
   const flush = options.flush ?? true
 
   const finish = async (record: AuditRecord, end: AuditEnd, detail: AuditDetail | undefined): Promise<void> => {
@@ -76,15 +81,13 @@ export function createAuditFilter<Event, Result, Context>(
   }
 
   return {
-    async around(event: Event, context: Context, next: NextFn<Event, Result>): Promise<Result> {
+    async around(event: Event, context: Context, next: (event: Event) => Promise<Result>): Promise<Result> {
       const record = options.auditor.start(await options.describe(event, context))
       let result: Result
       try {
         result = await runWithAuditRecord(record, () => next(event))
       } catch (error: unknown) {
-        // The chain wraps errors in FilterChainError: audit the original error
-        const original = unwrap(error)
-        await finish(record, (options.failure ?? defaultFailure)(original, event), auditDetailOf(original))
+        await finish(record, (options.failure ?? defaultFailure)(error, event), auditDetailOf(error))
         throw error
       }
       await finish(record, options.outcome?.(result, event) ?? { status: 'Success' }, auditDetailOf(result))

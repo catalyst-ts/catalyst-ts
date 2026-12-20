@@ -109,6 +109,13 @@ version. Breaking changes start with **Breaking:**.
 - runtime: **Breaking:** the last parameter of `runScheduledHandler()` is an options object: `{ eventId, signal }`.
   Replace `runScheduledHandler(handler, event, context, id)` with `runScheduledHandler(handler, event, context, {
   eventId: id })`.
+- filters: **Breaking:** the chain no longer wraps errors. A filter, a failure handler and the caller of `execute` get
+  the value that the next filter or the target threw, unchanged, so they check it as it is: replace `unwrap(error)
+  instanceof NotFoundError` with `error instanceof NotFoundError`. `FilterChainError`, `FilterOperationError`,
+  `TargetExecutionError` and `unwrap` are removed. `FilterChainConfigError` extends `Error`. The position of a filter
+  that failed goes to the debug log of `@catalyst-ts/filters`.
+- audit: `createAuditFilter` returns the new `AuditFilter` interface, which has the shape of a `Filter` of
+  `@catalyst-ts/filters`. The package no longer depends on `@catalyst-ts/filters`.
 
 ## [0.6.0] - 2026-12-20
 

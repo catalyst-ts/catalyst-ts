@@ -1,7 +1,7 @@
 import { inspect } from 'node:util'
 
 import { runInEventScope } from '@catalyst-ts/async-context'
-import { createFilterChain } from '@catalyst-ts/filters'
+import { createFilterChain, type Filter } from '@catalyst-ts/filters'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
 
@@ -127,6 +127,15 @@ describe('BufferedAuditor', () => {
 })
 
 describe('createAuditFilter', () => {
+  it('is a filter of @catalyst-ts/filters', () => {
+    // A type test: this package declares the shape itself, and this assignment checks that it still fits
+    const filter: Filter<{ id: string }, string, undefined> = createAuditFilter<{ id: string }, string, undefined>({
+      auditor: createBufferedAuditor({ sink: createInMemoryAuditSink(), trigger: 'http' }),
+      describe: (event) => ({ requestId: event.id }),
+    })
+    expect(typeof filter.around).toBe('function')
+  })
+
   interface Request {
     readonly id: string
     readonly fail?: unknown
@@ -179,7 +188,7 @@ describe('createAuditFilter', () => {
   it('writes the audit detail of an AuditableError, without its message', async () => {
     const { sink, chain } = setup()
     const error = new AuditableError('limit for account A-1', { code: 'LimitExceeded', auditDetail: { limit: 5 } })
-    await expect(chain.execute({ id: 'r2', fail: error }, undefined)).rejects.toMatchObject({ cause: error })
+    await expect(chain.execute({ id: 'r2', fail: error }, undefined)).rejects.toBe(error)
     expect(sink.entries[0]).toMatchObject({
       requestId: 'r2',
       status: 'Error',

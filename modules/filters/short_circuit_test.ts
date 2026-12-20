@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  createFilterChain,
-  createPhaseFilter,
-  FilterChainError,
-  FilterOperationError,
-  isShortCircuit,
-  type PhaseHandlers,
-  shortCircuit,
-  TargetExecutionError,
-  unwrap,
-} from './filter.ts'
+import { createFilterChain, createPhaseFilter, isShortCircuit, type PhaseHandlers, shortCircuit } from './filter.ts'
 
 type Calls = string[]
 
@@ -87,8 +77,8 @@ describe('shortCircuit', () => {
   })
 })
 
-describe('unwrap', () => {
-  it('returns the value that the target threw', async () => {
+describe('errors in a chain', () => {
+  it('reach a failure handler unchanged', async () => {
     const original = new RangeError('not found')
     let seen: unknown
     const chain = createFilterChain<string, string, unknown>()
@@ -105,12 +95,10 @@ describe('unwrap', () => {
       })
 
     expect(await chain.execute('event', undefined)).toBe('recovered')
-    expect(seen).toBeInstanceOf(TargetExecutionError)
-    expect(seen).toBeInstanceOf(FilterChainError)
-    expect(unwrap(seen)).toBe(original)
+    expect(seen).toBe(original)
   })
 
-  it('follows the causes through nested chains', async () => {
+  it('go through nested chains unchanged, also a value that is not an Error', async () => {
     const original = { code: 'not-an-error' }
     const inner = createFilterChain<string, string, unknown>()
       .use(
@@ -123,16 +111,6 @@ describe('unwrap', () => {
       .to(async () => 'target')
     const outer = createFilterChain<string, string, unknown>().use<string, string>(createPhaseFilter({})).to(inner)
 
-    const error = await outer.execute('event', undefined).catch((e: unknown) => e)
-    expect(error).toBeInstanceOf(TargetExecutionError)
-    expect((error as Error).cause).toBeInstanceOf(FilterOperationError)
-    expect(unwrap(error)).toBe(original)
-  })
-
-  it('returns other values as they are', () => {
-    const error = new Error('plain', { cause: new Error('inner') })
-    expect(unwrap(error)).toBe(error)
-    expect(unwrap('text')).toBe('text')
-    expect(unwrap(undefined)).toBeUndefined()
+    await expect(outer.execute('event', undefined)).rejects.toBe(original)
   })
 })

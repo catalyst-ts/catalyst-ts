@@ -63,7 +63,7 @@
  * ```typescript
  * const errorHandler = createPhaseFilter<Event, Result, Context>({
  *   failure: async (event, error, context) => {
- *     if (unwrap(error) instanceof ValidationError) {
+ *     if (error instanceof ValidationError) {
  *       return { success: false }
  *     }
  *     throw error
@@ -104,12 +104,8 @@ export {
   createFilterChain,
   createPhaseFilter,
   FilterChainConfigError,
-  FilterChainError,
-  FilterOperationError,
   isShortCircuit,
   shortCircuit,
-  TargetExecutionError,
-  unwrap,
 } from './filter.ts'
 export type { LoggingFilterOptions } from './logging_filter.ts'
 export { createLoggingFilter } from './logging_filter.ts'
@@ -118,8 +114,6 @@ export { createPredicateFilter } from './predicate_filter.ts'
 export type { RegistryResolverOptions, TargetRegistry } from './registry_resolver.ts'
 export { createRegistryResolver } from './registry_resolver.ts'
 export { getErrorRoute } from './route_errors.ts'
-export type { ScopeCleanupFilterOptions, ScopedRegistry } from './scope_cleanup_filter.ts'
-export { createScopeCleanupFilter } from './scope_cleanup_filter.ts'
 export type {
   InferSchemaOutput,
   StandardSchemaIssue,
@@ -128,3 +122,5 @@ export type {
   StandardSchemaV1,
 } from './schema.ts'
 export { issuePointer, SchemaValidationError, validate } from './schema.ts'
+export type { ScopeCleanupFilterOptions, ScopedRegistry } from './scope_cleanup_filter.ts'
+export { createScopeCleanupFilter } from './scope_cleanup_filter.ts'

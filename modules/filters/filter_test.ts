@@ -9,10 +9,7 @@ import {
   type Filter,
   FilterChainConfigError,
   type FilterFn,
-  FilterOperationError,
   type PhaseHandlers,
-  TargetExecutionError,
-  unwrap,
 } from './filter.ts'
 
 // Test interfaces
@@ -115,7 +112,7 @@ describe('Filter Chain', () => {
         .use(createPhaseFilter(Object.assign(errorFilter, { failure: undefined })))
         .to(testTarget)
 
-      await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(FilterOperationError)
+      await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow('Before error')
     })
 
     it('should handle target execution errors', async () => {
@@ -123,7 +120,7 @@ describe('Filter Chain', () => {
         .use(createPhaseFilter(multiplyFilter))
         .to(errorTarget)
 
-      await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(TargetExecutionError)
+      await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow('Target error')
     })
 
     it('should handle errors in success handlers', async () => {
@@ -132,7 +129,7 @@ describe('Filter Chain', () => {
         .use(createPhaseFilter(Object.assign(errorFilter, { before: undefined })))
         .to(testTarget)
 
-      await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(FilterOperationError)
+      await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow('Success error')
     })
 
     it('should propagate unhandled errors', async () => {
@@ -147,7 +144,7 @@ describe('Filter Chain', () => {
         .use(createPhaseFilter(throwingFilter))
         .to(testTarget)
 
-      await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toThrow(FilterOperationError)
+      await expect(chain.execute({ value: 1 }, { multiplier: 2 })).rejects.toBe(unhandledError)
     })
   })
 
@@ -219,7 +216,7 @@ describe('Filter Chain', () => {
       const result = await chain.execute({ value: 5 }, { multiplier: 1 })
       expect(result.value).toBe(-5)
       expect(seen.length).toBe(1)
-      expect(seen[0]).toBeInstanceOf(TargetExecutionError)
+      expect((seen[0] as Error).message).toBe('Target error')
     })
 
     it('should throw the original error when every failure handler rethrows it', async () => {
@@ -234,7 +231,7 @@ describe('Filter Chain', () => {
         .use(createPhaseFilter(rethrowing))
         .to(errorTarget)
 
-      await expect(chain.execute({ value: 5 }, { multiplier: 1 })).rejects.toThrow(TargetExecutionError)
+      await expect(chain.execute({ value: 5 }, { multiplier: 1 })).rejects.toThrow('Target error')
     })
   })
 
@@ -350,7 +347,7 @@ describe('Filter Chain', () => {
       expect(ran).toBe(false)
     })
 
-    it('passes an error from next on unchanged, and wraps an error of the filter itself', async () => {
+    it('passes an error on unchanged, also an error of the filter itself', async () => {
       const own = new Error('own')
       let fromNext: unknown
       const chain = createFilterChain<TestEvent, TestResult, TestContext>()
@@ -372,11 +369,8 @@ describe('Filter Chain', () => {
         .to(target)
 
       const error = await chain.execute({ value: 1 }, { multiplier: 1 }).catch((e: unknown) => e)
-      expect(error).toBe(fromNext)
-      expect(error).toBeInstanceOf(FilterOperationError)
-      expect((error as FilterOperationError).filterIndex).toBe(1)
-      expect((error as Error).message).toBe('Filter 1 failed')
-      expect(unwrap(error)).toBe(own)
+      expect(error).toBe(own)
+      expect(fromNext).toBe(own)
     })
 
     it('rejects a second call to next', async () => {
@@ -390,8 +384,7 @@ describe('Filter Chain', () => {
         .to(target)
 
       const error = await chain.execute({ value: 1 }, { multiplier: 1 }).catch((e: unknown) => e)
-      expect(error).toBeInstanceOf(FilterOperationError)
-      expect((unwrap(error) as Error).message).toBe('Filter 0 called next more than once')
+      expect((error as Error).message).toBe('Filter 0 called next more than once')
     })
 
     it('rejects a call to next after the filter ended', async () => {
@@ -468,7 +461,7 @@ describe('Filter Chain', () => {
         )
         .to(testTarget)
 
-      await expect(chain.execute({ value: 1 }, { multiplier: 1 })).rejects.toThrow(FilterOperationError)
+      await expect(chain.execute({ value: 1 }, { multiplier: 1 })).rejects.toThrow('before')
       expect(failures).toEqual([])
     })
   })

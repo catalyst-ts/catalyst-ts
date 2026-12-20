@@ -1,5 +1,5 @@
 import { auditDetailOf } from '@catalyst-ts/audit'
-import { type Filter, issuePointer, type NextFn, SchemaValidationError, unwrap } from '@catalyst-ts/filters'
+import { type Filter, issuePointer, type NextFn, SchemaValidationError } from '@catalyst-ts/filters'
 import {
   ContentTooLargeError,
   type HttpApiRequest,
@@ -63,8 +63,7 @@ class ErrorFilterImpl<Principal, Context>
     }
   }
 
-  #toResponse(request: HttpApiRequest<unknown, Principal>, error: unknown): HttpApiResponse {
-    const original = unwrap(error)
+  #toResponse(request: HttpApiRequest<unknown, Principal>, original: unknown): HttpApiResponse {
     const httpError = this.#toHttpError(original)
     const context = { requestId: request.requestId, method: request.method, path: request.path }
     if (httpError === undefined) {

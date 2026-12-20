@@ -1,3 +1,7 @@
+import { getLibraryLogger } from '@catalyst-ts/logger-api'
+
+const logger = getLibraryLogger('@catalyst-ts/filters')
+
 const SHORT_CIRCUIT = Symbol('@catalyst-ts/filters.filter.SHORT_CIRCUIT')
 
 /**
@@ -55,9 +59,9 @@ export type NextFn<TargetEvent, TargetResult> = (event: TargetEvent) => Promise<
  * an OpenTelemetry span, a transaction or a timeout) for everything after it.
  *
  * - Call `next(event)` once to go on. To stop the chain early, return a result without a call to `next`.
- * - When `next` rejects, it rejects with a {@link FilterChainError}. Use {@link unwrap} to get the original value.
- *   Rethrow that error unchanged to pass it on to the outer filters.
- * - An error from the code of the filter itself reaches the outer filters as a {@link FilterOperationError}.
+ * - When `next` rejects, it rejects with the value that the next filter or the target threw, unchanged. The chain
+ *   does not wrap errors, so a filter checks an error as it is (`error instanceof NotFoundError`). Rethrow it to pass
+ *   it on to the outer filters.
  *
  * A plain function with the signature of `around` is also a filter: see {@link FilterFn}. For a filter with separate
  * `before`, `success` and `failure` handlers, use {@link createPhaseFilter}.
@@ -168,9 +172,9 @@ export interface PhaseHandlers<Event, Result, Context, TargetEvent = Event, Targ
   success?(event: Event, result: TargetResult, context: Context): Promise<Result>
 
   /**
-   * Handles an error of the rest of the chain. The error is a {@link FilterChainError}: use {@link unwrap} to get
-   * the original value. Return a result to recover, or rethrow the error unchanged to pass it on. An error of the
-   * `before` or `success` handler of the same filter does not come here.
+   * Handles an error of the rest of the chain: the value that the next filter or the target threw, unchanged. Return
+   * a result to recover, or rethrow the error to pass it on. An error of the `before` or `success` handler of the same
+   * filter does not come here.
    */
   failure?(event: Event, error: unknown, context: Context): Promise<Result>
 }
@@ -214,52 +218,11 @@ export function createPhaseFilter<Event, Result, Context, TargetEvent = Event, T
 }
 
 /**
- * The base class of the errors that a filter chain throws. The value that a filter or the target threw is the
- * `cause`. Use {@link unwrap} to get it.
+ * Thrown when a filter chain is not correct: the target is not a function or an object with an `execute` method, or
+ * a filter has no `around` method.
  */
-export abstract class FilterChainError extends Error {
-  /** The position of the filter in the chain, from 0 for the outer filter. Undefined for the target. */
-  readonly filterIndex?: number
-
-  constructor(message: string, filterIndex?: number, cause?: unknown) {
-    super(message, { cause })
-    this.filterIndex = filterIndex
-  }
-}
-
-/**
- * Error thrown when the filter chain configuration is invalid: the chain has no filters or no target, or a filter
- * has no `around` method.
- */
-export class FilterChainConfigError extends FilterChainError {
+export class FilterChainConfigError extends Error {
   override readonly name = 'FilterChainConfigError'
-
-  constructor(message: string) {
-    super(message)
-  }
-}
-
-/**
- * Error thrown when the code of a filter fails. An error that only passes through a filter from `next` is not
- * wrapped again.
- */
-export class FilterOperationError extends FilterChainError {
-  override readonly name = 'FilterOperationError'
-
-  constructor(message: string, filterIndex: number, cause: unknown) {
-    super(message, filterIndex, cause)
-  }
-}
-
-/**
- * Error thrown when the target execution fails.
- */
-export class TargetExecutionError extends FilterChainError {
-  override readonly name = 'TargetExecutionError'
-
-  constructor(message: string, cause: unknown) {
-    super(message, undefined, cause)
-  }
 }
 
 /**
@@ -339,7 +302,7 @@ export interface FilterChain<Event, Result, Context> {
    * @param event - The input event
    * @param context - The shared context
    * @returns A promise resolving to the final result
-   * @throws {FilterChainError} If an unhandled error occurs
+   * @throws The value that a filter or the target threw, unchanged, when no filter handled it
    */
   execute(event: Event, context: Context): Promise<Result>
 }
@@ -383,11 +346,7 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
     target: FilterChainTarget<unknown, unknown, Context>,
   ): Promise<unknown> {
     if (depth === this.filters.length) {
-      try {
-        return typeof target === 'function' ? await target(event, context) : await target.execute(event, context)
-      } catch (e: unknown) {
-        throw new TargetExecutionError('Target execution failed', e)
-      }
+      return typeof target === 'function' ? await target(event, context) : await target.execute(event, context)
     }
 
     let state: 'open' | 'called' | 'ended' = 'open'
@@ -413,10 +372,11 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
     try {
       return await this.filters[depth].around(event, context, next)
     } catch (e: unknown) {
-      if (e === passed) {
-        throw e
+      if (e !== passed) {
+        // The error comes from the code of this filter: the position helps to find the filter
+        logger.debug('A filter failed', { filterIndex: depth, error: e })
       }
-      throw new FilterOperationError(`Filter ${depth} failed`, depth, e)
+      throw e
     } finally {
       state = 'ended'
     }
@@ -464,34 +424,4 @@ export function createFilterChain<Event = unknown, Result = unknown, Context = u
   Context
 > {
   return steps([])
-}
-
-/**
- * Returns the value that a filter or the target threw. A filter chain wraps that value in a
- * {@link FilterChainError} (`FilterOperationError` or `TargetExecutionError`), and a nested chain wraps it again.
- * This function follows the `cause` of those errors. Other values are returned as they are.
- *
- * @example
- * ```typescript
- * async around(request, context, next) {
- *   try {
- *     return await next(request)
- *   } catch (error) {
- *     if (unwrap(error) instanceof NotFoundError) {
- *       return Response.notFound()
- *     }
- *     throw error
- *   }
- * }
- * ```
- *
- * @param error - The value that a chain, `next` or a failure handler threw
- * @returns The original value
- */
-export function unwrap(error: unknown): unknown {
-  let current = error
-  while (current instanceof FilterChainError) {
-    current = current.cause
-  }
-  return current
 }

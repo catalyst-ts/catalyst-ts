@@ -53,7 +53,7 @@ describe('createScopeCleanupFilter', () => {
         throw error
       })
 
-    await expect(chain.execute('e2', undefined)).rejects.toMatchObject({ cause: error })
+    await expect(chain.execute('e2', undefined)).rejects.toBe(error)
     expect(destroyed).toEqual(['state of e2'])
   })
 
