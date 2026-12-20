@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/messages-api",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Messaging types that follow Enterprise Integration Patterns: commands, events, documents, request-reply and sequences",
   "license": "MIT",
   "type": "module",
@@ -32,8 +32,8 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/logger-api": "^0.3.0",
-    "@catalyst-ts/security-principal": "^0.3.0",
-    "@catalyst-ts/trace-context": "^0.3.0"
+    "@catalyst-ts/logger-api": "^0.4.0",
+    "@catalyst-ts/security-principal": "^0.4.0",
+    "@catalyst-ts/trace-context": "^0.4.0"
   }
 }

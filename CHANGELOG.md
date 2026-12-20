@@ -8,6 +8,8 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-20
+
 ### Added
 
 - `@catalyst-ts/runtime-cloudflare`: run an application as a Cloudflare Worker (`nodejs_compat` flag).
@@ -136,7 +138,8 @@ version. Breaking changes start with **Breaking:**.
 - `@catalyst-ts/security-principal`: security principal, identity and authentication types.
 - `@catalyst-ts/stereotypes`: component stereotype decorators and component catalog.
 
-[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.3.0...HEAD
+[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/catalyst-ts/catalyst-ts/releases/tag/v0.1.0
