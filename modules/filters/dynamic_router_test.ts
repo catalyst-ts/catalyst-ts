@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { RouteCalculationError } from './content_based_router.ts'
 import { createDynamicRouter, type DynamicRouterOptions, RouteResolutionError } from './dynamic_router.ts'
 import type { ExecuteTarget } from './filter.ts'
@@ -205,16 +205,22 @@ describe('DynamicRouter', () => {
         cache: { enabled: true, ttlMs: 60 },
       })
 
-      await router.execute({ type: 'user', value: 1 }, { userId: '123' })
-      expect(resolveCalls).toBe(1)
-
-      // Access the entry often, but the total time passes the TTL
-      for (let i = 0; i < 4; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 20))
+      // A fake clock, so the test does not depend on the speed of the machine
+      vi.useFakeTimers()
+      try {
         await router.execute({ type: 'user', value: 1 }, { userId: '123' })
-      }
+        expect(resolveCalls).toBe(1)
 
-      expect(resolveCalls).toBe(2)
+        // Access the entry often, but the total time passes the TTL (at 80 ms the entry is 80 ms old)
+        for (let i = 0; i < 4; i++) {
+          vi.advanceTimersByTime(20)
+          await router.execute({ type: 'user', value: 1 }, { userId: '123' })
+        }
+
+        expect(resolveCalls).toBe(2)
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('should not cache the default target when resolution fails', async () => {
