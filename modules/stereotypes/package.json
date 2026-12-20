@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/stereotypes",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Component stereotype decorators and component catalog",
   "license": "MIT",
   "type": "module",
@@ -32,6 +32,6 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/registry": "^0.5.0"
+    "@catalyst-ts/registry": "^0.6.0"
   }
 }

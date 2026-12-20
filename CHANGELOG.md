@@ -8,6 +8,8 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-20
+
 ### Added
 
 - async-context (new package): context variables with the shape of the TC39 `AsyncContext.Variable`
@@ -44,8 +46,8 @@ version. Breaking changes start with **Breaking:**.
 - runtime-node on Bun: the server reads the headers from `rawHeaders`, because Bun has no `headersDistinct` (every
   request got 400). At the shutdown timeout it destroys the open connections itself, because on Bun
   `closeAllConnections()` does not close a connection with an open request. After a 413 it closes the connection
-  itself, because Bun keeps it open in spite of `Connection: close`, and read the rest of the body as the next request.
-
+  itself, because Bun keeps it open in spite of `Connection: close`, and would read the rest of the body as the next
+  request.
 - logger-api, registry, filters: the global state is on `globalThis` under a `Symbol.for` key, as in trace-context.
   Before, with two copies of a package in one application, each copy had its own state: library logs could go to the
   no-op logger, `RegistryAPI.getRegistry()` could give a second registry, and `getErrorRoute()` could give nothing.
@@ -205,7 +207,8 @@ version. Breaking changes start with **Breaking:**.
 - `@catalyst-ts/security-principal`: security principal, identity and authentication types.
 - `@catalyst-ts/stereotypes`: component stereotype decorators and component catalog.
 
-[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.2.0...v0.3.0

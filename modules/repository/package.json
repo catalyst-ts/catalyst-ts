@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/repository",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Connection templates, health checks, SQL and CRUD repository interfaces",
   "license": "MIT",
   "type": "module",
@@ -37,8 +37,8 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/filters": "^0.5.0",
-    "@catalyst-ts/logger-api": "^0.5.0",
-    "@catalyst-ts/registry": "^0.5.0"
+    "@catalyst-ts/filters": "^0.6.0",
+    "@catalyst-ts/logger-api": "^0.6.0",
+    "@catalyst-ts/registry": "^0.6.0"
   }
 }
