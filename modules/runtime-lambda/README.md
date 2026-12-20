@@ -3,12 +3,12 @@
 Lambda handlers for catalyst applications:
 
 - HTTP from API Gateway REST APIs (payload 1.0), HTTP APIs and Function URLs (payload 2.0), and Application Load
-  Balancers, with `lambdaHttpHandler`. The handler finds the source from each event. `lambdaStreamingHttpHandler`
+  Balancers, with `createLambdaHttpHandler`. The handler finds the source from each event. `createLambdaStreamingHttpHandler`
   streams the response of a Function URL.
-- SQS with partial batch failures (`lambdaSqsHandler`, in order for a FIFO queue), SNS (`lambdaSnsHandler`) and
-  EventBridge (`lambdaEventBridgeHandler`), through a message receiver of `@catalyst-ts/messages-api`.
-- Scheduled tasks from EventBridge rules and EventBridge Scheduler (`lambdaScheduleHandler`).
-- `lambdaHandler` serves a function with several triggers.
+- SQS with partial batch failures (`createLambdaSqsHandler`, in order for a FIFO queue), SNS (`createLambdaSnsHandler`) and
+  EventBridge (`createLambdaEventBridgeHandler`), through a message receiver of `@catalyst-ts/messages-api`.
+- Scheduled tasks from EventBridge rules and EventBridge Scheduler (`createLambdaScheduleHandler`).
+- `createLambdaHandler` serves a function with several triggers.
 - The event mappers that the handlers use, for example `fromSqsEvent` and `toApiGatewayV2Result`, and event builders
   for tests in `@catalyst-ts/runtime-lambda/testing`.
 
@@ -29,7 +29,7 @@ dependency: the package runs without it.
 import { apiGatewayV2Event, sqsEvent } from '@catalyst-ts/runtime-lambda/testing'
 import { createHttpDispatcher, createHttpHandler } from '@catalyst-ts/http-controller'
 import { MessageResult } from '@catalyst-ts/messages-api'
-import { lambdaHandler, lambdaHttpHandler, lambdaSqsHandler } from '@catalyst-ts/runtime-lambda'
+import { createLambdaHandler, createLambdaHttpHandler, createLambdaSqsHandler } from '@catalyst-ts/runtime-lambda'
 import type { Context } from 'aws-lambda'
 
 const dispatcher = createHttpDispatcher().route('GET', '/orders/{id}', async (request) => ({
@@ -39,14 +39,14 @@ const dispatcher = createHttpDispatcher().route('GET', '/orders/{id}', async (re
 }))
 
 // One function for HTTP and for an SQS queue
-export const handler = lambdaHandler({
-  http: lambdaHttpHandler(
+export const handler = createLambdaHandler({
+  http: createLambdaHttpHandler(
     createHttpHandler({
       chain: { execute: (request) => dispatcher.dispatch(request) },
       matchRoute: dispatcher.matchRoute,
     }),
   ),
-  sqs: lambdaSqsHandler<{ orderId: string }>(async (message) => {
+  sqs: createLambdaSqsHandler<{ orderId: string }>(async (message) => {
     console.log('placing', message.body.orderId)
     return MessageResult.success()
   }),

@@ -1,6 +1,17 @@
 import { Readable, type Writable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
+import { isResponseStream, type RawHttpHandler, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
+import { getLibraryLogger } from '@catalyst-ts/logger-api'
+import type {
+  ALBEvent,
+  ALBResult,
+  APIGatewayProxyEvent,
+  APIGatewayProxyEventV2,
+  APIGatewayProxyResult,
+  APIGatewayProxyStructuredResultV2,
+  Context,
+} from 'aws-lambda'
 import {
   fromAlbEvent,
   fromApiGatewayV1Event,
@@ -13,17 +24,6 @@ import {
   toApiGatewayV1Result,
   toApiGatewayV2Result,
 } from './events_http.ts'
-import { isResponseStream, type RawHttpHandler, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
-import { getLibraryLogger } from '@catalyst-ts/logger-api'
-import type {
-  ALBEvent,
-  ALBResult,
-  APIGatewayProxyEvent,
-  APIGatewayProxyEventV2,
-  APIGatewayProxyResult,
-  APIGatewayProxyStructuredResultV2,
-  Context,
-} from 'aws-lambda'
 
 const logger = getLibraryLogger('@catalyst-ts/runtime-lambda')
 
@@ -36,14 +36,14 @@ export interface LambdaInvocation<Event = unknown> {
   readonly context: Context
 }
 
-/** The HTTP events that {@link lambdaHttpHandler} accepts. */
+/** The HTTP events that {@link createLambdaHttpHandler} accepts. */
 export type LambdaHttpEvent = APIGatewayProxyEvent | APIGatewayProxyEventV2 | ALBEvent
 
-/** The result of {@link lambdaHttpHandler}, in the form of the event source. */
+/** The result of {@link createLambdaHttpHandler}, in the form of the event source. */
 export type LambdaHttpResult = APIGatewayProxyResult | APIGatewayProxyStructuredResultV2 | ALBResult
 
 /**
- * Options of {@link lambdaHttpHandler}.
+ * Options of {@link createLambdaHttpHandler}.
  */
 export type LambdaHttpOptions = ToResultOptions
 
@@ -85,9 +85,9 @@ async function respond(
  * 2.0), and Application Load Balancers. It finds the source from each event, and answers in the form of that source.
  *
  * A stream body is read into the result (up to `maxBodyBytes`). For Function URLs with response streaming, use
- * {@link lambdaStreamingHttpHandler}. An error of the handler gives `500` with problem details.
+ * {@link createLambdaStreamingHttpHandler}. An error of the handler gives `500` with problem details.
  */
-export function lambdaHttpHandler(
+export function createLambdaHttpHandler(
   handler: RawHttpHandler<LambdaInvocation<LambdaHttpEvent>>,
   options: LambdaHttpOptions = {},
 ): (event: LambdaHttpEvent, context: Context) => Promise<LambdaHttpResult> {
@@ -137,7 +137,7 @@ export interface AwsLambdaStreaming {
  *
  * Export the result as the handler. It uses the `awslambda` global of the Lambda runtime; give `awslambda` in a test.
  */
-export function lambdaStreamingHttpHandler(
+export function createLambdaStreamingHttpHandler(
   handler: RawHttpHandler<LambdaInvocation<LambdaHttpEvent>>,
   options: { readonly awslambda?: AwsLambdaStreaming } = {},
 ): unknown {

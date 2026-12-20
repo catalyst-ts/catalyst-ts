@@ -11,10 +11,10 @@ import type {
 } from '@catalyst-ts/messages-api'
 import { addTraceContextToMessage } from '@catalyst-ts/messages-api'
 import {
-  lambdaEventBridgeHandler,
-  lambdaHandler,
-  lambdaHttpHandler,
-  lambdaSqsHandler,
+  createLambdaEventBridgeHandler,
+  createLambdaHandler,
+  createLambdaHttpHandler,
+  createLambdaSqsHandler,
 } from '@catalyst-ts/runtime-lambda'
 import {
   albEvent,
@@ -78,10 +78,10 @@ function lambda() {
   }
   const commands = new RecordingSender()
   const app = createApp({ orders, commands })
-  const handler = lambdaHandler({
-    http: lambdaHttpHandler(app.http),
-    sqs: lambdaSqsHandler(app.receiver),
-    eventBridge: lambdaEventBridgeHandler(app.receiver, { channel: EVENTS }),
+  const handler = createLambdaHandler({
+    http: createLambdaHttpHandler(app.http),
+    sqs: createLambdaSqsHandler(app.receiver),
+    eventBridge: createLambdaEventBridgeHandler(app.receiver, { channel: EVENTS }),
   })
   const context = { awsRequestId: 'aws-1', functionName: 'orders' } as Parameters<typeof handler>[1]
   return { store, commands, invoke: (event: unknown) => handler(event, context) }

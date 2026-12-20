@@ -68,7 +68,7 @@ function parentOf(message: BasicMessage<unknown, unknown>): Context {
  *
  * @example
  * ```ts
- * export const handler = lambdaSqsHandler(createOtelReceiver(dispatcher, { system: 'aws_sqs' }))
+ * export const handler = createLambdaSqsHandler(createOtelReceiver(dispatcher, { system: 'aws_sqs' }))
  * ```
  */
 export function createOtelReceiver<Message extends BasicMessage<unknown, unknown>>(

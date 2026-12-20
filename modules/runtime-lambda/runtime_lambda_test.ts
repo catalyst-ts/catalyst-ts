@@ -13,16 +13,16 @@ import type {
 import { describe, expect, it } from 'vitest'
 import {
   type AwsLambdaStreaming,
+  createLambdaHttpHandler,
+  createLambdaStreamingHttpHandler,
   type LambdaInvocation,
-  lambdaHttpHandler,
-  lambdaStreamingHttpHandler,
 } from './http.ts'
 import {
-  lambdaEventBridgeHandler,
-  lambdaHandler,
-  lambdaScheduleHandler,
-  lambdaSnsHandler,
-  lambdaSqsHandler,
+  createLambdaEventBridgeHandler,
+  createLambdaHandler,
+  createLambdaScheduleHandler,
+  createLambdaSnsHandler,
+  createLambdaSqsHandler,
 } from './messages.ts'
 import {
   albEvent,
@@ -47,8 +47,8 @@ const echo: RawHttpHandler<LambdaInvocation> = async (request, invocation) => ({
   }),
 })
 
-describe('lambdaHttpHandler', () => {
-  const handler = lambdaHttpHandler(echo)
+describe('createLambdaHttpHandler', () => {
+  const handler = createLambdaHttpHandler(echo)
 
   it('answers each HTTP source in its own form', async () => {
     const v1 = (await handler(apiGatewayV1Event({ path: '/orders?x=1' }), context)) as APIGatewayProxyResult
@@ -70,7 +70,7 @@ describe('lambdaHttpHandler', () => {
   })
 
   it('answers 500 when the handler fails, and 400 for an event it cannot map', async () => {
-    const failing = lambdaHttpHandler(async () => {
+    const failing = createLambdaHttpHandler(async () => {
       throw new Error('boom')
     })
     const result = (await failing(apiGatewayV2Event(), context)) as APIGatewayProxyStructuredResultV2
@@ -82,7 +82,7 @@ describe('lambdaHttpHandler', () => {
   })
 
   it('answers 500 when a stream body is larger than the limit', async () => {
-    const large = lambdaHttpHandler(
+    const large = createLambdaHttpHandler(
       async () => ({ statusCode: 200, headers: {}, rawBody: new Blob(['x'.repeat(20)]).stream() }),
       { maxBodyBytes: 10 },
     )
@@ -90,7 +90,7 @@ describe('lambdaHttpHandler', () => {
   })
 })
 
-describe('lambdaStreamingHttpHandler', () => {
+describe('createLambdaStreamingHttpHandler', () => {
   it('sends the status and the headers first, then the stream body', async () => {
     const written: string[] = []
     let metadata: unknown
@@ -107,7 +107,7 @@ describe('lambdaStreamingHttpHandler', () => {
         },
       },
     }
-    lambdaStreamingHttpHandler(
+    createLambdaStreamingHttpHandler(
       async () => ({
         statusCode: 200,
         headers: { 'Content-Type': ['text/event-stream'], 'Set-Cookie': ['s=1'] },
@@ -127,7 +127,7 @@ describe('lambdaStreamingHttpHandler', () => {
   })
 
   it('needs the awslambda global outside a test', () => {
-    expect(() => lambdaStreamingHttpHandler(echo)).toThrow('Response streaming needs the awslambda global')
+    expect(() => createLambdaStreamingHttpHandler(echo)).toThrow('Response streaming needs the awslambda global')
   })
 })
 
@@ -139,9 +139,9 @@ const receiver = async (message: Command) => {
   return MessageResult.success()
 }
 
-describe('lambdaSqsHandler', () => {
+describe('createLambdaSqsHandler', () => {
   it('returns only the failed messages, and the invalid records', async () => {
-    const handler = lambdaSqsHandler<{ n: number }>(receiver)
+    const handler = createLambdaSqsHandler<{ n: number }>(receiver)
     const event = sqsEvent('commands', [
       { messageId: 'ok', body: { n: 1 } },
       { messageId: 'fault', body: { n: 2 } },
@@ -154,7 +154,7 @@ describe('lambdaSqsHandler', () => {
 
   it('removes a dead letter that onDeadLetter took, but still retries an invalid record', async () => {
     const taken: string[] = []
-    const handler = lambdaSqsHandler<{ n: number }>(receiver, {
+    const handler = createLambdaSqsHandler<{ n: number }>(receiver, {
       onDeadLetter: async ({ message }) => {
         taken.push(message.messageId)
       },
@@ -171,7 +171,7 @@ describe('lambdaSqsHandler', () => {
 
   it('processes a FIFO queue in order, and stops at the first failure', async () => {
     const seen: number[] = []
-    const handler = lambdaSqsHandler<{ n: number }>(async (message) => {
+    const handler = createLambdaSqsHandler<{ n: number }>(async (message) => {
       seen.push(message.body.n)
       return await receiver(message)
     })
@@ -186,21 +186,21 @@ describe('lambdaSqsHandler', () => {
   })
 })
 
-describe('lambdaSnsHandler and lambdaEventBridgeHandler', () => {
+describe('createLambdaSnsHandler and createLambdaEventBridgeHandler', () => {
   it('throw when a message fails, so Lambda retries', async () => {
-    const sns = lambdaSnsHandler<{ n: number }>(receiver)
+    const sns = createLambdaSnsHandler<{ n: number }>(receiver)
     await expect(sns(snsEvent('events', [{ body: { n: 1 } }]), context)).resolves.toBeUndefined()
     await expect(sns(snsEvent('events', [{ body: { n: 2 } }]), context)).rejects.toThrow(
       "from 'events' were not processed",
     )
     await expect(sns(snsEvent('events', [{ body: { n: 3 } }]), context)).rejects.toThrow()
-    const deleting = lambdaSnsHandler<{ n: number }>(receiver, { deadLetters: 'delete' })
+    const deleting = createLambdaSnsHandler<{ n: number }>(receiver, { deadLetters: 'delete' })
     await expect(deleting(snsEvent('events', [{ body: { n: 3 } }]), context)).resolves.toBeUndefined()
   })
 
   it('maps an EventBridge event to an event message', async () => {
     const seen: unknown[] = []
-    const handler = lambdaEventBridgeHandler<{ orderId: string }>(
+    const handler = createLambdaEventBridgeHandler<{ orderId: string }>(
       async (message) => {
         seen.push([message.channel, message.body])
         return MessageResult.success()
@@ -214,11 +214,11 @@ describe('lambdaSnsHandler and lambdaEventBridgeHandler', () => {
   })
 })
 
-describe('lambdaScheduleHandler and lambdaHandler', () => {
+describe('createLambdaScheduleHandler and createLambdaHandler', () => {
   it('runs a scheduled task with the event and the invocation', async () => {
     const runs: [ScheduledEvent, LambdaInvocation][] = []
     const ids: unknown[] = []
-    const handler = lambdaScheduleHandler(async (event, invocation) => {
+    const handler = createLambdaScheduleHandler(async (event, invocation) => {
       runs.push([event, invocation])
       ids.push(addActiveAttributes()?.attributes?.['catalyst.event.id'])
     })
@@ -236,16 +236,16 @@ describe('lambdaScheduleHandler and lambdaHandler', () => {
 
   it('sends each event to the handler of its kind', async () => {
     const calls: string[] = []
-    const handler = lambdaHandler({
-      http: lambdaHttpHandler(async () => {
+    const handler = createLambdaHandler({
+      http: createLambdaHttpHandler(async () => {
         calls.push('http')
         return { statusCode: 204, headers: {} }
       }),
-      sqs: lambdaSqsHandler(async () => {
+      sqs: createLambdaSqsHandler(async () => {
         calls.push('sqs')
         return MessageResult.success()
       }),
-      schedule: lambdaScheduleHandler(async () => {
+      schedule: createLambdaScheduleHandler(async () => {
         calls.push('schedule')
       }),
     })

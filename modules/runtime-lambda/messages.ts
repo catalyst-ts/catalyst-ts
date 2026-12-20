@@ -66,7 +66,7 @@ function logResult(source: string, result: BatchResult<BasicMessage<unknown, unk
  * receiver with `processBatch()`, and returns the partial batch response: only the failed messages are delivered
  * again. Turn on `ReportBatchItemFailures` on the event source mapping.
  */
-export function lambdaSqsHandler<Body = unknown, Principal = SecurityPrincipal>(
+export function createLambdaSqsHandler<Body = unknown, Principal = SecurityPrincipal>(
   receiver: Receiver<BasicMessage<Body, Principal>>,
   options: LambdaMessageOptions<Body, Principal> = {},
 ): (event: SQSEvent, context: Context) => Promise<SQSBatchResponse> {
@@ -117,7 +117,7 @@ function throwOnFailure(
 /**
  * Makes a Lambda handler for an SNS subscription. A failed message throws, so Lambda retries the invocation.
  */
-export function lambdaSnsHandler<Body = unknown, Principal = SecurityPrincipal>(
+export function createLambdaSnsHandler<Body = unknown, Principal = SecurityPrincipal>(
   receiver: Receiver<BasicMessage<Body, Principal>>,
   options: LambdaMessageOptions<Body, Principal> = {},
 ): (event: SNSEvent, context: Context) => Promise<void> {
@@ -138,7 +138,7 @@ export function lambdaSnsHandler<Body = unknown, Principal = SecurityPrincipal>(
  * Makes a Lambda handler for an EventBridge rule. The event becomes one message with an `EventBridgeMessageBody`. A
  * failure throws, so Lambda retries the invocation.
  */
-export function lambdaEventBridgeHandler<Detail = unknown, Principal = SecurityPrincipal>(
+export function createLambdaEventBridgeHandler<Detail = unknown, Principal = SecurityPrincipal>(
   receiver: Receiver<BasicMessage<EventBridgeMessageBody<Detail>, Principal>>,
   options: {
     readonly channel?: string
@@ -157,7 +157,7 @@ export function lambdaEventBridgeHandler<Detail = unknown, Principal = SecurityP
  * Makes a Lambda handler for an EventBridge scheduled rule, or an EventBridge Scheduler schedule with a
  * {@link SchedulerInput}. An error of the task goes to Lambda, which retries it.
  */
-export function lambdaScheduleHandler(
+export function createLambdaScheduleHandler(
   handler: ScheduledHandler<LambdaInvocation>,
 ): (event: EventBridgeEvent<'Scheduled Event', unknown> | SchedulerInput, context: Context) => Promise<void> {
   return async (event, context) => {
@@ -166,7 +166,7 @@ export function lambdaScheduleHandler(
 }
 
 /**
- * The handlers of {@link lambdaHandler}, one for each kind of event that the function gets.
+ * The handlers of {@link createLambdaHandler}, one for each kind of event that the function gets.
  */
 export interface LambdaHandlers {
   readonly http?: (event: never, context: Context) => Promise<unknown>
@@ -183,14 +183,14 @@ export interface LambdaHandlers {
  *
  * @example
  * ```ts
- * export const handler = lambdaHandler({
- *   http: lambdaHttpHandler(createHttpHandler(app)),
- *   sqs: lambdaSqsHandler(dispatcher),
- *   schedule: lambdaScheduleHandler(cleanup),
+ * export const handler = createLambdaHandler({
+ *   http: createLambdaHttpHandler(createHttpHandler(app)),
+ *   sqs: createLambdaSqsHandler(dispatcher),
+ *   schedule: createLambdaScheduleHandler(cleanup),
  * })
  * ```
  */
-export function lambdaHandler(handlers: LambdaHandlers): (event: unknown, context: Context) => Promise<unknown> {
+export function createLambdaHandler(handlers: LambdaHandlers): (event: unknown, context: Context) => Promise<unknown> {
   return async (event, context) => {
     const source = awsEventSource(event)
     const call = <E>(target: ((event: E, context: Context) => Promise<unknown>) | undefined, name: string) => {
