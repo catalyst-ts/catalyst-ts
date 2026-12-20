@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { type RouteMatcher, regexRouteMatcher, trieRouteMatcher } from './request_routes.ts'
+import { createRegexRouteMatcher, createTrieRouteMatcher, type RouteMatcher } from './request_routes.ts'
 
 describe('Route Matchers', () => {
   // Test both implementations with the same test cases
   const implementations: [string, (routes: string[]) => RouteMatcher][] = [
-    ['RegexRouteMatcher', (routes) => regexRouteMatcher(routes)],
-    ['TrieRouteMatcher', (routes) => trieRouteMatcher(routes)],
+    ['RegexRouteMatcher', (routes) => createRegexRouteMatcher(routes)],
+    ['TrieRouteMatcher', (routes) => createTrieRouteMatcher(routes)],
   ]
 
   implementations.forEach(([name, createMatcher]) => {
@@ -306,7 +306,7 @@ describe('Route Matchers', () => {
 
   describe('RegexRouteMatcher placeholders inside a segment', () => {
     it('should match a placeholder with literal text around it', () => {
-      const matcher = regexRouteMatcher(['/files/{name}.json', '/v{version}/items'])
+      const matcher = createRegexRouteMatcher(['/files/{name}.json', '/v{version}/items'])
 
       expect(matcher.match('/files/report.json')?.parameters).toEqual({ name: 'report' })
       expect(matcher.match('/files/a.b.json')?.parameters).toEqual({ name: 'a.b' })
@@ -315,7 +315,7 @@ describe('Route Matchers', () => {
     })
 
     it('should stay fast for a long path that almost matches', () => {
-      const matcher = regexRouteMatcher(['/files/{name}.json'])
+      const matcher = createRegexRouteMatcher(['/files/{name}.json'])
       const path = `/files/${'.'.repeat(50_000)}x`
 
       const start = performance.now()
@@ -326,8 +326,8 @@ describe('Route Matchers', () => {
 
   describe('TrieRouteMatcher placeholders inside a segment', () => {
     it('should reject them', () => {
-      expect(() => trieRouteMatcher(['/files/{name}.json'])).toThrow(
-        'trieRouteMatcher supports only whole-segment placeholders',
+      expect(() => createTrieRouteMatcher(['/files/{name}.json'])).toThrow(
+        'createTrieRouteMatcher supports only whole-segment placeholders',
       )
     })
   })

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { HttpApiRequest } from './request.ts'
-import { regexRouteMatcher, trieRouteMatcher } from './request_routes.ts'
+import { createRegexRouteMatcher, createTrieRouteMatcher } from './request_routes.ts'
 import { HttpApiResponse } from './response.ts'
 
 describe('TrieRouteMatcher specificity and backtracking', () => {
-  const matcher = trieRouteMatcher([
+  const matcher = createTrieRouteMatcher([
     '/users/me/settings',
     '/users/{id}/orders',
     '/users/{id}',
@@ -39,36 +39,36 @@ describe('TrieRouteMatcher specificity and backtracking', () => {
   })
 
   it('does not match a greedy parameter with zero segments', () => {
-    expect(trieRouteMatcher(['/files/{path+}']).match('/files')).toBeUndefined()
+    expect(createTrieRouteMatcher(['/files/{path+}']).match('/files')).toBeUndefined()
     expect(matcher.match('/')).toBeUndefined()
   })
 
   it('keeps the parameters of the branch that matched', () => {
-    const m = trieRouteMatcher(['/a/{x}/b/{y}', '/a/{z}/{rest+}'])
+    const m = createTrieRouteMatcher(['/a/{x}/b/{y}', '/a/{z}/{rest+}'])
     expect(m.match('/a/1/b/2')?.parameters).toEqual({ x: '1', y: '2' })
     expect(m.match('/a/1/c/2')?.parameters).toEqual({ z: '1', rest: 'c/2' })
   })
 
   it('rejects invalid and duplicate greedy routes', () => {
-    expect(() => trieRouteMatcher(['/a/{p+}/b'])).toThrow(
+    expect(() => createTrieRouteMatcher(['/a/{p+}/b'])).toThrow(
       "Invalid route '/a/{p+}/b': greedy placeholder '{p+}' must be the last segment",
     )
-    expect(() => trieRouteMatcher(['/a/x{p+}'])).toThrow(
+    expect(() => createTrieRouteMatcher(['/a/x{p+}'])).toThrow(
       "Invalid route '/a/x{p+}': greedy placeholder '{p+}' must be a whole segment",
     )
-    expect(() => trieRouteMatcher(['/a/{p+}', '/a/{q+}'])).toThrow(
+    expect(() => createTrieRouteMatcher(['/a/{p+}', '/a/{q+}'])).toThrow(
       "Duplicate route: '/a/{q+}' matches the same paths as '/a/{p+}'",
     )
-    expect(() => trieRouteMatcher(['/a/{+}'])).toThrow("'' is not a valid parameter name")
+    expect(() => createTrieRouteMatcher(['/a/{+}'])).toThrow("'' is not a valid parameter name")
   })
 })
 
 describe('RegexRouteMatcher greedy parameter', () => {
   it('matches the rest of the path', () => {
-    const matcher = regexRouteMatcher(['/files/readme', '/files/{path+}'])
+    const matcher = createRegexRouteMatcher(['/files/readme', '/files/{path+}'])
     expect(matcher.match('/files/readme')?.route).toBe('/files/readme')
     expect(matcher.match('/files/a/b')?.parameters).toEqual({ path: 'a/b' })
-    expect(() => regexRouteMatcher(['/a/{p+}', '/a/{q+}'])).toThrow('Duplicate route')
+    expect(() => createRegexRouteMatcher(['/a/{p+}', '/a/{q+}'])).toThrow('Duplicate route')
   })
 })
 

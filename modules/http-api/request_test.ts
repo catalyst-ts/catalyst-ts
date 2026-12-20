@@ -4,8 +4,8 @@ import { HttpRequestHeaders } from './http_headers.ts'
 import { MediaType } from './http_media_types.ts'
 import { HttpMethod } from './http_methods.ts'
 import {
-  bodyParserRegistry,
   ContentTooLargeError,
+  createBodyParserRegistry,
   DEFAULT_MAX_BODY_SIZE,
   defaultBodyParsers,
   HttpApiRequest,
@@ -301,12 +301,15 @@ describe('HttpApiRequest', () => {
     })
 
     it('should use the body parsers of the request', () => {
-      const bodyParsers = bodyParserRegistry(defaultBodyParsers).register(['text/csv'], (body: HttpRequestBody) => {
-        if (typeof body !== 'string') {
-          throw new Error('Unable to parse a non-string request body.')
-        }
-        return body.split(',')
-      })
+      const bodyParsers = createBodyParserRegistry(defaultBodyParsers).register(
+        ['text/csv'],
+        (body: HttpRequestBody) => {
+          if (typeof body !== 'string') {
+            throw new Error('Unable to parse a non-string request body.')
+          }
+          return body.split(',')
+        },
+      )
 
       const csv = createTestRequest({ headers: { 'Content-Type': ['text/csv'] }, body: 'a,b,c' }, { bodyParsers })
       expect(csv.body).toEqual(['a', 'b', 'c'])
@@ -474,7 +477,7 @@ describe('HttpApiRequest body', () => {
 
   it('parses the body once and returns the same object', () => {
     let calls = 0
-    const bodyParsers = bodyParserRegistry().register(['application/json'], (body) => {
+    const bodyParsers = createBodyParserRegistry().register(['application/json'], (body) => {
       calls++
       return JSON.parse(body as string)
     })
@@ -488,7 +491,7 @@ describe('HttpApiRequest body', () => {
 
   it('parses again after a failure', () => {
     let calls = 0
-    const bodyParsers = bodyParserRegistry().register(['application/json'], () => {
+    const bodyParsers = createBodyParserRegistry().register(['application/json'], () => {
       calls++
       throw new Error('bad')
     })
@@ -521,7 +524,7 @@ describe('HttpApiRequest body', () => {
   })
 
   it('measures a binary body in bytes', () => {
-    const bodyParsers = bodyParserRegistry().register(['application/octet-stream'], (body) => body)
+    const bodyParsers = createBodyParserRegistry().register(['application/octet-stream'], (body) => body)
     const headers = { 'Content-Type': ['application/octet-stream'] }
     const body = new Uint8Array(10)
     expect(createTestRequest({ headers, body }, { bodyParsers, maxBodySize: 10 }).body).toBe(body)

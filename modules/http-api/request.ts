@@ -18,7 +18,7 @@ export type HttpRequestBody = string | Uint8Array
 export type BodyParser<T = unknown> = (body: HttpRequestBody, contentType: ContentType) => T
 
 /**
- * A registry of body parsers, by media type, from {@link bodyParserRegistry}.
+ * A registry of body parsers, by media type, from {@link createBodyParserRegistry}.
  */
 export interface BodyParserRegistry {
   /** Registers a body parser for the given media types, and returns the registry. */
@@ -35,7 +35,7 @@ export interface BodyParserRegistry {
  * @param base - A registry to copy the parsers from, for example `defaultBodyParsers`
  * @returns The registry
  */
-export function bodyParserRegistry(base?: BodyParserRegistry): BodyParserRegistry {
+export function createBodyParserRegistry(base?: BodyParserRegistry): BodyParserRegistry {
   const parsers = new Map<string, BodyParser>()
   for (const mediaType of base?.mediaTypes() ?? []) {
     const parser = base?.getParser(mediaType)
@@ -61,9 +61,9 @@ export function bodyParserRegistry(base?: BodyParserRegistry): BodyParserRegistr
 /**
  * The default body parsers, for JSON and form-urlencoded bodies. A request uses them when it has no registry of its
  * own. A parser registered here affects every request in the process: to add a parser for some requests only, give
- * those requests their own registry, for example `bodyParserRegistry(defaultBodyParsers)`.
+ * those requests their own registry, for example `createBodyParserRegistry(defaultBodyParsers)`.
  */
-export const defaultBodyParsers: BodyParserRegistry = bodyParserRegistry()
+export const defaultBodyParsers: BodyParserRegistry = createBodyParserRegistry()
 
 /**
  * The default maximum size of a request body that `body` parses, in bytes: 4.5 MB. This is the lowest request

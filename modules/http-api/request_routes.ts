@@ -155,7 +155,7 @@ export interface RouteMatcher {
  * - Less efficient for large number of routes
  * - More complex regex patterns can impact performance
  */
-export function regexRouteMatcher(routes: string[]): RouteMatcher {
+export function createRegexRouteMatcher(routes: string[]): RouteMatcher {
   return new RegexRouteMatcherImpl(routes)
 }
 
@@ -170,7 +170,7 @@ class RegexRouteMatcherImpl implements RouteMatcher {
    *
    * Example:
    * ```ts
-   * const matcher = regexRouteMatcher([
+   * const matcher = createRegexRouteMatcher([
    *   "/users/{user_id}",
    *   "/posts/{post_id}/comments/{comment_id}"
    * ])
@@ -286,7 +286,7 @@ class TrieNode {
  * - Uses more memory for routes with few common prefixes
  * - Less flexible than regex for complex patterns
  */
-export function trieRouteMatcher(routes: string[]): RouteMatcher {
+export function createTrieRouteMatcher(routes: string[]): RouteMatcher {
   return new TrieRouteMatcherImpl(routes)
 }
 
@@ -300,7 +300,7 @@ class TrieRouteMatcherImpl implements RouteMatcher {
    *
    * Example:
    * ```ts
-   * const matcher = trieRouteMatcher([
+   * const matcher = createTrieRouteMatcher([
    *   "/api/users/{user_id}",
    *   "/api/users/{user_id}/posts",
    *   "/api/posts/{post_id}"
@@ -335,7 +335,7 @@ class TrieRouteMatcherImpl implements RouteMatcher {
       if (segment.param !== undefined) {
         if (segment.prefix !== '' || segment.suffix !== '') {
           throw new Error(
-            `Invalid route '${route}': trieRouteMatcher supports only whole-segment placeholders like '{${segment.param}}'`,
+            `Invalid route '${route}': createTrieRouteMatcher supports only whole-segment placeholders like '{${segment.param}}'`,
           )
         }
         // All parameters at this position share one wildcard node; the name is stored per route.

@@ -73,7 +73,7 @@ export async function readResponseBody(
 }
 
 /**
- * A registry of body serializers, by media type, from {@link bodySerializerRegistry}.
+ * A registry of body serializers, by media type, from {@link createBodySerializerRegistry}.
  */
 export interface BodySerializerRegistry {
   /** Registers a body serializer for the given media types, and returns the registry. */
@@ -93,7 +93,7 @@ export interface BodySerializerRegistry {
  * @param base - A registry to copy the serializers from, for example `defaultBodySerializers`
  * @returns The registry
  */
-export function bodySerializerRegistry(base?: BodySerializerRegistry): BodySerializerRegistry {
+export function createBodySerializerRegistry(base?: BodySerializerRegistry): BodySerializerRegistry {
   const serializers = new Map<string, BodySerializer>()
   for (const mediaType of base?.mediaTypes() ?? []) {
     const serializer = base?.getSerializer(mediaType)
@@ -166,9 +166,9 @@ function acceptQuality(accept: Accept, mediaType: string): number {
 /**
  * The default body serializers, for JSON and binary bodies. A response uses them when it has no registry of its own.
  * A serializer registered here affects every response in the process: to add a serializer for some responses only,
- * give those responses their own registry, for example `bodySerializerRegistry(defaultBodySerializers)`.
+ * give those responses their own registry, for example `createBodySerializerRegistry(defaultBodySerializers)`.
  */
-export const defaultBodySerializers: BodySerializerRegistry = bodySerializerRegistry()
+export const defaultBodySerializers: BodySerializerRegistry = createBodySerializerRegistry()
 
 /**
  * Register a body serializer for the JSON media type.
