@@ -9,7 +9,7 @@ import type { LoginPolicy } from './policy.ts'
 import type { SecurityPrincipal } from './types.ts'
 
 /**
- * Options for {@link LoginPolicyFilter}.
+ * Options for {@link loginPolicyFilter}.
  */
 export interface LoginPolicyFilterOptions<Event, Result, Context> {
   /** The policy to apply. */
@@ -33,7 +33,7 @@ export interface LoginPolicyFilterOptions<Event, Result, Context> {
  *
  * @example
  * ```typescript
- * const loginPolicy = new LoginPolicyFilter<HttpApiRequest, HttpApiResponse, Context>({
+ * const loginPolicy = loginPolicyFilter<HttpApiRequest, HttpApiResponse, Context>({
  *   policy: allOf(requireAuthenticated, requireAnyRole('admin', 'support')),
  *   principal: (request) => request.principal,
  *   reject: (request, context, principal) =>
@@ -41,7 +41,13 @@ export interface LoginPolicyFilterOptions<Event, Result, Context> {
  * })
  * ```
  */
-export class LoginPolicyFilter<Event, Result, Context> implements Filter<Event, Result, Context> {
+export function loginPolicyFilter<Event, Result, Context>(
+  options: LoginPolicyFilterOptions<Event, Result, Context>,
+): Filter<Event, Result, Context> {
+  return new LoginPolicyFilterImpl(options)
+}
+
+class LoginPolicyFilterImpl<Event, Result, Context> implements Filter<Event, Result, Context> {
   readonly #options: LoginPolicyFilterOptions<Event, Result, Context>
 
   constructor(options: LoginPolicyFilterOptions<Event, Result, Context>) {

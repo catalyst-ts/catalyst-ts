@@ -47,6 +47,7 @@ version. Breaking changes start with **Breaking:**.
   now `cachedToken(load, options)`. `Environment` and `CachedToken` are interfaces.
 - repository: **Breaking:** `new HealthCheckFilter(options)` is now `healthCheckFilter(options)`, and `new
   InMemoryCrudRepository(idOf, entities)` is now `inMemoryCrudRepository(idOf, entities)`.
+- security-principal: **Breaking:** `new LoginPolicyFilter(options)` is now `loginPolicyFilter(options)`.
 
 ## [0.6.0] - 2026-12-20
 

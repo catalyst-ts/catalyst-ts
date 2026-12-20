@@ -35,7 +35,7 @@ import { type InMemoryCrudRepository, inMemoryCrudRepository } from '@catalyst-t
 import { defineConfig, type Environment, startup } from '@catalyst-ts/runtime'
 import { fakeConfig, loadConfig } from '@catalyst-ts/runtime/testing'
 import { hasRoles, parsePrincipal, requireAuthenticated, type SecurityPrincipal } from '@catalyst-ts/security-principal'
-import { LoginPolicyFilter } from '@catalyst-ts/security-principal/filter'
+import { loginPolicyFilter } from '@catalyst-ts/security-principal/filter'
 import {
   componentCatalog,
   defineComponent,
@@ -207,7 +207,7 @@ function application() {
         )
         .use<Request, HttpApiResponse>(new ErrorFilter())
         .use<Request, HttpApiResponse>(
-          new LoginPolicyFilter<Request, HttpApiResponse, undefined>({
+          loginPolicyFilter<Request, HttpApiResponse, undefined>({
             policy: requireAuthenticated,
             principal: (request) => request.principal,
             reject: () => problemResponse({ title: 'Unauthorized', status: 401 }, { 'WWW-Authenticate': 'Bearer' }),

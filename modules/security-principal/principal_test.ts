@@ -1,7 +1,7 @@
 import { filterChain } from '@catalyst-ts/filters'
 import { describe, expect, it } from 'vitest'
 
-import { LoginPolicyFilter } from './filter.ts'
+import { loginPolicyFilter } from './filter.ts'
 import {
   AuthenticationMethod,
   allOf,
@@ -211,12 +211,12 @@ describe('login policies', () => {
   })
 })
 
-describe('LoginPolicyFilter', () => {
+describe('loginPolicyFilter', () => {
   it('stops the chain with the reject result when the policy refuses', async () => {
     type Event = { principal?: SecurityPrincipal }
     const chain = filterChain<Event, string, unknown>()
       .use(
-        new LoginPolicyFilter<Event, string, unknown>({
+        loginPolicyFilter<Event, string, unknown>({
           policy: requireRoles('admin'),
           principal: (event) => event.principal,
           reject: (_event, _context, principal) => (principal === undefined ? '401' : '403'),
