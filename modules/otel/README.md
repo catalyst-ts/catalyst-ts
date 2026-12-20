@@ -32,7 +32,7 @@ the API, the same as your SDK and instrumentations.
 ```ts
 import { filterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
-import { HttpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
+import { httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import { MessageResult } from '@catalyst-ts/messages-api'
 import { otelHttpFilter, otelReceiver, registerOtel } from '@catalyst-ts/otel'
 import { trace } from '@opentelemetry/api'
@@ -43,7 +43,7 @@ const spans = new InMemorySpanExporter()
 trace.setGlobalTracerProvider(new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter: spans })] }))
 registerOtel()
 
-const dispatcher = new HttpDispatcher().route('GET', '/orders/{id}', async (request) => ({
+const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request) => ({
   statusCode: 200,
   headers: {},
   body: { id: request.pathParameters.id },

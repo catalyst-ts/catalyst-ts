@@ -64,7 +64,7 @@ A message with an Error result, or a body that `parseBody` rejects, cannot succe
 ## Example
 
 ```ts
-import { HttpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
+import { httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import { type BasicMessage, type MessageSender, MessageResult } from '@catalyst-ts/messages-api'
 import {
   fromEnv,
@@ -78,7 +78,7 @@ type OrderMessage = BasicMessage<{ orderId: string }>
 
 // The application: no Workers imports, only its ports
 function createApp(orders: MessageSender<OrderMessage>) {
-  const dispatcher = new HttpDispatcher().route('POST', '/orders/{id}', async (request) => {
+  const dispatcher = httpDispatcher().route('POST', '/orders/{id}', async (request) => {
     await orders.sendMessage({ body: { orderId: request.pathParameters.id }, attributes: { source: 'api' } })
     return { statusCode: 202, headers: {} }
   })

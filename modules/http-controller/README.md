@@ -14,11 +14,11 @@ npm install @catalyst-ts/http-controller
 ```ts
 import { filterChain } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse } from '@catalyst-ts/http-api'
-import { CorsFilter, ErrorFilter, HttpDispatcher, HttpError } from '@catalyst-ts/http-controller'
+import { corsFilter, errorFilter, httpDispatcher, HttpError } from '@catalyst-ts/http-controller'
 
 const orders = new Map([['o-1', { id: 'o-1', item: 'book' }]])
 
-const dispatcher = new HttpDispatcher().route('GET', '/orders/{id}', async (request) => {
+const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request) => {
   const order = orders.get(request.pathParameters.id)
   if (order === undefined) {
     throw HttpError.notFound(`No order '${request.pathParameters.id}'`)
@@ -27,8 +27,8 @@ const dispatcher = new HttpDispatcher().route('GET', '/orders/{id}', async (requ
 })
 
 const chain = filterChain<HttpApiRequest, HttpApiResponse, undefined>()
-  .use(new CorsFilter({ origins: ['https://shop.example.com'] }))
-  .use(new ErrorFilter())
+  .use(corsFilter({ origins: ['https://shop.example.com'] }))
+  .use(errorFilter())
   .to(async (request) => await dispatcher.dispatch(request))
 
 const request = new HttpApiRequest({

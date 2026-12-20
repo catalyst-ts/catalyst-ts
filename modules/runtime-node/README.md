@@ -15,17 +15,17 @@ npm install @catalyst-ts/runtime-node
 ```ts
 import { filterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
-import { ErrorFilter, HttpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
+import { errorFilter, httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import { LocalScheduler, serve } from '@catalyst-ts/runtime-node'
 
 // The application: the same handler runs on Lambda and on Workers with their adapters
-const dispatcher = new HttpDispatcher().route('GET', '/hello/{name}', async (request) => ({
+const dispatcher = httpDispatcher().route('GET', '/hello/{name}', async (request) => ({
   statusCode: 200,
   headers: {},
   body: { hello: request.pathParameters.name },
 }))
 const chain = filterChain<HttpApiRequest, HttpApiResponse, unknown>()
-  .use<HttpApiRequest, HttpApiResponse>(new ErrorFilter())
+  .use<HttpApiRequest, HttpApiResponse>(errorFilter())
   .to(async (request) => await dispatcher.dispatch(request))
 const handler = httpHandler({ chain, matchRoute: dispatcher.matchRoute })
 

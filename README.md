@@ -15,19 +15,19 @@ a platform adapter (Lambda, Node.js, Cloudflare Workers; see the [roadmap](docs/
 ```ts
 import { filterChain } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
-import { ErrorFilter, HttpDispatcher, HttpError } from '@catalyst-ts/http-controller'
+import { errorFilter, httpDispatcher, HttpError } from '@catalyst-ts/http-controller'
 import { startup } from '@catalyst-ts/runtime'
 
 // Built once, on the first request
 const app = startup(async () => {
-  const dispatcher = new HttpDispatcher().route('GET', '/hello/{name}', async (request) => {
+  const dispatcher = httpDispatcher().route('GET', '/hello/{name}', async (request) => {
     if (request.pathParameters.name === 'nobody') {
       throw HttpError.notFound('Nobody is here')
     }
     return { statusCode: 200, headers: {}, body: { hello: request.pathParameters.name } }
   })
   const chain = filterChain<HttpApiRequest, HttpApiResponse, undefined>()
-    .use(new ErrorFilter()) // errors become RFC 9457 problem details
+    .use(errorFilter()) // errors become RFC 9457 problem details
     .use(async (request, _context, next) => {
       console.log(request.method, request.path)
       return await next(request)

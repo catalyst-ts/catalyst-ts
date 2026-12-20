@@ -48,14 +48,14 @@ export interface HttpApplication<Context = unknown, Principal = SecurityPrincipa
  * Give a function to build the application on the first request (at cold start), for example a `startup()` of
  * `@catalyst-ts/runtime`. It runs once.
  *
- * An error that the chain does not handle goes to the runtime adapter, which answers `500`. Put an `ErrorFilter`
+ * An error that the chain does not handle goes to the runtime adapter, which answers `500`. Put an `errorFilter`
  * in the chain to answer with problem details.
  *
  * @example
  * ```ts
  * export const handler = httpHandler(startup(async () => {
- *   const dispatcher = new HttpDispatcher().route('GET', '/hello', async () => ({ statusCode: 200, headers: {}, body: 'hi' }))
- *   const chain = filterChain().use(new ErrorFilter()).to((r) => dispatcher.dispatch(r))
+ *   const dispatcher = httpDispatcher().route('GET', '/hello', async () => ({ statusCode: 200, headers: {}, body: 'hi' }))
+ *   const chain = filterChain().use(errorFilter()).to((r) => dispatcher.dispatch(r))
  *   return { chain, matchRoute: dispatcher.matchRoute }
  * }))
  * ```

@@ -88,6 +88,48 @@ function joinPath(prefix: string | undefined, pattern: string): string {
 }
 
 /**
+ * Sends each HTTP request to the handler of its route and method, from {@link httpDispatcher}.
+ *
+ * @template Principal - The principal type of the requests
+ */
+export interface HttpDispatcher<Principal = SecurityPrincipal> {
+  /**
+   * Adds a route.
+   *
+   * @param method - The HTTP method, for example `GET`
+   * @param pattern - The path pattern, for example `/orders/{id}` or `/files/{path+}`
+   * @param handler - The handler
+   * @param options - The version and metadata
+   */
+  route(method: string, pattern: string, handler: HttpHandler<Principal>, options?: HttpRouteOptions): this
+  /**
+   * Adds the mapped methods of a controller class as routes.
+   *
+   * @param controller - The controller class, with mappings
+   * @param instance - Gives the controller instance for a request, for example from the registry
+   * @param options - The path prefix
+   */
+  addController<T extends object>(
+    controller: abstract new (...args: never[]) => T,
+    instance: (request: HttpApiRequest<unknown, Principal>) => T | Promise<T>,
+    options?: AddControllerOptions,
+  ): this
+  /** The routes, for example for API documentation. */
+  routes(): HttpRouteInfo[]
+  /**
+   * Matches a path to a route pattern. Give it to `parseRawHttpRequest` as `matchRoute`, so the request has its
+   * route and path parameters from the start.
+   */
+  readonly matchRoute: (path: string) => RouteMatchResult | undefined
+  /**
+   * Sends the request to its handler and returns the response.
+   *
+   * @throws {HttpError} 404, 405 or 400 (unknown version)
+   */
+  dispatch(request: HttpApiRequest<unknown, Principal>): Promise<HttpApiResponse>
+}
+
+/**
  * Sends each HTTP request to the handler of its route and method.
  *
  * - A path with no route gives 404 Not Found.
@@ -104,13 +146,19 @@ function joinPath(prefix: string | undefined, pattern: string): string {
  *
  * @example
  * ```typescript
- * const dispatcher = new HttpDispatcher()
+ * const dispatcher = httpDispatcher()
  *   .route('GET', '/orders/{id}', async (request) => ({ statusCode: 200, body: await orders.get(request.pathParameters.id) }))
  *   .addController(InvoiceController, () => new InvoiceController())
- * const handler = filterChain().use(new ErrorFilter()).to((request) => dispatcher.dispatch(request))
+ * const handler = filterChain().use(errorFilter()).to((request) => dispatcher.dispatch(request))
  * ```
  */
-export class HttpDispatcher<Principal = SecurityPrincipal> {
+export function httpDispatcher<Principal = SecurityPrincipal>(
+  options: HttpDispatcherOptions = {},
+): HttpDispatcher<Principal> {
+  return new Dispatcher<Principal>(options)
+}
+
+class Dispatcher<Principal = SecurityPrincipal> implements HttpDispatcher<Principal> {
   readonly #options: HttpDispatcherOptions
   readonly #routes = new Map<string, Map<string, RouteEntry<Principal>[]>>()
   #matcher: RouteMatcher | undefined

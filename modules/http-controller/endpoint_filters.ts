@@ -13,7 +13,7 @@ export interface HealthReport {
 }
 
 /**
- * Options for {@link HealthFilter}.
+ * Options for {@link healthFilter}.
  */
 export interface HealthFilterOptions {
   /** Checks the health, for example `() => aggregateHealth(registry)`. */
@@ -32,7 +32,13 @@ function isEndpoint(request: HttpApiRequest<unknown, unknown>, path: string): bo
  * Answers `GET /health` before authentication, with 200 for OK and DEGRADED, and 503 for ERROR and UNKNOWN, so a
  * load balancer can use it. Put it after the CORS filter and before the authentication filter. Other requests go on.
  */
-export class HealthFilter<Principal, Context>
+export function healthFilter<Principal, Context>(
+  options: HealthFilterOptions,
+): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
+  return new HealthFilterImpl<Principal, Context>(options)
+}
+
+class HealthFilterImpl<Principal, Context>
   implements Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context>
 {
   readonly #options: HealthFilterOptions
@@ -68,7 +74,7 @@ export class HealthFilter<Principal, Context>
 }
 
 /**
- * Options for {@link MetadataFilter}.
+ * Options for {@link metadataFilter}.
  */
 export interface MetadataFilterOptions {
   /** Gives the API description, for example an OpenAPI document. It is loaded once. */
@@ -83,7 +89,13 @@ export interface MetadataFilterOptions {
  * Answers `GET /openapi.json` with the API description, before authentication. The document is loaded on the first
  * request, and `info.version` gets the deployed version, so the description and the code do not disagree.
  */
-export class MetadataFilter<Principal, Context>
+export function metadataFilter<Principal, Context>(
+  options: MetadataFilterOptions,
+): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
+  return new MetadataFilterImpl<Principal, Context>(options)
+}
+
+class MetadataFilterImpl<Principal, Context>
   implements Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context>
 {
   readonly #options: MetadataFilterOptions

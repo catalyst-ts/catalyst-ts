@@ -8,7 +8,7 @@
  */
 import { filterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse, RawHttpHandler } from '@catalyst-ts/http-api'
-import { ErrorFilter, HttpDispatcher, HttpError, httpHandler } from '@catalyst-ts/http-controller'
+import { errorFilter, HttpError, httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import {
   type BasicMessage,
   type CommandMessage,
@@ -101,9 +101,9 @@ export interface Application {
 /** Makes the application from its ports. */
 export function createApp(ports: Ports): Application {
   const controller = new OrderController(ports)
-  const dispatcher = new HttpDispatcher().addController(OrderController, () => controller)
+  const dispatcher = httpDispatcher().addController(OrderController, () => controller)
   const chain = filterChain<Request, HttpApiResponse, unknown>()
-    .use(new ErrorFilter())
+    .use(errorFilter())
     .to(async (request) => await dispatcher.dispatch(request))
 
   const receiver = new MessageDispatcher<BasicMessage>()

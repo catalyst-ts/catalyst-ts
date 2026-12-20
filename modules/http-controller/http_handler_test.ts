@@ -3,14 +3,14 @@ import { filterChain } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
-import { HttpDispatcher } from './dispatcher.ts'
-import { ErrorFilter } from './error_filter.ts'
+import { httpDispatcher } from './dispatcher.ts'
+import { errorFilter } from './error_filter.ts'
 import { httpHandler } from './http_handler.ts'
 
 type Request = HttpApiRequest<unknown, { user: string }>
 
 function application(seen: unknown[]) {
-  const dispatcher = new HttpDispatcher<{ user: string }>().route('GET', '/orders/{id}', async (request) => ({
+  const dispatcher = httpDispatcher<{ user: string }>().route('GET', '/orders/{id}', async (request) => ({
     statusCode: 200,
     headers: {},
     body: { id: request.pathParameters.id, user: request.principal?.user },
@@ -20,7 +20,7 @@ function application(seen: unknown[]) {
       seen.push(context)
       return await next(request)
     })
-    .use<Request, HttpApiResponse>(new ErrorFilter())
+    .use<Request, HttpApiResponse>(errorFilter())
     .to(async (request) => await dispatcher.dispatch(request))
   return {
     chain,

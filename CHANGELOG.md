@@ -48,6 +48,8 @@ version. Breaking changes start with **Breaking:**.
 - repository: **Breaking:** `new HealthCheckFilter(options)` is now `healthCheckFilter(options)`, and `new
   InMemoryCrudRepository(idOf, entities)` is now `inMemoryCrudRepository(idOf, entities)`.
 - security-principal: **Breaking:** `new LoginPolicyFilter(options)` is now `loginPolicyFilter(options)`.
+- http-controller: **Breaking:** the classes are factory functions: `httpDispatcher(options)`, `errorFilter(options)`,
+  `corsFilter(options)`, `healthFilter(options)` and `metadataFilter(options)`. `HttpDispatcher` is an interface.
 
 ## [0.6.0] - 2026-12-20
 

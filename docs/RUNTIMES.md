@@ -40,7 +40,7 @@ the caller. This has a fixed cost for each event, and on Node.js 22 a cost for e
 
 `scripts/bench-async-context.mjs` measures it: a handler with 5 or 50 `await` steps and 3 log writes that read the
 event attributes, without a scope (plain) and in the scope that `httpHandler` makes. The last column is a whole request
-through `httpHandler` (the request model, the scope, an `ErrorFilter` and a JSON response). The times are microseconds
+through `httpHandler` (the request model, the scope, an `errorFilter` and a JSON response). The times are microseconds
 for each event, the median of 7 runs, on an Apple M4 Pro. Compare the rows with each other: the absolute times change
 with the machine.
 

@@ -27,12 +27,12 @@ dependency: the package runs without it.
 
 ```ts
 import { apiGatewayV2Event, sqsEvent } from '@catalyst-ts/runtime-lambda/testing'
-import { HttpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
+import { httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import { MessageResult } from '@catalyst-ts/messages-api'
 import { lambdaHandler, lambdaHttpHandler, lambdaSqsHandler } from '@catalyst-ts/runtime-lambda'
 import type { Context } from 'aws-lambda'
 
-const dispatcher = new HttpDispatcher().route('GET', '/orders/{id}', async (request) => ({
+const dispatcher = httpDispatcher().route('GET', '/orders/{id}', async (request) => ({
   statusCode: 200,
   headers: {},
   body: { id: request.pathParameters.id },
