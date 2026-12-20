@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
   Component,
-  ComponentCatalog,
   Controller,
-  defaultComponentCatalog,
+  componentCatalog,
   DEFAULT_NAMESPACE,
+  defaultComponentCatalog,
   getAllMappingDetails,
   getComponentDetails,
   getMappingDetails,
@@ -726,7 +726,7 @@ describe('Stereotype Decorators', () => {
     })
 
     it('should add components to the catalog in the options', () => {
-      const catalog = new ComponentCatalog()
+      const catalog = componentCatalog()
 
       @Service({ name: 'isolated', catalog })
       class _Isolated {}

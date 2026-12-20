@@ -2,8 +2,8 @@ import { $required, componentRegistry, locate, Scope } from '@catalyst-ts/regist
 import { describe, expect, it } from 'vitest'
 
 import {
-  ComponentCatalog,
   Controller,
+  componentCatalog,
   componentKey,
   defineComponent,
   defineMapping,
@@ -18,7 +18,7 @@ import { Stereotype } from './types.ts'
 
 describe('defineComponent', () => {
   it('records the same details as the decorator', () => {
-    const catalog = new ComponentCatalog()
+    const catalog = componentCatalog()
     class UserController {
       getUser(): string {
         return 'user'
@@ -44,7 +44,7 @@ describe('defineComponent', () => {
   })
 
   it('validates the options', () => {
-    const catalog = new ComponentCatalog()
+    const catalog = componentCatalog()
     class A {}
     expect(() => defineComponent(A, { name: '1bad', catalog })).toThrow("Invalid component name: '1bad'")
     expect(() => defineComponent(A, { key: '1bad', catalog })).toThrow("Invalid component key: '1bad'")
@@ -112,7 +112,7 @@ describe('componentKey', () => {
 
 describe('registerComponents', () => {
   it('registers the components with key, scope and metadata, and the registry injects their fields', async () => {
-    const catalog = new ComponentCatalog()
+    const catalog = componentCatalog()
 
     @Service({ name: 'userService', catalog })
     class UserService {
@@ -147,7 +147,7 @@ describe('registerComponents', () => {
   })
 
   it('registers only the components that match the query, and can override', async () => {
-    const catalog = new ComponentCatalog()
+    const catalog = componentCatalog()
     class Controller1 {}
     class Service1 {}
     defineComponent(Controller1, { stereotype: Stereotype.Controller, catalog })

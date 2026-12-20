@@ -3,7 +3,7 @@ import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catal
 import { componentRegistry, Scope } from '@catalyst-ts/registry'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import {
-  ComponentCatalog,
+  componentCatalog,
   defineComponent,
   defineMapping,
   registerComponents,
@@ -178,7 +178,7 @@ describe('HttpDispatcher', () => {
         return { statusCode: 200, headers: {}, body: `${r.method} ${r.pathParameters.id}` }
       }
     }
-    const catalog = new ComponentCatalog()
+    const catalog = componentCatalog()
     defineComponent(OrderController, { stereotype: Stereotype.Controller, metadata: { path: 'v1' }, catalog })
     defineMapping(OrderController, 'get', 'orders/{id}', { method: 'GET' })
     defineMapping(OrderController, 'change', 'orders/{id}', { method: ['PUT', 'PATCH'] })
@@ -217,7 +217,7 @@ describe('HttpDispatcher', () => {
         return { statusCode: 200, headers: {}, body: 'pong' }
       }
     }
-    const catalog = new ComponentCatalog()
+    const catalog = componentCatalog()
     defineComponent(PingController, { stereotype: Stereotype.Controller, name: 'ping', scope: Scope.Event, catalog })
     defineMapping(PingController, 'ping', 'ping', { method: 'GET' })
     const registry = componentRegistry()

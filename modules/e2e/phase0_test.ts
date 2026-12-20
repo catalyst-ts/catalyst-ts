@@ -37,7 +37,7 @@ import { fakeConfig, loadConfig } from '@catalyst-ts/runtime/testing'
 import { hasRoles, parsePrincipal, requireAuthenticated, type SecurityPrincipal } from '@catalyst-ts/security-principal'
 import { LoginPolicyFilter } from '@catalyst-ts/security-principal/filter'
 import {
-  ComponentCatalog,
+  componentCatalog,
   defineComponent,
   defineMapping,
   registerComponents,
@@ -136,7 +136,7 @@ function placeOrderReceiver(
 
 /** Builds the application once, like a function at cold start. */
 function application() {
-  const catalog = new ComponentCatalog()
+  const catalog = componentCatalog()
   defineComponent(OrderController, {
     stereotype: Stereotype.Controller,
     name: 'orders',

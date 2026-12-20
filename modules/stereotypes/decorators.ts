@@ -470,10 +470,43 @@ export interface QueryComponentsInput {
 }
 
 /**
- * A catalog of the classes that stereotype decorators marked. The decorators add to `defaultComponentCatalog`, unless
- * the options name another catalog. Make a catalog of your own to keep tests, or separate apps in one process, apart.
+ * A catalog of the classes that stereotype decorators marked, from {@link componentCatalog}.
  */
-export class ComponentCatalog {
+export interface ComponentCatalog {
+  /** Adds a component. The stereotype decorators call this. */
+  add(registration: ComponentRegistration): void
+  /** The number of components in the catalog. */
+  readonly size: number
+  /** Removes all components. */
+  clear(): void
+  /**
+   * Returns the components that match all the given filters, in the order they were added.
+   *
+   * @example
+   * ```typescript
+   * // Find all controllers
+   * const controllers = catalog.query({ stereotype: Stereotype.Controller })
+   *
+   * // Find components in a namespace, or a namespace below it
+   * const appComponents = catalog.query({ namespace: 'com.example.app' })
+   *
+   * // Combine filters
+   * const financeControllers = catalog.query({ stereotype: Stereotype.Controller, namespace: 'finance' })
+   * ```
+   */
+  query(query?: QueryComponentsInput): ComponentRegistration[]
+}
+
+/**
+ * Returns a new, empty catalog of the classes that stereotype decorators mark. The decorators add to
+ * `defaultComponentCatalog`, unless the options name another catalog. Make a catalog of your own to keep tests, or
+ * separate apps in one process, apart.
+ */
+export function componentCatalog(): ComponentCatalog {
+  return new Catalog()
+}
+
+class Catalog implements ComponentCatalog {
   readonly #components: ComponentRegistration[] = []
 
   /**
@@ -534,10 +567,10 @@ export class ComponentCatalog {
 /**
  * The catalog that the stereotype decorators add to by default.
  */
-export const defaultComponentCatalog: ComponentCatalog = new ComponentCatalog()
+export const defaultComponentCatalog: ComponentCatalog = componentCatalog()
 
 /**
- * Queries the default component catalog, see `ComponentCatalog.query`.
+ * Queries the default component catalog, see {@link ComponentCatalog.query}.
  */
 export function queryComponents(query: QueryComponentsInput = {}): ComponentRegistration[] {
   return defaultComponentCatalog.query(query)
