@@ -12,9 +12,9 @@ npm install @catalyst-ts/cache
 ## Example
 
 ```ts
-import { inMemoryObjectCache } from '@catalyst-ts/cache'
+import { createInMemoryObjectCache } from '@catalyst-ts/cache'
 
-const cache = inMemoryObjectCache<{ name: string }>({ ttlMs: 60_000, maxEntries: 1000 })
+const cache = createInMemoryObjectCache<{ name: string }>({ ttlMs: 60_000, maxEntries: 1000 })
 
 const user = await cache.getOrLoad('user/ann', async () => ({ name: 'Ann' }))
 console.log(user, await cache.get('user/ann'))

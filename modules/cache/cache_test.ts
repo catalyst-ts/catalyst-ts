@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { BaseObjectCache, type CacheSetOptions, DEFAULT_CACHE_TTL_MS, inMemoryObjectCache } from './cache.ts'
+import { BaseObjectCache, type CacheSetOptions, createInMemoryObjectCache, DEFAULT_CACHE_TTL_MS } from './cache.ts'
 
-describe('inMemoryObjectCache', () => {
+describe('createInMemoryObjectCache', () => {
   it('gets, sets and deletes entries', async () => {
-    const cache = inMemoryObjectCache<{ name: string }>()
+    const cache = createInMemoryObjectCache<{ name: string }>()
     expect(await cache.get('a')).toBeUndefined()
     await cache.set('a', { name: 'A' })
     expect(await cache.get('a')).toEqual({ name: 'A' })
@@ -14,7 +14,7 @@ describe('inMemoryObjectCache', () => {
 
   it('expires entries after the TTL, also with a TTL for one entry', async () => {
     let now = 0
-    const cache = inMemoryObjectCache<string>({ ttlMs: 100, now: () => now })
+    const cache = createInMemoryObjectCache<string>({ ttlMs: 100, now: () => now })
     await cache.set('default', 'd')
     await cache.set('short', 's', { ttlMs: 10 })
     now = 10
@@ -27,7 +27,7 @@ describe('inMemoryObjectCache', () => {
   })
 
   it('removes the least recently used entry when it is full', async () => {
-    const cache = inMemoryObjectCache<number>({ maxEntries: 2 })
+    const cache = createInMemoryObjectCache<number>({ maxEntries: 2 })
     await cache.set('a', 1)
     await cache.set('b', 2)
     await cache.get('a')
@@ -40,15 +40,15 @@ describe('inMemoryObjectCache', () => {
   })
 
   it('rejects invalid options', async () => {
-    expect(() => inMemoryObjectCache({ ttlMs: 0 })).toThrow("Invalid cache TTL: '0'")
-    expect(() => inMemoryObjectCache({ maxEntries: 0 })).toThrow("Invalid cache size: '0'")
-    await expect(inMemoryObjectCache().set('a', 1, { ttlMs: -1 })).rejects.toThrow("Invalid cache TTL: '-1'")
+    expect(() => createInMemoryObjectCache({ ttlMs: 0 })).toThrow("Invalid cache TTL: '0'")
+    expect(() => createInMemoryObjectCache({ maxEntries: 0 })).toThrow("Invalid cache size: '0'")
+    await expect(createInMemoryObjectCache().set('a', 1, { ttlMs: -1 })).rejects.toThrow("Invalid cache TTL: '-1'")
   })
 })
 
 describe('getOrLoad', () => {
   it('loads once and caches the value, but not undefined', async () => {
-    const cache = inMemoryObjectCache<string>()
+    const cache = createInMemoryObjectCache<string>()
     let loads = 0
     const load = async (): Promise<string> => `value ${++loads}`
     expect(await cache.getOrLoad('k', load)).toBe('value 1')
@@ -58,7 +58,7 @@ describe('getOrLoad', () => {
   })
 
   it('loads a key once for concurrent calls (single flight), and each key apart', async () => {
-    const cache = inMemoryObjectCache<string>()
+    const cache = createInMemoryObjectCache<string>()
     const loads: string[] = []
     const load = (key: string) => async (): Promise<string> => {
       loads.push(key)
@@ -76,7 +76,7 @@ describe('getOrLoad', () => {
   })
 
   it('gives the error of a failed load to all waiting calls, caches nothing, and loads again on the next call', async () => {
-    const cache = inMemoryObjectCache<string>()
+    const cache = createInMemoryObjectCache<string>()
     let calls = 0
     const failing = async (): Promise<string> => {
       calls++

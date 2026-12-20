@@ -85,17 +85,17 @@ export abstract class BaseObjectCache<T> implements ObjectCache<T> {
 }
 
 /**
- * The default TTL of {@link inMemoryObjectCache}: 15 minutes.
+ * The default TTL of {@link createInMemoryObjectCache}: 15 minutes.
  */
 export const DEFAULT_CACHE_TTL_MS = 15 * 60_000
 
 /**
- * The default maximum number of entries of {@link inMemoryObjectCache}.
+ * The default maximum number of entries of {@link createInMemoryObjectCache}.
  */
 export const DEFAULT_CACHE_MAX_ENTRIES = 10_000
 
 /**
- * Options for {@link inMemoryObjectCache}.
+ * Options for {@link createInMemoryObjectCache}.
  */
 export interface InMemoryObjectCacheOptions {
   /** The time in milliseconds to keep an entry. The default is {@link DEFAULT_CACHE_TTL_MS}. */
@@ -117,7 +117,7 @@ function checkTtl(ttlMs: number): number {
 }
 
 /**
- * An {@link ObjectCache} in the memory of the process, from {@link inMemoryObjectCache}.
+ * An {@link ObjectCache} in the memory of the process, from {@link createInMemoryObjectCache}.
  *
  * @template T - The value type
  */
@@ -134,7 +134,7 @@ export interface InMemoryObjectCache<T> extends ObjectCache<T> {
  *
  * @example
  * ```typescript
- * const cache = inMemoryObjectCache<User>({ ttlMs: 60_000, maxEntries: 1000 })
+ * const cache = createInMemoryObjectCache<User>({ ttlMs: 60_000, maxEntries: 1000 })
  * const user = await cache.getOrLoad(id, async () => await directory.find(id))
  * ```
  *
@@ -143,7 +143,7 @@ export interface InMemoryObjectCache<T> extends ObjectCache<T> {
  * @returns The cache
  * @throws {Error} If the TTL or the size is not valid
  */
-export function inMemoryObjectCache<T>(options: InMemoryObjectCacheOptions = {}): InMemoryObjectCache<T> {
+export function createInMemoryObjectCache<T>(options: InMemoryObjectCacheOptions = {}): InMemoryObjectCache<T> {
   return new MemoryObjectCache<T>(options)
 }
 
