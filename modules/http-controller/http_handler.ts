@@ -1,3 +1,4 @@
+import { runInEventScope } from '@catalyst-ts/async-context'
 import {
   HttpApiRequest,
   type HttpApiRequestOptions,
@@ -6,6 +7,7 @@ import {
   type RouteMatchResult,
 } from '@catalyst-ts/http-api'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
 /**
  * The parts of an HTTP application that {@link httpHandler} connects to a runtime.
@@ -38,6 +40,10 @@ export interface HttpApplication<Context = unknown, Principal = SecurityPrincipa
 /**
  * Makes the {@link RawHttpHandler} that a runtime adapter calls: it builds an `HttpApiRequest` from the raw request,
  * runs the filter chain, and returns the status, the headers and the raw body of the response.
+ *
+ * The chain runs in the event scope of the request (its request id and correlation id, see
+ * `@catalyst-ts/async-context`), with the `traceparent` of the request as the active trace context when no tracing
+ * library gives one. So logs, audit records and outgoing messages get these facts with no code in the handler.
  *
  * Give a function to build the application on the first request (at cold start), for example a `startup()` of
  * `@catalyst-ts/runtime`. It runs once.
@@ -76,7 +82,10 @@ export function httpHandler<Context = unknown, Principal = SecurityPrincipal>(
       { raw, matchRoute: app.matchRoute, parsePrincipal: app.parsePrincipal },
       app.requestOptions,
     )
-    const response = await app.chain.execute(request, context)
+    const scope = { eventId: request.requestId, trigger: 'http', correlationId: request.correlationId }
+    const response = await runInEventScope(scope, () =>
+      TraceContextAPI.with(request.traceContext, () => app.chain.execute(request, context)),
+    )
     return { statusCode: response.statusCode, headers: response.headers, rawBody: response.rawBody }
   }
 }

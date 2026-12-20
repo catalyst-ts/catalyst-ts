@@ -32,6 +32,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
+    "@catalyst-ts/async-context": "^0.5.0",
     "@catalyst-ts/logger-api": "^0.5.0",
     "@catalyst-ts/security-principal": "^0.5.0",
     "@catalyst-ts/trace-context": "^0.5.0"

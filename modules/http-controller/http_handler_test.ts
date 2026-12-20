@@ -1,5 +1,7 @@
+import { activeEventScope } from '@catalyst-ts/async-context'
 import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
 import { HttpDispatcher } from './dispatcher.ts'
 import { ErrorFilter } from './error_filter.ts'
@@ -56,5 +58,38 @@ describe('httpHandler', () => {
     expect((await handler(raw, 'c')).statusCode).toBe(200)
     expect((await handler(raw, 'c')).statusCode).toBe(200)
     expect(builds).toBe(2)
+  })
+
+  it('runs the chain in the event scope of the request, with the trace context of the caller', async () => {
+    const handler = httpHandler<string>({
+      chain: {
+        execute: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 1))
+          return {
+            statusCode: 200,
+            headers: {},
+            body: undefined,
+            rawBody: JSON.stringify({ scope: activeEventScope(), trace: TraceContextAPI.active()?.traceId }),
+          } as unknown as HttpApiResponse
+        },
+      },
+    })
+    const response = await handler(
+      {
+        method: 'GET',
+        url: 'https://api.example.com/orders',
+        headers: {
+          'x-request-id': ['r-1'],
+          'x-correlation-id': ['c-1'],
+          traceparent: ['00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'],
+        },
+      },
+      'c',
+    )
+    expect(JSON.parse(response.rawBody as string)).toEqual({
+      scope: { eventId: 'r-1', trigger: 'http', correlationId: 'c-1' },
+      trace: '0af7651916cd43dd8448eb211c80319c',
+    })
+    expect(activeEventScope()).toBeUndefined()
   })
 })

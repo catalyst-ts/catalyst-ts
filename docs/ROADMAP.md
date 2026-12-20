@@ -22,7 +22,9 @@ catalyst has the core layer: `registry`, `stereotypes`, `filters`, `logger-api`,
 `repository` and `audit`. A test runs an HTTP controller and message receivers end to end, in memory
 (`modules/e2e`). Phase 1 added the runtime bindings: `runtime-node`, `runtime-lambda` and `runtime-cloudflare`, and
 the optional `otel` bridge to OpenTelemetry. The same application runs unchanged on Lambda and on Workers
-(`modules/e2e`). Phase 2 adds new controller types.
+(`modules/e2e`). `async-context` gives each request, message and scheduled run an event scope, so logs, audit
+records, the trace context and event-scoped components get the facts of the event with no code in the handler (see the
+[design note](design/async-context.md)). Phase 2 adds new controller types.
 
 catalyst should have three layers:
 

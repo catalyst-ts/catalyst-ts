@@ -118,8 +118,9 @@ export interface LoggerOptions {
  *
  * A log record gets its trace context at write time: `eventInfo.context` when the caller gives it, otherwise the
  * active trace context of `TraceContextAPI` from `@catalyst-ts/trace-context`. A logger does not keep a span
- * context, because one logger is shared by concurrent requests. A library logger does this for you. A logger
- * implementation that is used directly can call {@link withActiveTraceContext}.
+ * context, because one logger is shared by concurrent requests. In the same way, a record gets the attributes of the
+ * current event (its id, trigger and correlation id, and the attributes of `withLogAttributes`). A library logger
+ * does this for you. A logger implementation that is used directly can call `withActiveContext`.
  *
  * @see https://opentelemetry.io/docs/specs/otel/logs/data-model/
  */

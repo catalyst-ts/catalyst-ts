@@ -1,5 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks'
-
+import { activeEventScope, createContextVariable, onEventScopeEnd } from '@catalyst-ts/async-context'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 
 import {
@@ -111,9 +110,17 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
   private readonly aliases: Map<ComponentKey, ComponentKey> = new Map()
   /**
    * The keys being resolved in the current async call chain. It is kept per call chain, so concurrent
-   * locate() calls for unrelated components do not see each other's keys as circular dependencies.
+   * locate() calls for unrelated components do not see each other's keys as circular dependencies. Without an
+   * async context in the runtime, a cycle is not detected here: the creation timeout stops it.
    */
-  private readonly resolutionChain: AsyncLocalStorage<readonly ComponentKey[]> = new AsyncLocalStorage()
+  private readonly resolutionChain = createContextVariable<readonly ComponentKey[]>()
+  /** The ids of the event scopes that destroy their Event-scoped instances when they end. */
+  private readonly scopedEvents: Set<string> = new Set()
+  /**
+   * True while an Application-scoped component is created. Then locate() does not use the event scope, so a
+   * singleton does not keep an Event-scoped instance of the event that happened to create it.
+   */
+  private readonly creatingApplication = createContextVariable<boolean>()
   /** Instances being created, so concurrent locate() calls for the same key share one creation. */
   private readonly pending: Map<string | symbol, Map<ComponentKey, Promise<unknown>>> = new Map()
   /** The registration key of each cached instance, by event id and resolved key. */
@@ -329,6 +336,16 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       required = true
     }
 
+    // Without an event, use the scope of the current event (see @catalyst-ts/async-context)
+    let implicitEvent = false
+    if (eventArg === undefined && this.creatingApplication.get() !== true) {
+      const scope = activeEventScope()
+      if (scope !== undefined) {
+        eventArg = scope as unknown as E
+        implicitEvent = true
+      }
+    }
+
     const targetKey = this.resolveAlias(keyOrAlias)
 
     // Get registration. The caller's type parameter names the type of the registered component.
@@ -345,7 +362,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     const resolvedKey = typeof targetKey === 'string' ? this.resolvePathParams(targetKey, parameters) : targetKey
 
     // Check for circular dependencies during runtime resolution
-    const chain = this.resolutionChain.getStore() ?? []
+    const chain = this.resolutionChain.get() ?? []
     if (chain.includes(resolvedKey)) {
       throw new Error(`Circular dependency detected: ${[...chain, resolvedKey].map(String).join(' -> ')}`)
     }
@@ -359,6 +376,9 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
         case Scope.Event:
           if (eventArg?.eventId === undefined) {
             throw new Error(`Context with eventId is required for Event-scoped component '${String(targetKey)}'`)
+          }
+          if (implicitEvent) {
+            this.destroyAtScopeEnd(eventArg)
           }
           return await this.getOrCreateInstance(
             targetKey,
@@ -383,6 +403,27 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
           throw new Error(`Unknown scope: '${String(registration.scope)}'`)
       }
     })
+  }
+
+  /**
+   * Destroys the Event-scoped instances of the current event scope when it ends, once for each event.
+   */
+  private destroyAtScopeEnd(event: E): void {
+    const eventId = event.eventId
+    if (this.scopedEvents.has(eventId)) {
+      return
+    }
+    const added = onEventScopeEnd(async () => {
+      this.scopedEvents.delete(eventId)
+      try {
+        await this.destroy(event)
+      } catch (error: unknown) {
+        logger.error('Failed to destroy the Event-scoped instances', { eventId, error })
+      }
+    })
+    if (added) {
+      this.scopedEvents.add(eventId)
+    }
   }
 
   async destroy(event?: E): Promise<void> {
@@ -598,7 +639,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
     }
 
     let abandoned = false
-    const creation = (async (): Promise<T> => {
+    const create = async (): Promise<T> => {
       logger.debug('Creating a component', { key: String(resolvedKey), scope: registration.scope })
       const instance = await this.createInstance(
         targetKey,
@@ -629,7 +670,8 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
       eventMap.set(resolvedKey, instance)
       this.ownersOf(eventId).set(resolvedKey, targetKey)
       return instance
-    })()
+    }
+    const creation = eventId === GLOBAL_CONTEXT_ID ? this.creatingApplication.run(true, create) : create()
 
     const removePending = (): void => {
       if (pendingMap.get(resolvedKey) === guarded) {

@@ -1,5 +1,6 @@
 import { type Filter, type NextFn, unwrap } from '@catalyst-ts/filters'
 
+import { runWithAuditRecord } from './active.ts'
 import { auditDetailOf } from './auditable_error.ts'
 import type { AuditRecord, Auditor } from './auditor.ts'
 import type { AuditDetail, AuditEnd, AuditStart } from './entry.ts'
@@ -36,8 +37,9 @@ function defaultFailure(error: unknown): AuditEnd {
 }
 
 /**
- * Creates a filter that writes an audit record for each event: it starts the record before the target, adds the
- * audit detail of the result (or of an {@link AuditableError}), and ends the record with the outcome. A failed
+ * Creates a filter that writes an audit record for each event: it starts the record before the target, makes it the
+ * active record while the target runs (so the target can call `addAuditDetail()`), adds the audit detail of the
+ * result (or of an {@link AuditableError}), and ends the record with the outcome. A failed
  * write of the records fails the event, because a missing audit record is a compliance failure.
  *
  * Put it outside the error filter, so it sees the response that the client gets, and inside the authentication
@@ -78,7 +80,7 @@ export function createAuditFilter<Event, Result, Context>(
       const record = options.auditor.start(await options.describe(event, context))
       let result: Result
       try {
-        result = await next(event)
+        result = await runWithAuditRecord(record, () => next(event))
       } catch (error: unknown) {
         // The chain wraps errors in FilterChainError: audit the original error
         const original = unwrap(error)

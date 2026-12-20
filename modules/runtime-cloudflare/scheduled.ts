@@ -1,4 +1,4 @@
-import type { ScheduledEvent, ScheduledHandler } from '@catalyst-ts/runtime'
+import { runScheduledHandler, type ScheduledEvent, type ScheduledHandler } from '@catalyst-ts/runtime'
 import { type FromEnv, resolveFromEnv } from './env.ts'
 import type { WorkerExecutionContext, WorkerScheduledController } from './types.ts'
 
@@ -37,6 +37,6 @@ export function workerScheduledHandler<Env = unknown>(
     | FromEnv<Env, ScheduledHandler<WorkerScheduledInvocation<Env>>>,
 ): (controller: WorkerScheduledController, env: Env, ctx: WorkerExecutionContext) => Promise<void> {
   return async (controller, env, ctx) => {
-    await resolveFromEnv(handler, env)(toScheduledEvent(controller), { controller, env, ctx })
+    await runScheduledHandler(resolveFromEnv(handler, env), toScheduledEvent(controller), { controller, env, ctx })
   }
 }

@@ -1,9 +1,11 @@
 import { inspect } from 'node:util'
 
+import { runInEventScope } from '@catalyst-ts/async-context'
 import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
 
+import { activeAuditRecord, addAuditDetail } from './active.ts'
 import { AuditableError, auditDetailOf } from './auditable_error.ts'
 import { type AuditSink, BufferedAuditor, InMemoryAuditSink, jsonLineAuditSink } from './auditor.ts'
 import { createAuditFilter } from './filter.ts'
@@ -138,7 +140,7 @@ describe('createAuditFilter', () => {
     }
   }
 
-  const setup = () => {
+  const setup = (target?: (request: Request) => Promise<Response>) => {
     const sink = new InMemoryAuditSink()
     const auditor = new BufferedAuditor({ sink, trigger: 'http' })
     const chain = new DefaultFilterChainBuilder<Request, Response, undefined>()
@@ -149,10 +151,13 @@ describe('createAuditFilter', () => {
           outcome: (response) => ({ status: response.statusCode < 400 ? 'Success' : 'Error' }),
         }),
       )
-      .setTarget(async (request) => {
-        if (request.fail !== undefined) throw request.fail
-        return new Response(201, { orderId: 'o-9' })
-      })
+      .setTarget(
+        target ??
+          (async (request) => {
+            if (request.fail !== undefined) throw request.fail
+            return new Response(201, { orderId: 'o-9' })
+          }),
+      )
       .build()
     return { sink, chain }
   }
@@ -180,5 +185,42 @@ describe('createAuditFilter', () => {
       details: [{ limit: 5 }],
     })
     expect(JSON.stringify(sink.entries)).not.toContain('A-1')
+  })
+
+  it('makes the record active, so the target adds details while it runs', async () => {
+    let late: Promise<boolean> | undefined
+    const { sink, chain } = setup(async (request) => {
+      expect(addAuditDetail({ step: 'checked' })).toBe(true)
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      expect(addAuditDetail({ step: 'stored' })).toBe(true)
+      // Work that continues after the event cannot add to the ended record
+      late = new Promise((resolve) => setTimeout(resolve, 5)).then(() => addAuditDetail({ step: 'late' }))
+      return new Response(200, { requestId: request.id })
+    })
+    const [first, second] = await Promise.all([
+      chain.execute({ id: 'r3' }, undefined),
+      chain.execute({ id: 'r4' }, undefined),
+    ])
+    expect([first.statusCode, second.statusCode]).toEqual([200, 200])
+    expect(await late).toBe(false)
+    expect(activeAuditRecord()).toBeUndefined()
+    expect(
+      sink.entries.map((entry) => [entry.requestId, entry.details.map((detail) => detail.step ?? detail.requestId)]),
+    ).toEqual([
+      ['r3', ['checked', 'stored', 'r3']],
+      ['r4', ['checked', 'stored', 'r4']],
+    ])
+  })
+
+  it('adds nothing without an active record', () => {
+    expect(addAuditDetail({ step: 'lost' })).toBe(false)
+  })
+
+  it('takes the correlation id of the event scope', async () => {
+    const { sink, chain } = setup()
+    await runInEventScope({ eventId: 'r5', trigger: 'http', correlationId: 'c-5' }, () =>
+      chain.execute({ id: 'r5' }, undefined),
+    )
+    expect(sink.entries[0]).toMatchObject({ requestId: 'r5', correlationId: 'c-5' })
   })
 })

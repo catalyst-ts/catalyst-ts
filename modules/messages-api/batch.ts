@@ -1,6 +1,10 @@
+import { type EventScope, runInEventScope } from '@catalyst-ts/async-context'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
+
 import type { BasicMessage } from './basic_message.ts'
 import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
 import { MessageDisposition, MessageResult, ProcessingStatus } from './message_result.ts'
+import { traceContextOf } from './trace_propagation.ts'
 
 /**
  * The result of one message of a batch.
@@ -49,10 +53,24 @@ const SKIPPED_AFTER_FAULT: MessageResult = Object.freeze({
   details: Object.freeze({ code: 'NotProcessed', message: 'An earlier message in the ordered batch failed' }),
 })
 
+/** The event scope of one message: its id, and the `correlationId` attribute when it has one. */
+function messageScope(message: BasicMessage<unknown, unknown>): EventScope {
+  const correlationId = (message.attributes as { correlationId?: unknown } | undefined)?.correlationId
+  return {
+    eventId: message.messageId,
+    trigger: 'message',
+    ...(typeof correlationId === 'string' ? { correlationId } : {}),
+  }
+}
+
 /**
  * Processes a batch of messages with a receiver, and reports the result of each message, so a channel can remove
  * the messages that succeeded and deliver only the failed messages again (partial batch failure). A receiver that
  * throws gives the result of {@link MessageResult.fromError}.
+ *
+ * Each message runs in its own event scope (its message id and correlation id, see `@catalyst-ts/async-context`),
+ * with the trace context of the sender as the active trace context when no tracing library gives one. The dead
+ * letter handler runs in the same scope.
  *
  * @example
  * ```typescript
@@ -79,12 +97,7 @@ export async function processBatch<Message extends BasicMessage<unknown, unknown
   const items: BatchItemResult<Message>[] = new Array(messages.length)
   let stopped = false
 
-  const processOne = async (index: number): Promise<void> => {
-    const message = messages[index]
-    if (stopped) {
-      items[index] = { message, result: SKIPPED_AFTER_FAULT, disposition: MessageDisposition.Retry }
-      return
-    }
+  const handleOne = async (message: Message): Promise<BatchItemResult<Message>> => {
     let result: MessageResult
     try {
       result = await target.onMessage(message)
@@ -99,8 +112,19 @@ export async function processBatch<Message extends BasicMessage<unknown, unknown
         disposition = MessageDisposition.Retry
       }
     }
-    items[index] = { message, result, disposition }
-    if (options.ordered === true && disposition === MessageDisposition.Retry) {
+    return { message, result, disposition }
+  }
+
+  const processOne = async (index: number): Promise<void> => {
+    const message = messages[index]
+    if (stopped) {
+      items[index] = { message, result: SKIPPED_AFTER_FAULT, disposition: MessageDisposition.Retry }
+      return
+    }
+    items[index] = await runInEventScope(messageScope(message), () =>
+      TraceContextAPI.with(traceContextOf(message), () => handleOne(message)),
+    )
+    if (options.ordered === true && items[index].disposition === MessageDisposition.Retry) {
       stopped = true
     }
   }

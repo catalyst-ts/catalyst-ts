@@ -1,8 +1,9 @@
+import { runInEventScope } from '@catalyst-ts/async-context'
 import { type TraceContext, TraceContextAPI } from '@catalyst-ts/trace-context'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type Logger, type LoggerFactoryProvider, LoggingAPI, Severity } from './api.ts'
-import { getLibraryLogger } from './library.ts'
+import { getLibraryLogger, withActiveAttributes, withLogAttributes } from './library.ts'
 
 function recordingProvider(): { provider: LoggerFactoryProvider; calls: unknown[][]; created: unknown[][] } {
   const calls: unknown[][] = []
@@ -96,5 +97,65 @@ describe('getLibraryLogger', () => {
       ['error', 'o', undefined, { context: { traceId: 'own' } }],
       ['debug', 'p', undefined, undefined],
     ])
+  })
+})
+
+describe('the attributes of the current event', () => {
+  afterEach(() => {
+    LoggingAPI.disable()
+  })
+
+  it('go to each record of a library logger, with the trace context of the caller', async () => {
+    const logger = getLibraryLogger('lib')
+    const { provider, calls } = recordingProvider()
+    LoggingAPI.setGlobalFactoryProvider(provider)
+    const caller = { traceId: 'a'.repeat(32), spanId: 'b'.repeat(16), traceFlags: 1 }
+
+    await runInEventScope({ eventId: 'r-1', trigger: 'http', correlationId: 'c-1' }, async () => {
+      await TraceContextAPI.with(caller, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 1))
+        logger.info('in the event')
+      })
+    })
+    logger.info('outside')
+
+    expect(calls).toEqual([
+      [
+        'info',
+        'in the event',
+        undefined,
+        {
+          attributes: {
+            'catalyst.event.id': 'r-1',
+            'catalyst.event.trigger': 'http',
+            'catalyst.event.correlation_id': 'c-1',
+          },
+          context: { traceId: caller.traceId, spanId: caller.spanId, traceFlags: 1 },
+        },
+      ],
+      ['info', 'outside', undefined, undefined],
+    ])
+  })
+
+  it('merge nested withLogAttributes, and the attributes of the caller win', async () => {
+    const info = await runInEventScope({ eventId: 'm-1', trigger: 'message' }, async () =>
+      withLogAttributes({ orderId: 'o-1', step: 'outer' }, async () =>
+        withLogAttributes({ step: 'inner' }, async () => {
+          await new Promise((resolve) => setTimeout(resolve, 1))
+          return withActiveAttributes({ attributes: { orderId: 'given' } })
+        }),
+      ),
+    )
+    expect(info?.attributes).toEqual({
+      'catalyst.event.id': 'm-1',
+      'catalyst.event.trigger': 'message',
+      orderId: 'given',
+      step: 'inner',
+    })
+  })
+
+  it('work without an event scope', () => {
+    expect(withLogAttributes({ a: 1 }, () => withActiveAttributes())).toEqual({ attributes: { a: 1 } })
+    expect(withActiveAttributes()).toBeUndefined()
   })
 })

@@ -9,6 +9,7 @@ import {
   sqsEvent,
 } from './testing.ts'
 import type { RawHttpHandler } from '@catalyst-ts/http-api'
+import { withActiveAttributes } from '@catalyst-ts/logger-api'
 import { type BasicMessage, MessageResult } from '@catalyst-ts/messages-api'
 import type { ScheduledEvent } from '@catalyst-ts/runtime'
 import type {
@@ -216,8 +217,10 @@ describe('lambdaSnsHandler and lambdaEventBridgeHandler', () => {
 describe('lambdaScheduleHandler and lambdaHandler', () => {
   it('runs a scheduled task with the event and the invocation', async () => {
     const runs: [ScheduledEvent, LambdaInvocation][] = []
+    const ids: unknown[] = []
     const handler = lambdaScheduleHandler(async (event, invocation) => {
       runs.push([event, invocation])
+      ids.push(withActiveAttributes()?.attributes?.['catalyst.event.id'])
     })
     const time = new Date('2026-12-19T10:00:00Z')
     await handler(scheduledRuleEvent('nightly', time), context)
@@ -227,6 +230,8 @@ describe('lambdaScheduleHandler and lambdaHandler', () => {
       { scheduledTime: time, name: 'cleanup' },
     ])
     expect(runs[0][1].context).toBe(context)
+    // Each run has the request id of the invocation as its event id
+    expect(ids).toEqual(['aws-1', 'aws-1'])
   })
 
   it('sends each event to the handler of its kind', async () => {

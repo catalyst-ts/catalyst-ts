@@ -14,6 +14,7 @@ import {
   type LoggerFactoryProvider,
   type LoggerOptions,
   Severity,
+  withActiveAttributes,
 } from '@catalyst-ts/logger-api'
 
 /**
@@ -108,7 +109,8 @@ class OtelLogger implements Logger {
       severityNumber: severity.bottom,
       severityText: severity.text,
       body: message instanceof Error ? message.message : message,
-      attributes: { ...this.#attributes, ...eventInfo?.attributes, ...fields },
+      // The attributes of the current event, as a library logger adds them
+      attributes: { ...this.#attributes, ...withActiveAttributes(eventInfo)?.attributes, ...fields },
       ...(exception === undefined ? {} : { exception }),
       ...(eventInfo?.observedTimestamp === undefined
         ? {}

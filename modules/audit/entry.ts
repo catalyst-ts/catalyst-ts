@@ -26,7 +26,10 @@ export type AuditStatus = 'Success' | 'Error' | (string & {})
 export interface AuditStart {
   /** The id of this request or message delivery. */
   readonly requestId: string
-  /** The id that links the records of one business transaction across services. */
+  /**
+   * The id that links the records of one business transaction across services. Without it, `BufferedAuditor` takes
+   * the correlation id of the current event scope from `@catalyst-ts/async-context`.
+   */
   readonly correlationId?: string
   readonly messageId?: string
   /** The route, channel or operation name, for example `GET /orders/{id}`. */

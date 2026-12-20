@@ -1,0 +1,34 @@
+{
+  "name": "@catalyst-ts/async-context",
+  "version": "0.5.0",
+  "description": "Values for one chain of async work (AsyncContext and AsyncLocalStorage), and the scope of each event, with no dependencies",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
+    "directory": "modules/async-context"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

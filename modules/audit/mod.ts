@@ -4,6 +4,7 @@
  *
  * @module
  */
+export * from './active.ts'
 export * from './auditable_error.ts'
 export * from './auditor.ts'
 export * from './entry.ts'

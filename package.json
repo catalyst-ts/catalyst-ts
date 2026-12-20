@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "workspaces": [
+    "modules/async-context",
     "modules/audit",
     "modules/cache",
     "modules/filters",

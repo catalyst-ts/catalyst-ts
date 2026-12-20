@@ -8,6 +8,35 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+### Added
+
+- async-context (new package): context variables with the shape of the TC39 `AsyncContext.Variable`
+  (`createContextVariable`, `sharedContextVariable`), on `AsyncContext` or `AsyncLocalStorage`, with no error on a
+  runtime without either. The event scope (`runInEventScope`, `activeEventScope`, `onEventScopeEnd`) holds the id, the
+  trigger and the correlation id of each request, message and scheduled run. See `docs/design/async-context.md`.
+- audit: `addAuditDetail()` adds a detail to the active audit record from anywhere in the handler, and
+  `activeAuditRecord()` gives the record.
+- logger-api: `withLogAttributes()` adds attributes to each record of a part of the work. `withActiveContext()` and
+  `withActiveAttributes()` add the attributes of the current event.
+- trace-context: `TraceContextAPI.with()` makes the trace context of the caller active.
+- runtime: `runScheduledHandler()` runs a scheduled handler in an event scope.
+
+### Changed
+
+- http-controller: `httpHandler` runs the chain in the event scope of the request, with its `traceparent` as the
+  active trace context when no tracing library gives one.
+- messages-api: `processBatch` runs each message, and its dead letter handler, in the event scope of the message, with
+  the trace context of the sender as the active trace context when no tracing library gives one.
+- runtime-lambda, runtime-cloudflare, runtime-node: the scheduled handlers run each run in an event scope.
+- trace-context: `TraceContextAPI.active()` gives the trace context of the caller when the provider has no active
+  span. So without OpenTelemetry, logs, audit records and outgoing messages keep the trace id of the caller.
+- logger-api, otel: each log record gets `catalyst.event.id`, `catalyst.event.trigger` and
+  `catalyst.event.correlation_id` of the current event, and the attributes of `withLogAttributes()`.
+- audit: the audit filter makes the record active while the target runs. `BufferedAuditor` takes the correlation id
+  of the event scope when the start has none.
+- registry: `locate()` without an event uses the current event scope, and destroys the Event-scoped instances of that
+  event when it ends. The resolution chain uses `async-context`, so the registry no longer imports `node:async_hooks`.
+
 ### Fixed
 
 - logger-api, registry, filters: the global state is on `globalThis` under a `Symbol.for` key, as in trace-context.

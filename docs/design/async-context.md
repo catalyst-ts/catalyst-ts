@@ -1,6 +1,7 @@
 # Design note: async context
 
-Status: proposal. Not implemented.
+Status: implemented (option C), not released yet. The section "Changes from the proposal" lists what is different
+from the first version of this note.
 
 ## Problem
 
@@ -45,7 +46,7 @@ continuation runs. So the value follows the cause of the work, not the order of 
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Node (and Lambda)  | Stable. Node 24 and later use `AsyncContextFrame`, which is cheap. Node 22 uses promise hooks, which cost a little on each promise. |
 | Cloudflare Workers | With `nodejs_compat` (on by default since compatibility date 2026-08-04) or `nodejs_als`. No `enterWith()` and no `disable()`.      |
-| Deno, Bun          | Through `node:async_hooks`.                                                                                                         |
+| Deno, Bun          | Through `node:async_hooks` (not tested by catalyst).                                                                                |
 | Browsers           | No.                                                                                                                                 |
 
 The standard form is the TC39 proposal `AsyncContext` (`AsyncContext.Variable` with `run()` and `get()`). It is at
@@ -59,7 +60,7 @@ Pitfalls:
 - Work that is not awaited (a timer, `waitUntil()`) keeps the context after the event ends.
 - Two copies of one package have two storage objects. The writer and the reader must share one.
 
-## Proposal
+## Design
 
 ### 0. One pattern for shared state
 
@@ -69,24 +70,26 @@ The framework has two kinds of shared state, and both use one pattern:
   `Symbol.for('@catalyst-ts/<package>.<name>')`. `TraceContextAPI`, `LoggingAPI`, `RegistryAPI` and the error routes
   of the filters do this. With two copies of a package in one application (two versions, or an ESM and a CommonJS
   copy), both copies use the same state.
-- **Event state** (this note): a context variable, also found by `Symbol.for`, so two copies share it too.
+- **Event state** (this note): a context variable from `sharedContextVariable(name)`, also kept on `globalThis`, so
+  two copies share it too.
 
 A package never keeps shared state in a plain module variable.
 
-### 1. A small package: `@catalyst-ts/async-context`
+### 1. The package `@catalyst-ts/async-context`
 
 It has no dependencies, and it has the shape of `AsyncContext.Variable`:
 
 ```ts
 export interface ContextVariable<T> {
-  /** Runs fn with the value. */
   run<R>(value: T, fn: () => R): R
-  /** The value of the current context, or undefined. */
   get(): T | undefined
 }
 
+/** A variable for one module or object, for example the resolution chain of one registry. */
+export function createContextVariable<T>(): ContextVariable<T>
+
 /** One variable for each name in the process. Two copies of a package get the same variable. */
-export function contextVariable<T>(name: string): ContextVariable<T>
+export function sharedContextVariable<T>(name: string): ContextVariable<T>
 
 /** False when the runtime has no async context. Then get() always gives undefined. */
 export const asyncContextSupported: boolean
@@ -94,88 +97,119 @@ export const asyncContextSupported: boolean
 
 Rules:
 
-- The implementation uses `globalThis.AsyncContext.Variable` when the runtime has it, and `AsyncLocalStorage`
-  otherwise. When neither is there, `run()` only calls `fn`, and `get()` gives undefined. It never uses a fallback
-  that works only for synchronous code, because that gives wrong values to concurrent events.
-- The variables are kept on `globalThis` under `Symbol.for(name)`, so two copies of a package share them.
+- It uses `globalThis.AsyncContext.Variable` when the runtime has it, and `AsyncLocalStorage` otherwise. When neither
+  is there, `run()` only calls `fn`, and `get()` gives undefined. It never uses a fallback that works only for
+  synchronous code, because that gives wrong values to concurrent events.
+- It gets `AsyncLocalStorage` with `process.getBuiltinModule('node:async_hooks')`, not with an import. So the import
+  of the package never fails on a runtime without `node:async_hooks`. Node has it from 22.3, and workerd has it with
+  `nodejs_compat` (the e2e Workers project tests this).
 - Only `run()`. No `enterWith()`: Workers does not have it, and it leaks values.
-- Open question: import `node:async_hooks` statically (simple; the registry does this today), or get it with
-  `process.getBuiltinModule('node:async_hooks')` (no load error on a runtime without it). The prototype must check
-  `getBuiltinModule` on Workers, Deno and Bun.
 
-The registry uses `AsyncLocalStorage` directly today for its resolution chain. It moves to this package, so only one
-package touches `node:async_hooks`.
+The registry used `AsyncLocalStorage` directly for its resolution chain. It now uses `createContextVariable()`, so
+no package imports `node:async_hooks`.
 
-### 2. Who sets values, and who reads them
+### 2. The event scope
 
-The rule: a value is set by an `around` filter (or by a runtime adapter) with `run(value, () => next(event))`. Other
-code only reads.
-
-| Variable               | Set by                                            | Read by                                                        |
-| ---------------------- | ------------------------------------------------- | -------------------------------------------------------------- |
-| Event scope            | The runtime adapters, for each event              | Logger (attributes), senders (correlation id), registry, audit |
-| Incoming trace context | The runtime adapters, from the request or message | `TraceContextAPI` fallback provider                            |
-| Audit record           | The audit filter                                  | `addAuditDetail()` anywhere in the handler                     |
-| Log attributes         | `withLogAttributes(attributes, fn)`               | The library logger                                             |
-
-The **event scope** is a small, frozen object:
+The package also keeps the scope of each event:
 
 ```ts
 interface EventScope {
-  readonly eventId: string // the request id or the message delivery id
+  readonly eventId: string // the request id, the message id or the id of the scheduled run
+  readonly trigger: 'http' | 'message' | 'schedule' | (string & {})
   readonly correlationId?: string
-  readonly trigger: string // http, queue, schedule, ...
 }
+
+function runInEventScope<R>(scope: EventScope, fn: () => Promise<R>): Promise<R>
+function activeEventScope(): EventScope | undefined
+function onEventScopeEnd(callback: () => void | Promise<void>): boolean
 ```
 
-### 3. The changes in each module
+`onEventScopeEnd()` adds a callback that runs when the event ends, the last one first, also when the event fails. The
+registry uses it to destroy the Event-scoped instances. A callback that throws does not fail the event; it writes its
+own errors to the log.
 
-**audit** (the reason for this note)
+### 3. Who sets values, and who reads them
+
+A value is set with `run()` by a runtime entry point or by an `around` filter. Other code only reads.
+
+| Variable               | Set by                                                                | Read by                                                  |
+| ---------------------- | --------------------------------------------------------------------- | -------------------------------------------------------- |
+| Event scope            | `httpHandler`, `processBatch`, `runScheduledHandler`                  | Logger (attributes), registry, audit (correlation id)    |
+| Incoming trace context | `httpHandler` (from `traceparent`), `processBatch` (from the message) | `TraceContextAPI.active()` when the provider has no span |
+| Audit record           | The audit filter                                                      | `addAuditDetail()` anywhere in the handler               |
+| Log attributes         | `withLogAttributes(attributes, fn)`                                   | The library logger and the OpenTelemetry logger          |
+
+The entry points are runtime-neutral, so each runtime gets the scope with no code of its own:
+
+- `httpHandler` (`http-controller`): every HTTP runtime calls it. The scope is the request id and the correlation id
+  of the request (`x-request-id`, `x-correlation-id`).
+- `processBatch` (`messages-api`): every queue and topic adapter calls it. Each message has its own scope: its message
+  id, and its `correlationId` attribute when it has one. The dead letter handler runs in the same scope.
+- `runScheduledHandler` (`runtime`): the scheduled handlers of Lambda (the id is the request id of the invocation),
+  Workers and the Node scheduler (a random id) call it.
+
+### 4. The changes in each module
+
+**audit**
 
 - The filter runs `next()` with the record active.
-- `addAuditDetail(detail)` adds a detail to the active record. Without an active record it does nothing, or throws
-  when the auditor is strict. A call after the record ended writes a warning to the log and does not throw, because
-  the work is not part of the event any more.
+- `addAuditDetail(detail)` adds a detail to the active record. It returns false and writes a warning to the log when
+  there is no active record, or when the record has ended (work that continues after the event).
+- `activeAuditRecord()` gives the record itself.
+- `BufferedAuditor.start()` takes the correlation id of the event scope when the start has none, as it takes the
+  trace context.
 - The result and `AuditableError` stay as ways to give details.
 
 **logger-api**
 
-- The library logger adds the event scope and the log attributes to each record, as it adds the trace context
-  today (`withActiveTraceContext` becomes `withActiveContext`).
+- The library logger adds the attributes of the event to each record: `catalyst.event.id`, `catalyst.event.trigger`
+  and `catalyst.event.correlation_id`, and the attributes of `withLogAttributes()`. The attributes that the caller
+  gives win. `withActiveContext()` does this and adds the trace context; `withActiveAttributes()` adds only the
+  attributes. The OpenTelemetry logger calls `withActiveAttributes()` too, so the records of a logger that the
+  application uses directly have them.
 - `withLogAttributes({ orderId }, fn)` adds attributes for a part of the work. Nested calls merge.
-- Separate fix: `LoggingAPI` keeps its provider in a module variable. With two copies of `logger-api`, the library
-  logs of one copy go to the no-op logger. Keep it on `globalThis` with `Symbol.for`, as `TraceContextAPI` does.
 
 **trace-context**
 
-- Without OpenTelemetry, the runtime adapters make the incoming trace context active. A default provider gives it.
-  So logs, audit records and outgoing messages keep the trace id of the caller.
-- With OpenTelemetry, its provider replaces the default, as today.
-
-**messages-api**
-
-- `withMessageTraceContext` already fills the trace fields of an outgoing message from the active context. A
-  sender also fills `correlationId` from the event scope when the message has none.
+- `TraceContextAPI.with(traceContext, fn)` runs `fn` with the trace context of the caller. `active()` gives the context
+  of the provider first, and this context when the provider has none (no OpenTelemetry, or no active span).
+- So without OpenTelemetry, logs, audit records and outgoing messages keep the trace id of the caller, also across a
+  queue: the sender adds it to the message, and `processBatch` makes it active in the receiver.
 
 **registry**
 
-- `locate()` without `event` uses the event scope, so a handler does not pass the event to each call. An explicit
-  `event` still wins.
+- `locate()` without an event uses the event scope. The Event-scoped instances of that event are destroyed when the
+  event ends. An explicit event still wins, and its caller still destroys its instances.
+- When the event type of the registry has more fields than the event scope, the caller gives the event.
+- While an Application-scoped component is created, `locate()` does not use the event scope. Otherwise a singleton
+  that is created in the first request would keep the Event-scoped instance of that request, after its destruction.
+  So that `locate()` still fails, as before.
+- Without an async context in the runtime, the resolution chain is not kept, so a circular dependency is not found by
+  name: the creation timeout stops it.
 
-**runtime-lambda, runtime-cloudflare, runtime-node**
-
-- Each adapter runs the handler inside the event scope and the incoming trace context. This covers every trigger
-  (HTTP, queue, schedule), with no filter to configure.
-
-### 4. What does not go in the async context
+### 5. What does not go in the async context
 
 The async context is for observability and for scoping. It is not for inputs that decide business behavior, because
 hidden inputs make code hard to test and to read.
 
 - **The principal stays on the request.** An authorization decision must use a principal that the code can see. If a
-  wrong context gave the wrong principal, the result is a security failure, not a missing log field. The event scope
-  can hold a reference for logs and audit records (`User:ann`), never the principal object or a token.
+  wrong context gave the wrong principal, the result is a security failure, not a missing log field.
 - **The tenant, the configuration and the dependencies** stay explicit (arguments, the registry, `fromEnv`).
+
+## Changes from the proposal
+
+1. **The entry points set the scope, not each runtime adapter.** `httpHandler`, `processBatch` and
+   `runScheduledHandler` are shared by all runtimes, so the scope is in three places, not in nine.
+2. **A sender does not fill `correlationId` from the event scope.** In `messages-api`, `correlationId` is the EIP
+   Correlation Identifier: a reply has the `correlationId` of its request, and a request without one gets its own
+   `messageId`. If a sender filled it from the HTTP correlation id, the reply of a request-reply would have the wrong
+   id, and the requester would not find it. The trace context, which flows by itself, links the work across
+   services. An application that also wants its business correlation id on a message sets the attribute (the Phase 1
+   test app does).
+3. **No strict mode in `addAuditDetail()`.** It returns false and writes a warning, so the caller decides.
+4. **The open question is closed:** `process.getBuiltinModule()`, tested in Node and in workerd.
+5. **Event-scoped components need a cleanup.** The proposal did not say who destroys the instances of an implicit
+   event. `onEventScopeEnd()` was added for this.
 
 ## Candidates for later
 
@@ -183,24 +217,11 @@ hidden inputs make code hard to test and to read.
   CPU limit) in the event scope, so a repository or an HTTP client can stop in time.
 - **Work after the response.** On Workers, a library could call `ctx.waitUntil()` (for example for an audit flush)
   without the execution context as an argument. Lambda has no equal, so this needs a neutral interface first.
+- **The business correlation id on messages**, apart from the EIP `correlationId`, for example as a W3C `baggage`
+  entry, if the trace id is not enough.
 
-## Options
+## Options (as decided)
 
-- **A. No async context.** Keep the facts explicit. Document that audit details come only at the end, and that the
-  code must copy the trace context and the correlation id by hand.
-- **B. Async context only in audit.** The smallest change, but logger, trace context and senders keep their
-  problems, and later each package adds its own mechanism.
-- **C. One shared package, used by all modules (recommended).** One mechanism, one place to change when `AsyncContext`
-  is standard, and the facts flow to logs, audit records and messages with no code in the handler.
-
-## Plan for C
-
-1. `async-context` package, with tests on Node and on Workers (the e2e Workers project).
-2. Move the registry resolution chain to it.
-3. `logger-api`: provider on `globalThis`; event scope and `withLogAttributes`.
-4. Runtime adapters: event scope and incoming trace context.
-5. `audit`: active record and `addAuditDetail()`.
-6. `messages-api`: correlation id from the event scope.
-7. `registry`: event from the event scope.
-8. The Phase 1 test app drops its hand-copied correlation id and trace context, and the tests check that they still
-   arrive.
+- **A. No async context.** Keep the facts explicit.
+- **B. Async context only in audit.**
+- **C. One shared package, used by all modules.** Chosen.

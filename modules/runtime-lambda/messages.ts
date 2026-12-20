@@ -8,7 +8,7 @@ import {
   processBatch,
   type ReceiverFn,
 } from '@catalyst-ts/messages-api'
-import type { ScheduledHandler } from '@catalyst-ts/runtime'
+import { runScheduledHandler, type ScheduledHandler } from '@catalyst-ts/runtime'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { Context, EventBridgeEvent, SNSEvent, SQSBatchResponse, SQSEvent } from 'aws-lambda'
 import { awsEventSource } from './event_source.ts'
@@ -161,7 +161,7 @@ export function lambdaScheduleHandler(
   handler: ScheduledHandler<LambdaInvocation>,
 ): (event: EventBridgeEvent<'Scheduled Event', unknown> | SchedulerInput, context: Context) => Promise<void> {
   return async (event, context) => {
-    await handler(toScheduledEvent(event), { event, context })
+    await runScheduledHandler(handler, toScheduledEvent(event), { event, context }, context.awsRequestId)
   }
 }
 

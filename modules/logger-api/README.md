@@ -1,7 +1,9 @@
 # @catalyst-ts/logger-api
 
 A logging API based on the OpenTelemetry Log Data Model, with a no-op default provider. Libraries log through a lazy
-library logger; the application sets the provider. Each record gets the active trace context.
+library logger; the application sets the provider. Each record gets the active trace context, and the attributes of
+the current event: `catalyst.event.id`, `catalyst.event.trigger` and `catalyst.event.correlation_id` (see
+`@catalyst-ts/async-context`), and the attributes of `withLogAttributes()`.
 
 ## Install
 
@@ -12,7 +14,13 @@ npm install @catalyst-ts/logger-api
 ## Example
 
 ```ts
-import { getLibraryLogger, type Logger, LoggingAPI } from '@catalyst-ts/logger-api'
+import {
+  type EventInformation,
+  getLibraryLogger,
+  type Logger,
+  LoggingAPI,
+  withLogAttributes,
+} from '@catalyst-ts/logger-api'
 
 // In a library: get the logger at import time
 const logger = getLibraryLogger('@example/orders')
@@ -20,8 +28,8 @@ const logger = getLibraryLogger('@example/orders')
 // In the application: send the logs somewhere, here to the console
 const write =
   (level: string) =>
-  (message: unknown, details?: unknown): void =>
-    console.log(level, message, details ?? '')
+  (message: unknown, details?: unknown, eventInfo?: EventInformation): void =>
+    console.log(level, message, details ?? '', eventInfo?.attributes ?? '')
 const consoleLogger: Logger = {
   trace: write('TRACE'),
   debug: write('DEBUG'),
@@ -29,11 +37,16 @@ const consoleLogger: Logger = {
   warn: write('WARN'),
   error: write('ERROR'),
   fatal: write('FATAL'),
-  write: (severity, message, details) => write(severity.text)(message, details),
+  write: (severity, message, details, eventInfo) => write(severity.text)(message, details, eventInfo),
 }
 LoggingAPI.setGlobalFactoryProvider({ getLoggerFactory: () => ({ createLogger: () => consoleLogger }) })
 
 logger.info('Order placed', { orderId: 'o-1' })
+
+// Attributes for each record of a part of the work, also after await
+await withLogAttributes({ orderId: 'o-2' }, async () => {
+  logger.info('Order placed') // has orderId
+})
 ```
 
 ## More

@@ -1,5 +1,5 @@
 import { HttpApiRequest, HttpApiResponse, type RawHttpRequest } from '@catalyst-ts/http-api'
-import { getLibraryLogger, LoggingAPI, Severity } from '@catalyst-ts/logger-api'
+import { getLibraryLogger, LoggingAPI, Severity, withLogAttributes } from '@catalyst-ts/logger-api'
 import { type BasicMessage, MessageResult, withMessageTraceContext } from '@catalyst-ts/messages-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { context, propagation, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
@@ -218,6 +218,16 @@ describe('OtelLoggerFactoryProvider', () => {
     expect(crashed.body).toBe('crashed')
     expect(crashed.attributes['exception.message']).toBe('crashed')
     expect(count.attributes).toEqual({ details: 3 })
+  })
+
+  it('adds the attributes of the current event, and the details win', async () => {
+    const logger = new OtelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
+    await withLogAttributes({ orderId: 'o-1', step: 'outer' }, async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      logger.info('placed', { step: 'detail' })
+    })
+    const [placed] = logRecords.getFinishedLogRecords()
+    expect(placed.attributes).toEqual({ orderId: 'o-1', step: 'detail' })
   })
 })
 

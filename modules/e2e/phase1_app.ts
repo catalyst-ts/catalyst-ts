@@ -16,9 +16,9 @@ import {
   MessageDispatcher,
   MessageResult,
   type MessageSender,
-  traceContextOf,
 } from '@catalyst-ts/messages-api'
 import { Controller, mapping } from '@catalyst-ts/stereotypes'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
 export interface Order {
   readonly id: string
@@ -77,9 +77,8 @@ class OrderController {
     await this.#ports.orders.put(order)
     await this.#ports.commands.sendMessage({
       body: { command: 'PlaceOrder', parameters: order },
+      // The sender takes the trace context of the request from the event (no code here)
       attributes: { correlationId: request.correlationId },
-      // The trace of the caller continues in the receiver
-      ...(request.traceContext === undefined ? {} : { traceContext: request.traceContext }),
     })
     return { statusCode: 202, headers: { Location: [`/v1/orders/${order.id}`] }, body: order }
   }
@@ -118,7 +117,8 @@ export function createApp(ports: Ports): Application {
       if (current?.status === 'placed') {
         return MessageResult.skipped('already placed')
       }
-      const traceId = traceContextOf(message)?.traceId
+      // The trace context of the sender is active in the receiver (no tracing library needed)
+      const traceId = TraceContextAPI.active()?.traceId
       await ports.orders.put({ ...parameters, status: 'placed', ...(traceId === undefined ? {} : { traceId }) })
       return MessageResult.success()
     })

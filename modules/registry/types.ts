@@ -269,9 +269,15 @@ export interface Registry<E extends EventContext = EventContext> {
   getMetadata: (key: ComponentKey) => RegistrationMetadata | undefined
   /**
    * Locates and returns an instance from the registry.
+   *
+   * Without an event, it uses the scope of the current event (`activeEventScope()` of `@catalyst-ts/async-context`),
+   * which has `eventId`, `trigger` and `correlationId`. The Event-scoped instances of that event are destroyed when
+   * the event ends. When the event type of the registry has more fields, give the event. While an Application-scoped
+   * component is created, the event scope is not used, so a singleton cannot keep an instance of one event.
+   *
    * @template T - The type of instance to locate
    * @param key - The key to locate
-   * @param event - Optional event context
+   * @param event - The event. The default is the scope of the current event.
    */
   locate: (<T = unknown>(key: ComponentKey, event?: E) => Promise<T>) &
     (<T = unknown>(options: LocateOptions<E>) => Promise<T>)

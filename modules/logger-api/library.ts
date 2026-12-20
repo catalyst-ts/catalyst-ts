@@ -1,6 +1,14 @@
+import { activeEventScope, sharedContextVariable } from '@catalyst-ts/async-context'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
-import type { EventInformation, Logger, LoggerFactoryProvider, LoggerOptions, Severity } from './api.ts'
+import type {
+  EventAttributes,
+  EventInformation,
+  Logger,
+  LoggerFactoryProvider,
+  LoggerOptions,
+  Severity,
+} from './api.ts'
 import { LoggingAPI } from './api.ts'
 
 /**
@@ -33,13 +41,73 @@ export function withActiveTraceContext(eventInfo?: EventInformation): EventInfor
   return { ...eventInfo, context: { traceId, spanId, traceFlags } }
 }
 
+const logAttributes = sharedContextVariable<EventAttributes>('@catalyst-ts/logger-api.attributes')
+
+/**
+ * Runs a function with attributes for each log record that the function writes, also after `await`, for example the
+ * id of the order that the function changes. Nested calls merge the attributes; the inner value of an attribute wins.
+ *
+ * @example
+ * ```typescript
+ * await withLogAttributes({ orderId: order.id }, async () => {
+ *   logger.info('Placing the order') // has orderId
+ *   await payments.charge(order)
+ * })
+ * ```
+ *
+ * @param attributes - The attributes
+ * @param fn - The function
+ * @returns The result of the function
+ */
+export function withLogAttributes<R>(attributes: EventAttributes, fn: () => R): R {
+  return logAttributes.run({ ...logAttributes.get(), ...attributes }, fn)
+}
+
+/**
+ * Adds the attributes of the current event to the event information of a log record: `catalyst.event.id`,
+ * `catalyst.event.trigger` and `catalyst.event.correlation_id` from the event scope (see `@catalyst-ts/async-context`),
+ * and the attributes of {@link withLogAttributes}. The attributes that the caller gave win. A library logger calls
+ * it on each write. Call it in a logger implementation that is used without a library logger.
+ *
+ * @param eventInfo - The event information that the caller gave
+ * @returns The event information with the attributes, or the same value when there is nothing to add
+ */
+export function withActiveAttributes(eventInfo?: EventInformation): EventInformation | undefined {
+  const scope = activeEventScope()
+  const added = logAttributes.get()
+  if (scope === undefined && added === undefined) {
+    return eventInfo
+  }
+  const attributes: EventAttributes = {}
+  if (scope !== undefined) {
+    attributes['catalyst.event.id'] = scope.eventId
+    attributes['catalyst.event.trigger'] = scope.trigger
+    if (scope.correlationId !== undefined) {
+      attributes['catalyst.event.correlation_id'] = scope.correlationId
+    }
+  }
+  return { ...eventInfo, attributes: { ...attributes, ...added, ...eventInfo?.attributes } }
+}
+
+/**
+ * Adds the active trace context ({@link withActiveTraceContext}) and the attributes of the current event
+ * ({@link withActiveAttributes}) to the event information of a log record.
+ *
+ * @param eventInfo - The event information that the caller gave
+ * @returns The event information with the trace context and the attributes
+ */
+export function withActiveContext(eventInfo?: EventInformation): EventInformation | undefined {
+  return withActiveTraceContext(withActiveAttributes(eventInfo))
+}
+
 /**
  * A logger for library code. A library gets its logger at import time, before the application sets the global
  * logger factory provider. So this logger finds its real logger lazily: on each call it checks the global provider,
  * and when the provider changed, it creates a new logger from the new provider. Until the application sets a
  * provider, the calls go to the no-op logger.
  *
- * On each call it adds the active trace context to the record, when the caller gave none.
+ * On each call it adds the active trace context to the record, when the caller gave none, and the attributes of the
+ * current event (see {@link withActiveContext}).
  *
  * Do not create this class directly. Use {@link getLibraryLogger}.
  */
@@ -67,31 +135,31 @@ class LibraryLogger implements Logger {
   }
 
   trace(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().trace(message, details, withActiveTraceContext(eventInfo))
+    this.#logger().trace(message, details, withActiveContext(eventInfo))
   }
 
   debug(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().debug(message, details, withActiveTraceContext(eventInfo))
+    this.#logger().debug(message, details, withActiveContext(eventInfo))
   }
 
   info(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().info(message, details, withActiveTraceContext(eventInfo))
+    this.#logger().info(message, details, withActiveContext(eventInfo))
   }
 
   warn(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().warn(message, details, withActiveTraceContext(eventInfo))
+    this.#logger().warn(message, details, withActiveContext(eventInfo))
   }
 
   error(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().error(message, details, withActiveTraceContext(eventInfo))
+    this.#logger().error(message, details, withActiveContext(eventInfo))
   }
 
   fatal(message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().fatal(message, details, withActiveTraceContext(eventInfo))
+    this.#logger().fatal(message, details, withActiveContext(eventInfo))
   }
 
   write(severity: Severity, message: unknown, details?: unknown, eventInfo?: EventInformation): void {
-    this.#logger().write(severity, message, details, withActiveTraceContext(eventInfo))
+    this.#logger().write(severity, message, details, withActiveContext(eventInfo))
   }
 }
 

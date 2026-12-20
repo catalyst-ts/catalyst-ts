@@ -1,3 +1,5 @@
+import { sharedContextVariable } from '@catalyst-ts/async-context'
+
 import type { TraceContext } from './trace_context.ts'
 
 /**
@@ -23,6 +25,9 @@ const NOOP: TraceContextProvider = { active: () => undefined }
 // The provider is kept on globalThis, so that two copies of this package in one process share it
 const KEY = Symbol.for('@catalyst-ts/trace-context.provider')
 const store = globalThis as { [KEY]?: TraceContextProvider }
+
+// The trace context of the caller of the current event, set by the runtime entry points
+const incoming = sharedContextVariable<TraceContext>('@catalyst-ts/trace-context.incoming')
 
 /**
  * Access to the global {@link TraceContextProvider}. The core modules use it to get the active trace context for
@@ -63,16 +68,34 @@ export const TraceContextAPI = {
   },
 
   /**
-   * Returns the active trace context of the global provider. A provider that throws counts as no active context.
+   * Returns the active trace context of the global provider. When the provider has none (or there is no provider),
+   * it returns the trace context of the caller of the current event (see {@link TraceContextAPI.with}). A provider
+   * that throws counts as no active context.
    *
    * @returns The active trace context, or undefined
    */
   active(): TraceContext | undefined {
+    let active: TraceContext | undefined
     try {
-      return TraceContextAPI.getProvider().active()
+      active = TraceContextAPI.getProvider().active()
     } catch {
-      return undefined
+      active = undefined
     }
+    return active ?? incoming.get()
+  },
+
+  /**
+   * Runs a function with the trace context of the caller (from `traceparent` of a request or the propagation fields
+   * of a message) as the active trace context, when the provider has none. So logs, audit records and outgoing
+   * messages keep the trace id of the caller without OpenTelemetry. The runtime entry points (`httpHandler` and
+   * `processBatch`) call it for each event.
+   *
+   * @param traceContext - The trace context of the caller. When it is undefined, the function runs without one.
+   * @param fn - The function
+   * @returns The result of the function
+   */
+  with<R>(traceContext: TraceContext | undefined, fn: () => R): R {
+    return traceContext === undefined ? fn() : incoming.run(traceContext, fn)
   },
 
   /**

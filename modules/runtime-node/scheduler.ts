@@ -1,5 +1,5 @@
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
-import type { ScheduledEvent, ScheduledHandler } from '@catalyst-ts/runtime'
+import { runScheduledHandler, type ScheduledEvent, type ScheduledHandler } from '@catalyst-ts/runtime'
 import { type CronExpression, nextCronTime, parseCron } from './cron.ts'
 
 const logger = getLibraryLogger('@catalyst-ts/runtime-node')
@@ -162,7 +162,7 @@ export class LocalScheduler<Context = undefined> {
     }
     entry.running = (async () => {
       try {
-        await entry.schedule.run(this.#event(entry, scheduledTime), this.#context)
+        await runScheduledHandler(entry.schedule.run, this.#event(entry, scheduledTime), this.#context)
       } catch (error) {
         logger.error('A scheduled run failed', { schedule: name, error })
       } finally {

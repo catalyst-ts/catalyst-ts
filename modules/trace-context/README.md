@@ -1,8 +1,10 @@
 # @catalyst-ts/trace-context
 
 The W3C Trace Context of a span, `traceparent` and `tracestate` parse and format, and a global provider of the
-active trace context. It has no dependencies: an OpenTelemetry adapter sets the provider, and the other catalyst
-modules read it for logs, messages, audit records and error responses.
+active trace context. It needs no tracing library: an OpenTelemetry adapter sets the provider, and the other catalyst
+modules read it for logs, messages, audit records and error responses. Without a provider, the trace context of the
+caller of each event (from `traceparent`, or the propagation fields of a message) is active, so the trace id goes on
+to logs and outgoing messages.
 
 ## Install
 

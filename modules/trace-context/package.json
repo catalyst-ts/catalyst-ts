@@ -1,7 +1,7 @@
 {
   "name": "@catalyst-ts/trace-context",
   "version": "0.5.0",
-  "description": "W3C Trace Context and a provider for the active trace context, with no dependencies",
+  "description": "W3C Trace Context and a provider for the active trace context",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -30,5 +30,8 @@
   },
   "scripts": {
     "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/async-context": "^0.5.0"
   }
 }
