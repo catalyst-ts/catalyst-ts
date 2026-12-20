@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { BasicMessage } from './basic_message.ts'
 import { processBatch } from './batch.ts'
-import { messageDispatcher } from './dispatcher.ts'
+import { createMessageDispatcher } from './dispatcher.ts'
 import type { EventMessage } from './event_message.ts'
 import type { ExceptionMessage } from './exception.ts'
 import type { MessageReceiver } from './message_receiver.ts'
 import { InvalidMessageError, MessageDisposition, MessageResult, ProcessingStatus } from './message_result.ts'
 import { checkSenderOptions, type MessageSender, type MessageSenderInput } from './message_sender.ts'
 import { NotifyReceiver } from './notify_receiver.ts'
-import { inMemoryTopic } from './publisher.ts'
+import { createInMemoryTopic } from './publisher.ts'
 import { RemoteQueryReceiver } from './remote_query_receiver.ts'
 import type { RPCMessage, RPCResultMessage } from './rpc_pattern.ts'
 import { RPCReceiver } from './rpc_receiver.ts'
@@ -229,7 +229,7 @@ describe('processBatch', () => {
   })
 })
 
-describe('messageDispatcher', () => {
+describe('createMessageDispatcher', () => {
   it('routes by channel, resolves unknown routes, and gives an Error for a message with no receiver', async () => {
     const seen: string[] = []
     const record = (name: string): MessageReceiver<BasicMessage> => ({
@@ -238,7 +238,7 @@ describe('messageDispatcher', () => {
         return MessageResult.success()
       },
     })
-    const dispatcher = messageDispatcher<BasicMessage>({
+    const dispatcher = createMessageDispatcher<BasicMessage>({
       resolve: async (route) => (route === 'late' ? record('late') : undefined),
     })
       .route('orders', record('orders'))
@@ -256,7 +256,7 @@ describe('messageDispatcher', () => {
   })
 
   it('routes by a custom route', async () => {
-    const dispatcher = messageDispatcher<BasicMessage<{ type: string }>>({ route: (m) => m.body.type }).route(
+    const dispatcher = createMessageDispatcher<BasicMessage<{ type: string }>>({ route: (m) => m.body.type }).route(
       'created',
       { onMessage: async () => MessageResult.skipped('seen') },
     )
@@ -264,9 +264,9 @@ describe('messageDispatcher', () => {
   })
 })
 
-describe('inMemoryTopic', () => {
+describe('createInMemoryTopic', () => {
   it('delivers each event to every subscriber, and keeps the results', async () => {
-    const topic = inMemoryTopic<EventMessage>('order-events', principal)
+    const topic = createInMemoryTopic<EventMessage>('order-events', principal)
     const a: string[] = []
     const b: string[] = []
     topic.subscribe({

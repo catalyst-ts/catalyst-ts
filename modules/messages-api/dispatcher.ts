@@ -3,7 +3,7 @@ import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './mess
 import { MessageResult } from './message_result.ts'
 
 /**
- * Options for {@link messageDispatcher}.
+ * Options for {@link createMessageDispatcher}.
  */
 export interface MessageDispatcherOptions<Message extends BasicMessage<unknown, unknown>> {
   /**
@@ -21,7 +21,7 @@ export interface MessageDispatcherOptions<Message extends BasicMessage<unknown, 
 }
 
 /**
- * Routes each message to the receiver for its route, from {@link messageDispatcher}.
+ * Routes each message to the receiver for its route, from {@link createMessageDispatcher}.
  *
  * @template Message - The message type
  */
@@ -46,13 +46,13 @@ export interface MessageDispatcher<Message extends BasicMessage<unknown, unknown
  *
  * @example
  * ```typescript
- * const dispatcher = messageDispatcher()
+ * const dispatcher = createMessageDispatcher()
  *   .route('orders', ordersReceiver)
  *   .route('payments', paymentsReceiver)
  * const result = await processBatch(messages, dispatcher)
  * ```
  */
-export function messageDispatcher<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
+export function createMessageDispatcher<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
   options: MessageDispatcherOptions<Message> = {},
 ): MessageDispatcher<Message> {
   return new Dispatcher<Message>(options)

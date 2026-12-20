@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import type { DocumentEnvelope } from './document_message.ts'
 import type { DocumentSequenceMessage } from './document_sequence.ts'
 import { DocumentSequence } from './document_sequence.ts'
-import { type DocumentSequenceSender, documentSequenceSender } from './document_sequence_sender.ts'
+import { createDocumentSequenceSender, type DocumentSequenceSender } from './document_sequence_sender.ts'
 import type { MessageAttributes } from './message_attributes.ts'
 import type { MessageSender, MessageSenderOptions } from './message_sender.ts'
 
@@ -183,7 +183,7 @@ describe('DocumentSequence', () => {
   })
 })
 
-describe('documentSequenceSender', () => {
+describe('createDocumentSequenceSender', () => {
   let documents: TestDocument[]
   let sequence: DocumentSequence<TestDocument>
   let channelSender: TestSender
@@ -222,12 +222,12 @@ describe('documentSequenceSender', () => {
       })),
     }
 
-    sequenceSender = documentSequenceSender(channelSender)
+    sequenceSender = createDocumentSequenceSender(channelSender)
   })
 
   describe('fromMessageSender', () => {
     it('should create a sequence sender from channel sender', () => {
-      const sender = documentSequenceSender(channelSender)
+      const sender = createDocumentSequenceSender(channelSender)
       expect(typeof sender.sendDocumentSequence).toEqual('function')
     })
   })
@@ -315,7 +315,7 @@ describe('documentSequenceSender', () => {
           throw new Error('Channel error')
         }),
       }
-      const errorSequenceSender = documentSequenceSender(errorSender)
+      const errorSequenceSender = createDocumentSequenceSender(errorSender)
 
       try {
         await errorSequenceSender.sendDocumentSequence({

@@ -19,8 +19,8 @@
  * | Format Indicator                  | `FormatIndicatorAttributes`                                        |
  * | Claim Check                       | `ClaimCheckStore`                                                  |
  * | Event-Driven Consumer             | `MessageReceiver`                                                  |
- * | Message Dispatcher                | `messageDispatcher`                                                |
- * | Publish-Subscribe Channel         | `Publisher`, `inMemoryTopic`                                       |
+ * | Message Dispatcher                | `createMessageDispatcher`                                                |
+ * | Publish-Subscribe Channel         | `Publisher`, `createInMemoryTopic`                                       |
  * | Invalid Message Channel           | Error results, `InvalidMessageError`, `processBatch` dead letters  |
  *
  * Results decide what the channel does with a message: Success and Skipped acknowledge it, Fault retries it, and

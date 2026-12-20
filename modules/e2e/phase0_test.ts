@@ -16,17 +16,17 @@ import {
 } from '@catalyst-ts/http-controller'
 import {
   type CommandMessage,
+  createInMemoryChannel,
+  createInMemoryChannelSender,
+  createInMemoryTopic,
+  createMessageDispatcher,
   type EventMessage,
   type InMemoryChannel,
   type InMemoryTopic,
   InvalidMessageError,
-  inMemoryChannel,
-  inMemoryChannelSender,
-  inMemoryTopic,
   type MessageReceiver,
   MessageResult,
   type MessageSender,
-  messageDispatcher,
   type RPCMessage,
   RPCReceiver,
   type RPCResultMessage,
@@ -152,8 +152,8 @@ function application() {
   defineInjections(OrderController, { locate: { orders: 'repository/orders', commands: 'sender/order-commands' } })
 
   const orders = createInMemoryCrudRepository<Order, string>((order) => order.id)
-  const commands = inMemoryChannel<PlaceOrder>('order-commands', service)
-  const events = inMemoryTopic<OrderEvent>('order-events', service)
+  const commands = createInMemoryChannel<PlaceOrder>('order-commands', service)
+  const events = createInMemoryTopic<OrderEvent>('order-events', service)
   const sink = createInMemoryAuditSink()
   let databaseUp = true
 
@@ -171,7 +171,7 @@ function application() {
       registry.add({
         key: 'sender/order-commands',
         scope: Scope.Application,
-        factory: async () => inMemoryChannelSender(commands),
+        factory: async () => createInMemoryChannelSender(commands),
       })
       registry.add({
         key: 'connection/orders-db',
@@ -184,7 +184,9 @@ function application() {
       })
       registerComponents(registry, { catalog })
 
-      commands.addReceiver(messageDispatcher<PlaceOrder>().route('order-commands', placeOrderReceiver(orders, events)))
+      commands.addReceiver(
+        createMessageDispatcher<PlaceOrder>().route('order-commands', placeOrderReceiver(orders, events)),
+      )
 
       const dispatcher = createHttpDispatcher()
       addControllers(dispatcher, registry, { catalog })
@@ -371,9 +373,9 @@ describe('Phase 0 end to end', () => {
     await app.orders.save({ id: 'o-7', item: 'pen', quantity: 3, status: 'placed' })
 
     type StatusRequest = RPCMessage<{ procedure: 'orderStatus'; parameters: { id: string } }>
-    const requests = inMemoryChannel<StatusRequest>('order-rpc', service)
+    const requests = createInMemoryChannel<StatusRequest>('order-rpc', service)
     const replyChannels = new Map<string, InMemoryChannel<RPCResultMessage>>([
-      ['replies-a', inMemoryChannel<RPCResultMessage>('replies-a', service)],
+      ['replies-a', createInMemoryChannel<RPCResultMessage>('replies-a', service)],
     ])
     const replies: RPCResultMessage[] = []
     replyChannels.get('replies-a')?.addReceiver({
@@ -392,11 +394,11 @@ describe('Phase 0 end to end', () => {
             return { body: { result: order.status } }
           },
         },
-        (returnAddress) => inMemoryChannelSender(replyChannels.get(returnAddress) as InMemoryChannel<any>),
+        (returnAddress) => createInMemoryChannelSender(replyChannels.get(returnAddress) as InMemoryChannel<any>),
       ),
     )
 
-    await inMemoryChannelSender(requests).sendMessage({
+    await createInMemoryChannelSender(requests).sendMessage({
       body: { procedure: 'orderStatus', parameters: { id: 'o-7' } },
       attributes: { correlationId: 'ask-1', returnAddress: 'replies-a' },
     })

@@ -15,7 +15,7 @@ import { addTraceContextToMessage } from './trace_propagation.ts'
 const logger = getLibraryLogger('@catalyst-ts/messages-api')
 
 /**
- * A message that an {@link inMemoryChannel} could not deliver: the last result was Error, or Fault after the last
+ * A message that an {@link createInMemoryChannel} could not deliver: the last result was Error, or Fault after the last
  * attempt.
  */
 export interface DeadLetter<Message> {
@@ -26,7 +26,7 @@ export interface DeadLetter<Message> {
 }
 
 /**
- * Options for {@link inMemoryChannel}.
+ * Options for {@link createInMemoryChannel}.
  */
 export interface InMemoryChannelOptions {
   /** The number of deliveries to a receiver for a message with a Fault result. The default is 3. */
@@ -34,7 +34,7 @@ export interface InMemoryChannelOptions {
 }
 
 /**
- * An in-memory channel for testing and development purposes, from {@link inMemoryChannel}.
+ * An in-memory channel for testing and development purposes, from {@link createInMemoryChannel}.
  *
  * @template Message - The message type
  */
@@ -50,7 +50,7 @@ export interface InMemoryChannel<Message extends BasicMessage<unknown, unknown> 
    */
   addReceiver(receiver: MessageReceiver<Message> | ReceiverFn<Message>): void
   /**
-   * Called by the sender from `inMemoryChannelSender` to queue a message.
+   * Called by the sender from `createInMemoryChannelSender` to queue a message.
    *
    * @internal
    * @param message
@@ -78,7 +78,7 @@ export interface InMemoryChannel<Message extends BasicMessage<unknown, unknown> 
  * @param maxBufferSize - The maximum number of messages that are kept before they are flushed
  * @param options - The number of delivery attempts
  */
-export function inMemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
+export function createInMemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
   name: string,
   principal: Message['principal'],
   maxBufferSize = 1,
@@ -134,7 +134,7 @@ class MemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessag
   }
 
   /**
-   * Called by the sender from `inMemoryChannelSender` to queue a message.
+   * Called by the sender from `createInMemoryChannelSender` to queue a message.
    *
    * @internal
    * @param message
@@ -207,7 +207,7 @@ class MemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessag
  *
  * @param channel - The channel
  */
-export function inMemoryChannelSender<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
+export function createInMemoryChannelSender<Message extends BasicMessage<unknown, unknown> = BasicMessage>(
   channel: InMemoryChannel<Message>,
 ): MessageSender<Message> {
   return new MemoryChannelSender<Message>(channel)

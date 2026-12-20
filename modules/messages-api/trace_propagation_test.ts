@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { BasicMessage } from './basic_message.ts'
 import type { EventMessage } from './event_message.ts'
-import { inMemoryChannel, inMemoryChannelSender } from './in_memory_channel.ts'
+import { createInMemoryChannel, createInMemoryChannelSender } from './in_memory_channel.ts'
 import { ProcessingStatus } from './message_result.ts'
-import { inMemoryTopic } from './publisher.ts'
+import { createInMemoryTopic } from './publisher.ts'
 import { addTraceContextToMessage, traceContextOf } from './trace_propagation.ts'
 
 const active = { traceId: '0af7651916cd43dd8448eb211c80319c', spanId: 'b7ad6b7169203331', traceFlags: 1 }
@@ -46,8 +46,8 @@ describe('message trace propagation', () => {
   })
 
   it('keeps the context of the sender on a buffered message that a later send delivers', async () => {
-    const channel = inMemoryChannel<BasicMessage<string, string>>('orders', 'test-user', 2)
-    const sender = inMemoryChannelSender(channel)
+    const channel = createInMemoryChannel<BasicMessage<string, string>>('orders', 'test-user', 2)
+    const sender = createInMemoryChannelSender(channel)
     const seen: (string | undefined)[] = []
     channel.addReceiver({
       onMessage: async (message) => {
@@ -65,7 +65,7 @@ describe('message trace propagation', () => {
   })
 
   it('adds the active trace context to a published event', async () => {
-    const topic = inMemoryTopic<EventMessage<string, string>>('events', 'test-user')
+    const topic = createInMemoryTopic<EventMessage<string, string>>('events', 'test-user')
     TraceContextAPI.setGlobalProvider({ active: () => active })
 
     const output = await topic.publish({ body: 'created' })

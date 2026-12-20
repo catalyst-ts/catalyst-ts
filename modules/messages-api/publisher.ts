@@ -27,7 +27,7 @@ export interface Publisher<
 }
 
 /**
- * The result of a delivery to one subscriber of an {@link inMemoryTopic}.
+ * The result of a delivery to one subscriber of an {@link createInMemoryTopic}.
  */
 export interface TopicDelivery<Event> {
   readonly event: Event
@@ -36,7 +36,7 @@ export interface TopicDelivery<Event> {
 }
 
 /**
- * An in-memory topic for tests and development, from {@link inMemoryTopic}.
+ * An in-memory topic for tests and development, from {@link createInMemoryTopic}.
  *
  * @template Event - The event message type
  */
@@ -53,7 +53,7 @@ export interface InMemoryTopic<Event extends EventMessage<unknown, unknown> = Ev
  * An in-memory topic for tests and development. Each published event is delivered at once to every subscriber.
  * The results of the deliveries are kept in `deliveries`.
  */
-export function inMemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage>(
+export function createInMemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage>(
   name: string,
   principal: Event['principal'],
 ): InMemoryTopic<Event> {

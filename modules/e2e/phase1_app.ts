@@ -12,11 +12,11 @@ import { createErrorFilter, createHttpDispatcher, createHttpHandler, HttpError }
 import {
   type BasicMessage,
   type CommandMessage,
+  createMessageDispatcher,
   InvalidMessageError,
   type MessageDispatcher,
   MessageResult,
   type MessageSender,
-  messageDispatcher,
 } from '@catalyst-ts/messages-api'
 import { Controller, mapping } from '@catalyst-ts/stereotypes'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
@@ -107,7 +107,7 @@ export function createApp(ports: Ports): Application {
     .use(createErrorFilter())
     .to(async (request) => await dispatcher.dispatch(request))
 
-  const receiver = messageDispatcher<BasicMessage>()
+  const receiver = createMessageDispatcher<BasicMessage>()
     .route(COMMANDS, async (message) => {
       const { parameters } = (message as PlaceOrder).body
       if (parameters.quantity > MAX_QUANTITY) {

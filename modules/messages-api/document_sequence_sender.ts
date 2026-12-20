@@ -19,7 +19,7 @@ export interface SendDocumentSequenceOptions<Document = unknown, SenderOptions =
 }
 
 /**
- * Sends a document sequence to a channel, from {@link documentSequenceSender}.
+ * Sends a document sequence to a channel, from {@link createDocumentSequenceSender}.
  *
  * @template Document - The document type
  * @template SenderOptions - The options of the channel sender
@@ -46,7 +46,7 @@ export interface DocumentSequenceSender<
  *
  * @param sender - The channel sender
  */
-export function documentSequenceSender<
+export function createDocumentSequenceSender<
   Document = unknown,
   SenderOptions = MessageSenderOptions,
   Principal = SecurityPrincipal,
