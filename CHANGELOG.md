@@ -133,6 +133,9 @@ version. Breaking changes start with **Breaking:**.
   options)`, and `addControllers` moves to the subpath. `addControllers` takes the registry by its shape
   (`ControllerRegistry`, a `locate` method). `@catalyst-ts/stereotypes` is an optional peer dependency, needed only for
   the subpath, and `@catalyst-ts/registry` is no longer a dependency.
+- repository: `aggregateHealth` also takes named components (`aggregateHealth({ orders: ordersConnection })`), and takes
+  a registry by its shape (`HealthRegistry`: `list`, `scopeOf` and `locate`). The package no longer depends on
+  `@catalyst-ts/registry`. `AggregateHealthOptions` has the event type as its type parameter, without a constraint.
 
 ## [0.6.0] - 2026-12-20
 

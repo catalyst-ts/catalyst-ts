@@ -82,6 +82,19 @@ describe('aggregateHealth', () => {
     healthCheck: async () => ({ status, writable }),
   })
 
+  it('checks named components without a registry', async () => {
+    const now = () => new Date('2026-12-20T00:00:00Z')
+    const health = await aggregateHealth({ orders: healthy('OK'), cache: healthy('ERROR'), plain: {} }, { now })
+    expect(health).toEqual({
+      status: 'DEGRADED',
+      checkedAt: '2026-12-20T00:00:00.000Z',
+      dependencies: [
+        { key: 'orders', status: 'OK' },
+        { key: 'cache', status: 'ERROR' },
+      ],
+    })
+  })
+
   it('aggregates the connections in the registry', async () => {
     const registry = createRegistry()
     registry.add({ key: 'connection/orders', scope: Scope.Application, factory: async () => healthy('OK', true) })

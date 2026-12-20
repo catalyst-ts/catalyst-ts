@@ -1,5 +1,3 @@
-import type { ComponentKey, EventContext, Registry } from '@catalyst-ts/registry'
-
 import { type HealthStatus, HealthStatus as Status, isHealthCheckable } from './health.ts'
 
 /**
@@ -31,14 +29,26 @@ export interface ServiceHealth {
 }
 
 /**
+ * The part of a registry of `@catalyst-ts/registry` that {@link aggregateHealth} uses. The shape is the contract, so
+ * this package does not depend on `@catalyst-ts/registry`.
+ *
+ * @template E - The event type of the registry
+ */
+export interface HealthRegistry<E = never> {
+  list(prefix?: string): (string | symbol)[]
+  scopeOf(key: string | symbol): string | undefined
+  locate(options: { readonly key: string | symbol; readonly event?: E }): Promise<unknown>
+}
+
+/**
  * Options for {@link aggregateHealth}.
  */
-export interface AggregateHealthOptions<E extends EventContext = EventContext> {
+export interface AggregateHealthOptions<E = never> {
   /**
-   * The keys to check. The default is all keys that start with `prefix`.
+   * The keys to check in a registry. The default is all keys that start with `prefix`.
    */
-  readonly keys?: readonly ComponentKey[]
-  /** The prefix of the keys to check. The default is `connection/`. */
+  readonly keys?: readonly (string | symbol)[]
+  /** The prefix of the keys to check in a registry. The default is `connection/`. */
   readonly prefix?: string
   /** The event for Event-scoped dependencies. Without it, Event-scoped keys are skipped. */
   readonly event?: E
@@ -46,28 +56,48 @@ export interface AggregateHealthOptions<E extends EventContext = EventContext> {
   readonly now?: () => Date
 }
 
+function isRegistry<E>(source: unknown): source is HealthRegistry<E> {
+  const candidate = source as Partial<HealthRegistry<E>>
+  return typeof candidate.locate === 'function' && typeof candidate.list === 'function'
+}
+
 /**
- * Checks the health of the dependencies in a registry (by default the keys that start with `connection/`) and
- * aggregates them. A dependency without `healthCheck()` is not included. A dependency that cannot be located, or
+ * Checks the health of the dependencies and aggregates them. The dependencies are named components
+ * (`{ orders: ordersDb, cache }`), or the components of a registry (by default the keys that start with
+ * `connection/`). A dependency without `healthCheck()` is not included. A dependency that cannot be located, or
  * whose check throws, is ERROR. The checks run at the same time.
  *
- * @param registry - The registry
- * @param options - The keys or prefix, and the event
+ * @example
+ * ```ts
+ * const health = await aggregateHealth({ orders: ordersConnection, payments: paymentsConnection })
+ * const fromRegistry = await aggregateHealth(registry, { prefix: 'connection/' })
+ * ```
+ *
+ * @param source - The named components, or a registry
+ * @param options - For a registry: the keys or prefix, and the event
  * @returns The service health
  */
-export async function aggregateHealth<E extends EventContext = EventContext>(
-  registry: Registry<E>,
+export async function aggregateHealth<E = never>(
+  source: HealthRegistry<E> | Readonly<Record<string, unknown>>,
   options: AggregateHealthOptions<E> = {},
 ): Promise<ServiceHealth> {
-  const keys = options.keys ?? registry.list(options.prefix ?? 'connection/')
-  const checked = await Promise.all(
-    keys.map(async (key): Promise<DependencyHealth | undefined> => {
-      const name = String(key)
-      if (registry.scopeOf(key) === 'Event' && options.event === undefined) {
-        return undefined
+  const entries: [string, () => Promise<unknown>][] = []
+  if (isRegistry<E>(source)) {
+    for (const key of options.keys ?? source.list(options.prefix ?? 'connection/')) {
+      if (source.scopeOf(key) === 'Event' && options.event === undefined) {
+        continue
       }
+      entries.push([String(key), () => source.locate({ key, event: options.event })])
+    }
+  } else {
+    for (const [name, component] of Object.entries(source)) {
+      entries.push([name, async () => component])
+    }
+  }
+  const checked = await Promise.all(
+    entries.map(async ([name, locate]): Promise<DependencyHealth | undefined> => {
       try {
-        const component = await registry.locate({ key, event: options.event })
+        const component = await locate()
         if (!isHealthCheckable(component)) {
           return undefined
         }
