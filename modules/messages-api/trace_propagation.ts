@@ -10,8 +10,9 @@ export interface MessageTraceFields {
 
 /**
  * Adds the active trace context to an outgoing message, when the message has no `traceContext` and no
- * `propagation` carrier: `traceContext` gets the active context, and `propagation` gets its `traceparent` and
- * `tracestate`. A sender calls it before it sends the message, so the receiver can continue the trace.
+ * `propagation` carrier: `traceContext` gets the active context, and `propagation` gets the fields of the provider's
+ * `carrier()` (for example with `baggage`), or else `traceparent` and `tracestate`. A sender calls it before it sends
+ * the message, so the receiver can continue the trace.
  *
  * @param message - The message or sender input
  * @returns The message with the trace fields, or the same message when there is nothing to add
@@ -24,7 +25,7 @@ export function withMessageTraceContext<Message extends MessageTraceFields>(mess
   if (active === undefined) {
     return message
   }
-  return { ...message, traceContext: active, propagation: traceContextToHeaders(active) }
+  return { ...message, traceContext: active, propagation: TraceContextAPI.carrier() ?? traceContextToHeaders(active) }
 }
 
 /**

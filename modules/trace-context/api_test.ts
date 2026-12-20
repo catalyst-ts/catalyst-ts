@@ -19,6 +19,22 @@ describe('TraceContextAPI', () => {
     expect(TraceContextAPI.active()).toBeUndefined()
   })
 
+  it('gives the carrier of the provider, or none when it is missing, empty or throws', () => {
+    TraceContextAPI.setGlobalProvider({ active: () => context })
+    expect(TraceContextAPI.carrier()).toBeUndefined()
+    TraceContextAPI.setGlobalProvider({ active: () => context, carrier: () => ({}) })
+    expect(TraceContextAPI.carrier()).toBeUndefined()
+    TraceContextAPI.setGlobalProvider({ active: () => context, carrier: () => ({ baggage: 'k=v' }) })
+    expect(TraceContextAPI.carrier()).toEqual({ baggage: 'k=v' })
+    TraceContextAPI.setGlobalProvider({
+      active: () => context,
+      carrier: () => {
+        throw new Error('broken')
+      },
+    })
+    expect(TraceContextAPI.carrier()).toBeUndefined()
+  })
+
   it('treats a provider that throws as no active context', () => {
     TraceContextAPI.setGlobalProvider({
       active: () => {

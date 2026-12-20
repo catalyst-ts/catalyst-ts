@@ -9,6 +9,13 @@ export interface TraceContextProvider {
    * Returns the active trace context, or undefined when there is no active span.
    */
   active(): TraceContext | undefined
+
+  /**
+   * Returns the propagation fields of the active context, for example `traceparent`, `tracestate` and `baggage` from
+   * an OpenTelemetry propagator. Optional: without it, a sender writes `traceparent` and `tracestate` from
+   * {@link TraceContextProvider.active}.
+   */
+  carrier?(): Readonly<Record<string, string>> | undefined
 }
 
 const NOOP: TraceContextProvider = { active: () => undefined }
@@ -63,6 +70,21 @@ export const TraceContextAPI = {
   active(): TraceContext | undefined {
     try {
       return TraceContextAPI.getProvider().active()
+    } catch {
+      return undefined
+    }
+  },
+
+  /**
+   * Returns the propagation fields of the active context from the global provider, when it gives them. A provider
+   * that throws, or that gives no fields, counts as none.
+   *
+   * @returns The fields, or undefined
+   */
+  carrier(): Readonly<Record<string, string>> | undefined {
+    try {
+      const carrier = TraceContextAPI.getProvider().carrier?.()
+      return carrier === undefined || Object.keys(carrier).length === 0 ? undefined : carrier
     } catch {
       return undefined
     }

@@ -28,6 +28,13 @@ describe('message trace propagation', () => {
     expect(withMessageTraceContext(own)).toBe(own)
   })
 
+  it('uses the carrier of the provider when it gives one, for example with baggage', () => {
+    const carrier = { traceparent, baggage: 'tenant=t1' }
+    TraceContextAPI.setGlobalProvider({ active: () => active, carrier: () => carrier })
+    const message: { body: number; traceContext?: undefined } = { body: 1 }
+    expect(withMessageTraceContext(message)).toEqual({ body: 1, traceContext: active, propagation: carrier })
+  })
+
   it('reads the trace context from the message or from its carrier', () => {
     expect(traceContextOf({ traceContext: active })).toBe(active)
     expect(traceContextOf({ propagation: { traceparent, tracestate: 'a=b' } })).toEqual({
