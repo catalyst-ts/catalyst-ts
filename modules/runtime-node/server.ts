@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import type { AddressInfo, Socket } from 'node:net'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
@@ -154,10 +154,16 @@ export function toRawHttpRequest(
   body: Uint8Array | undefined,
   options: ToRawHttpRequestOptions = {},
 ): RawHttpRequest {
+  // rawHeaders, not headersDistinct: Bun does not have headersDistinct. Each header line is one value, as there.
   const headers: Record<string, string[]> = {}
-  for (const [name, values] of Object.entries(request.headersDistinct)) {
-    if (values !== undefined) {
-      headers[name] = values
+  for (let index = 0; index + 1 < request.rawHeaders.length; index += 2) {
+    const name = request.rawHeaders[index].toLowerCase()
+    const value = request.rawHeaders[index + 1]
+    const values = headers[name]
+    if (values === undefined) {
+      headers[name] = [value]
+    } else {
+      values.push(value)
     }
   }
 
@@ -215,6 +221,12 @@ function problem(target: ServerResponse, statusCode: number, title: string): voi
     // The rest of the request body is not read, so the connection cannot be used again
     ...(statusCode === 413 ? { Connection: 'close' } : {}),
   })
+  if (statusCode === 413) {
+    // Close it after the response: Bun keeps the connection open in spite of the header, and would read the rest of
+    // the body as the next request. Keep the socket now: on Bun, the response has none after 'finish'.
+    const socket = target.socket
+    target.once('finish', () => socket?.end())
+  }
   target.end(body)
 }
 
@@ -283,6 +295,14 @@ export function serve(handler: RawHttpHandler<NodeHttpContext>, options: ServeOp
     })
   })
 
+  // The open connections. On Bun, closeAllConnections() does not close a connection with an open request, so the
+  // shutdown timeout destroys them itself.
+  const sockets = new Set<Socket>()
+  server.on('connection', (socket: Socket) => {
+    sockets.add(socket)
+    socket.once('close', () => sockets.delete(socket))
+  })
+
   const ready = new Promise<{ port: number; host: string; url: string }>((resolve, reject) => {
     server.once('error', reject)
     server.listen(options.port ?? 3000, options.host, () => {
@@ -308,6 +328,9 @@ export function serve(handler: RawHttpHandler<NodeHttpContext>, options: ServeOp
         const timer = setTimeout(() => {
           logger.warn('Closing the connections of requests that did not end in time', { shutdownTimeout })
           server.closeAllConnections()
+          for (const socket of sockets) {
+            socket.destroy()
+          }
         }, shutdownTimeout)
         timer.unref()
         server.close(() => {

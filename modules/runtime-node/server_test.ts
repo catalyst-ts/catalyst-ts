@@ -41,6 +41,9 @@ function rawExchange(url: string, text: string): Promise<string> {
   })
 }
 
+// Bun runs node:http with its own HTTP parser and its own fetch client
+const isBun = 'bun' in process.versions
+
 describe('serve', () => {
   it('maps the request and writes the response', async () => {
     const { url } = await start(echo)
@@ -137,6 +140,24 @@ describe('serve', () => {
     expect(calls).toBe(1)
   })
 
+  it('closes the connection after a 413, so the rest of the body is not read as a request', async () => {
+    const { url } = await start(async () => ({ statusCode: 200, headers: {} }), { maxBodySize: 10 })
+    const { port } = new URL(url)
+    const result = await new Promise<string>((resolve, reject) => {
+      // The client keeps its side open, as a keep-alive client does
+      const socket = connect(Number(port), '127.0.0.1', () =>
+        socket.write('POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 11\r\n\r\nxxxxxxxxxxx'),
+      )
+      let data = ''
+      socket.on('data', (chunk) => {
+        data += chunk
+      })
+      socket.on('end', () => resolve(data))
+      socket.on('error', reject)
+    })
+    expect(result).toMatch(/^HTTP\/1\.1 413/)
+  })
+
   it('answers 400 for an invalid host, and 500 when the handler fails', async () => {
     const { url } = await start(async (request) => {
       if (request.url.endsWith('/fail')) {
@@ -145,7 +166,12 @@ describe('serve', () => {
       return { statusCode: 200, headers: {} }
     })
     const badHost = await rawExchange(url, 'GET / HTTP/1.1\r\nHost: a/b@evil\r\nConnection: close\r\n\r\n')
-    expect(badHost).toMatch(/^HTTP\/1\.1 400/)
+    if (isBun) {
+      // Bun's parser refuses the request before the handler: it closes the connection with no answer
+      expect(badHost === '' || badHost.startsWith('HTTP/1.1 400')).toBe(true)
+    } else {
+      expect(badHost).toMatch(/^HTTP\/1\.1 400/)
+    }
     const failed = await fetch(`${url}/fail`)
     expect(failed.status).toBe(500)
     expect(await failed.json()).toEqual({ title: 'Internal Server Error', status: 500 })
@@ -184,7 +210,8 @@ describe('serve', () => {
     expect(await (await pending).text()).toBe('done')
     await closed
     expect(events).toEqual(['request ended', 'shutdown'])
-    await expect(fetch(url)).rejects.toThrow()
+    // A new connection is refused. A raw socket, because Bun's fetch can wait on its old keep-alive connection.
+    await expect(rawExchange(url, 'GET / HTTP/1.1\r\nHost: localhost\r\n\r\n')).rejects.toThrow()
   })
 
   it('closes the connections of requests that do not end before the shutdown timeout', async () => {
