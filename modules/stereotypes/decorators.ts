@@ -470,7 +470,7 @@ export interface QueryComponentsInput {
 }
 
 /**
- * A catalog of the classes that stereotype decorators marked, from {@link componentCatalog}.
+ * A catalog of the classes that stereotype decorators marked, from {@link createComponentCatalog}.
  */
 export interface ComponentCatalog {
   /** Adds a component. The stereotype decorators call this. */
@@ -502,7 +502,7 @@ export interface ComponentCatalog {
  * `defaultComponentCatalog`, unless the options name another catalog. Make a catalog of your own to keep tests, or
  * separate apps in one process, apart.
  */
-export function componentCatalog(): ComponentCatalog {
+export function createComponentCatalog(): ComponentCatalog {
   return new Catalog()
 }
 
@@ -567,7 +567,7 @@ class Catalog implements ComponentCatalog {
 /**
  * The catalog that the stereotype decorators add to by default.
  */
-export const defaultComponentCatalog: ComponentCatalog = componentCatalog()
+export const defaultComponentCatalog: ComponentCatalog = createComponentCatalog()
 
 /**
  * Queries the default component catalog, see {@link ComponentCatalog.query}.
