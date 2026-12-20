@@ -116,6 +116,9 @@ version. Breaking changes start with **Breaking:**.
   that failed goes to the debug log of `@catalyst-ts/filters`.
 - audit: `createAuditFilter` returns the new `AuditFilter` interface, which has the shape of a `Filter` of
   `@catalyst-ts/filters`. The package no longer depends on `@catalyst-ts/filters`.
+- security-principal, repository, otel: `createLoginPolicyFilter`, `createHealthCheckFilter` and `createOtelHttpFilter`
+  return the new interfaces `LoginPolicyFilter`, `HealthCheckFilter` and `OtelHttpFilter`, which have the shape of a
+  `Filter` of `@catalyst-ts/filters`. These packages no longer depend on `@catalyst-ts/filters`.
 
 ## [0.6.0] - 2026-12-20
 

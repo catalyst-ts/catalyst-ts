@@ -1,4 +1,4 @@
-import { createFilterChain } from '@catalyst-ts/filters'
+import { createFilterChain, type Filter } from '@catalyst-ts/filters'
 import { describe, expect, it } from 'vitest'
 
 import { createLoginPolicyFilter } from './filter.ts'
@@ -212,6 +212,20 @@ describe('login policies', () => {
 })
 
 describe('createLoginPolicyFilter', () => {
+  it('is a filter of @catalyst-ts/filters', () => {
+    // A type test: this package declares the shape itself, and this assignment checks that it still fits
+    const filter: Filter<{ id: string }, string, undefined> = createLoginPolicyFilter<
+      { id: string },
+      string,
+      undefined
+    >({
+      policy: () => true,
+      principal: () => undefined,
+      reject: () => 'rejected',
+    })
+    expect(typeof filter.around).toBe('function')
+  })
+
   it('stops the chain with the reject result when the policy refuses', async () => {
     type Event = { principal?: SecurityPrincipal }
     const chain = createFilterChain<Event, string, unknown>()

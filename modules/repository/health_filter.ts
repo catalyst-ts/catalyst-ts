@@ -1,7 +1,15 @@
-import type { Filter, NextFn } from '@catalyst-ts/filters'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
 
 import type { ServiceHealth } from './aggregate.ts'
+
+/**
+ * The filter of {@link createHealthCheckFilter}: a filter of `@catalyst-ts/filters` (give it to
+ * `createFilterChain().use()`). This package declares the shape itself, so it does not depend on
+ * `@catalyst-ts/filters`.
+ */
+export interface HealthCheckFilter<Event, Result, Context> {
+  around(event: Event, context: Context, next: (event: Event) => Promise<Result>): Promise<Result>
+}
 
 const logger = getLibraryLogger('@catalyst-ts/repository')
 
@@ -39,11 +47,11 @@ export interface HealthCheckFilterOptions {
  */
 export function createHealthCheckFilter<Event, Result, Context>(
   options: HealthCheckFilterOptions,
-): Filter<Event, Result, Context> {
+): HealthCheckFilter<Event, Result, Context> {
   return new HealthCheckFilterImpl<Event, Result, Context>(options)
 }
 
-class HealthCheckFilterImpl<Event, Result, Context> implements Filter<Event, Result, Context> {
+class HealthCheckFilterImpl<Event, Result, Context> implements HealthCheckFilter<Event, Result, Context> {
   readonly #options: HealthCheckFilterOptions
   readonly #state: HealthCheckState
   readonly #intervalMs: number
@@ -66,7 +74,7 @@ class HealthCheckFilterImpl<Event, Result, Context> implements Filter<Event, Res
     }
   }
 
-  async around(event: Event, _context: Context, next: NextFn<Event, Result>): Promise<Result> {
+  async around(event: Event, _context: Context, next: (event: Event) => Promise<Result>): Promise<Result> {
     try {
       const now = this.#now()
       if (now - (await this.#state.getLastCheckTime()) >= this.#intervalMs) {

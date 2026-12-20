@@ -1,4 +1,4 @@
-import { createFilterChain } from '@catalyst-ts/filters'
+import { createFilterChain, type Filter } from '@catalyst-ts/filters'
 import { createRegistry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -130,6 +130,14 @@ describe('aggregateHealth', () => {
 })
 
 describe('createHealthCheckFilter', () => {
+  it('is a filter of @catalyst-ts/filters', () => {
+    // A type test: this package declares the shape itself, and this assignment checks that it still fits
+    const filter: Filter<string, string, undefined> = createHealthCheckFilter<string, string, undefined>({
+      check: async () => ({ status: 'OK', checkedAt: '', dependencies: [] }),
+    })
+    expect(typeof filter.around).toBe('function')
+  })
+
   it('checks at most once per interval and never fails the event', async () => {
     let time = 0
     const results: string[] = []

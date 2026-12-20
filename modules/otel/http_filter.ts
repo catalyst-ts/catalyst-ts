@@ -1,4 +1,3 @@
-import type { Filter, NextFn } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import {
   type Attributes,
@@ -13,6 +12,15 @@ import {
   trace,
 } from '@opentelemetry/api'
 import { INSTRUMENTATION_SCOPE } from './scope.ts'
+
+/**
+ * The filter of {@link createOtelHttpFilter}: a filter of `@catalyst-ts/filters` (give it to
+ * `createFilterChain().use()`). This package declares the shape itself, so it does not depend on
+ * `@catalyst-ts/filters`.
+ */
+export interface OtelHttpFilter<Event, Result, Context> {
+  around(event: Event, context: Context, next: (event: Event) => Promise<Result>): Promise<Result>
+}
 
 /**
  * Options of {@link createOtelHttpFilter}.
@@ -63,7 +71,7 @@ function errorType(error: unknown): string {
  */
 export function createOtelHttpFilter<Principal = unknown, Context = unknown>(
   options: OtelHttpFilterOptions = {},
-): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
+): OtelHttpFilter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
   const tracer = (options.tracerProvider ?? trace.getTracerProvider()).getTracer(INSTRUMENTATION_SCOPE)
   const duration = (options.meterProvider ?? metrics.getMeterProvider())
     .getMeter(INSTRUMENTATION_SCOPE)
@@ -76,7 +84,7 @@ export function createOtelHttpFilter<Principal = unknown, Context = unknown>(
     async around(
       request: HttpApiRequest<unknown, Principal>,
       _context: Context,
-      next: NextFn<HttpApiRequest<unknown, Principal>, HttpApiResponse>,
+      next: (event: HttpApiRequest<unknown, Principal>) => Promise<HttpApiResponse>,
     ): Promise<HttpApiResponse> {
       const route = request.route
       const name = route === undefined ? request.method : `${request.method} ${route}`

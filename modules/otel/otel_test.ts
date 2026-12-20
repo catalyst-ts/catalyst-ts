@@ -1,3 +1,4 @@
+import type { Filter } from '@catalyst-ts/filters'
 import { HttpApiRequest, HttpApiResponse, type RawHttpRequest } from '@catalyst-ts/http-api'
 import { getLibraryLogger, LoggingAPI, runWithLogAttributes, Severity } from '@catalyst-ts/logger-api'
 import { addTraceContextToMessage, type BasicMessage, MessageResult } from '@catalyst-ts/messages-api'
@@ -65,6 +66,12 @@ afterEach(() => {
 
 describe('createOtelHttpFilter', () => {
   const filter = createOtelHttpFilter({ tracerProvider, meterProvider })
+
+  it('is a filter of @catalyst-ts/filters', () => {
+    // A type test: this package declares the shape itself, and this assignment checks that it still fits
+    const typed: Filter<HttpApiRequest<unknown, unknown>, HttpApiResponse, unknown> = filter
+    expect(typeof typed.around).toBe('function')
+  })
 
   it('starts a server span named with the route, with the parent from the headers', async () => {
     const response = await filter.around(request('/orders/o-1', { Traceparent: [traceparent] }), {}, async () =>

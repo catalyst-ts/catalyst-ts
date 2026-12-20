@@ -1,12 +1,20 @@
 /**
- * A filter that applies a login policy. It needs `@catalyst-ts/filters`.
+ * A filter that applies a login policy, for a chain of `@catalyst-ts/filters`.
  *
  * @module
  */
-import type { Filter, NextFn } from '@catalyst-ts/filters'
 
 import type { LoginPolicy } from './policy.ts'
 import type { SecurityPrincipal } from './types.ts'
+
+/**
+ * The filter of {@link createLoginPolicyFilter}: a filter of `@catalyst-ts/filters` (give it to
+ * `createFilterChain().use()`). This package declares the shape itself, so it does not depend on
+ * `@catalyst-ts/filters`.
+ */
+export interface LoginPolicyFilter<Event, Result, Context> {
+  around(event: Event, context: Context, next: (event: Event) => Promise<Result>): Promise<Result>
+}
 
 /**
  * Options for {@link createLoginPolicyFilter}.
@@ -43,18 +51,18 @@ export interface LoginPolicyFilterOptions<Event, Result, Context> {
  */
 export function createLoginPolicyFilter<Event, Result, Context>(
   options: LoginPolicyFilterOptions<Event, Result, Context>,
-): Filter<Event, Result, Context> {
+): LoginPolicyFilter<Event, Result, Context> {
   return new LoginPolicyFilterImpl(options)
 }
 
-class LoginPolicyFilterImpl<Event, Result, Context> implements Filter<Event, Result, Context> {
+class LoginPolicyFilterImpl<Event, Result, Context> implements LoginPolicyFilter<Event, Result, Context> {
   readonly #options: LoginPolicyFilterOptions<Event, Result, Context>
 
   constructor(options: LoginPolicyFilterOptions<Event, Result, Context>) {
     this.#options = options
   }
 
-  async around(event: Event, context: Context, next: NextFn<Event, Result>): Promise<Result> {
+  async around(event: Event, context: Context, next: (event: Event) => Promise<Result>): Promise<Result> {
     const principal = this.#options.principal(event, context)
     if (await this.#options.policy(principal)) {
       return await next(event)

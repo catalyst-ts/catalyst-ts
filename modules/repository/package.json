@@ -37,8 +37,10 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/filters": "^0.6.0",
     "@catalyst-ts/logger-api": "^0.6.0",
     "@catalyst-ts/registry": "^0.6.0"
+  },
+  "devDependencies": {
+    "@catalyst-ts/filters": "^0.6.0"
   }
 }
