@@ -79,7 +79,7 @@ policies.
 - Node.js 22.18 or later (CI tests Node.js 22, 24 and 26).
 - The decorators are standard TC39 decorators. TC39 moved them back to Stage 2.7 in May 2026, and no JavaScript
   engine runs them. Compile code that uses them with TypeScript **without** `experimentalDecorators`, with esbuild or
-  with Babel. Oxc (used by Vite 8) and Node.js type stripping do not support them, so this repo's `vitest.config.ts`
+  with Babel. Oxc (used by Vite 8) and Node.js type stripping do not support them, so this repo's `vitest.decorators.ts`
   lowers files that use decorators with esbuild first. The plan is to make plain functions the main API, with the
   decorators as an optional short form (see the [roadmap](docs/ROADMAP.md)).
 

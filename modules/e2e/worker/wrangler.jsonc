@@ -1,0 +1,20 @@
+// The Worker of the Phase 1 e2e test. Only for tests: it is never deployed.
+{
+  "name": "catalyst-e2e",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "kv_namespaces": [{ "binding": "ORDERS", "id": "orders" }],
+  "queues": {
+    "producers": [
+      { "binding": "COMMANDS", "queue": "order-commands" },
+      { "binding": "DEAD_LETTERS", "queue": "order-dead-letters" },
+      // Another system that sends events, for the test
+      { "binding": "EVENTS", "queue": "order-events" }
+    ],
+    "consumers": [
+      { "queue": "order-commands", "max_batch_timeout": 0 },
+      { "queue": "order-events", "max_batch_timeout": 0 }
+    ]
+  }
+}

@@ -24,6 +24,12 @@ version. Breaking changes start with **Breaking:**.
 - runtime-cloudflare: `workerQueueHandler` unwraps a body with a `$catalyst` field as an envelope, and handles an
   envelope that is not valid as an invalid message. Give `envelope: false` to use each body as it is.
 
+### Fixed
+
+- http-api: the JSON and form-urlencoded parsers now read a body that comes as bytes, as UTF-8. Before, `request.body`
+  threw for each JSON or form request on Node.js (`runtime-node`) and on Workers (`runtime-cloudflare`), and for a
+  base64 body on Lambda, so the request failed with `500`. Bytes that are not UTF-8 throw a `TypeError`.
+
 ## [0.4.0] - 2026-12-20
 
 ### Added
