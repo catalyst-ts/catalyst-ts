@@ -20,6 +20,8 @@ version. Breaking changes start with **Breaking:**.
   `withActiveAttributes()` add the attributes of the current event.
 - trace-context: `TraceContextAPI.with()` makes the trace context of the caller active.
 - runtime: `runScheduledHandler()` runs a scheduled handler in an event scope.
+- Bun 1.3.11 or later is supported, and CI runs the tests on it. `docs/RUNTIMES.md` gives the minimum of each runtime,
+  and the cost of the async context on each (`scripts/bench-async-context.mjs`).
 
 ### Changed
 
@@ -38,6 +40,11 @@ version. Breaking changes start with **Breaking:**.
   event when it ends. The resolution chain uses `async-context`, so the registry no longer imports `node:async_hooks`.
 
 ### Fixed
+
+- runtime-node on Bun: the server reads the headers from `rawHeaders`, because Bun has no `headersDistinct` (every
+  request got 400). At the shutdown timeout it destroys the open connections itself, because on Bun
+  `closeAllConnections()` does not close a connection with an open request. After a 413 it closes the connection
+  itself, because Bun keeps it open in spite of `Connection: close`, and read the rest of the body as the next request.
 
 - logger-api, registry, filters: the global state is on `globalThis` under a `Symbol.for` key, as in trace-context.
   Before, with two copies of a package in one application, each copy had its own state: library logs could go to the

@@ -42,12 +42,13 @@ value. All code that `fn` starts, directly or later through `await`, timers or p
 Each async continuation keeps the context that was active when it was created, and the runtime restores it when the
 continuation runs. So the value follows the cause of the work, not the order of the event loop.
 
-| Runtime            | Support                                                                                                                             |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Node (and Lambda)  | Stable. Node 24 and later use `AsyncContextFrame`, which is cheap. Node 22 uses promise hooks, which cost a little on each promise. |
-| Cloudflare Workers | With `nodejs_compat` (on by default since compatibility date 2026-08-04) or `nodejs_als`. No `enterWith()` and no `disable()`.      |
-| Deno, Bun          | Through `node:async_hooks` (not tested by catalyst).                                                                                |
-| Browsers           | No.                                                                                                                                 |
+| Runtime            | Support                                                                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node (and Lambda)  | Stable. Node 24 and later use `AsyncContextFrame`, which is cheap. Node 22 uses promise hooks, which cost about 0.08 µs on each `await` (see `docs/RUNTIMES.md`). |
+| Cloudflare Workers | With `nodejs_compat` (on by default since compatibility date 2026-08-04) or `nodejs_als`. No `enterWith()` and no `disable()`.                                    |
+| Bun                | Through `node:async_hooks`. Tested in CI.                                                                                                                         |
+| Deno               | Not a target.                                                                                                                                                     |
+| Browsers           | No.                                                                                                                                                               |
 
 The standard form is the TC39 proposal `AsyncContext` (`AsyncContext.Variable` with `run()` and `get()`). It is at
 stage 2. The model is the same as `AsyncLocalStorage`.

@@ -2,7 +2,9 @@
 
 Values for one chain of async work, with the shape of the TC39 `AsyncContext.Variable`, and the scope of each event
 (request, message or scheduled run). It uses `AsyncContext` when the runtime has it, and `AsyncLocalStorage`
-otherwise (Node, Deno, Bun, and Cloudflare Workers with `nodejs_compat`). It has no dependencies.
+otherwise (Node.js, Bun, and Cloudflare Workers with `nodejs_compat`). It has no dependencies. See
+[docs/RUNTIMES.md](https://github.com/catalyst-ts/catalyst-ts/blob/main/docs/RUNTIMES.md) for the cost on each
+runtime.
 
 The runtime entry points of catalyst (`httpHandler`, `processBatch` and the scheduled handlers) run each event in an
 event scope. Logs, audit records, the trace context and event-scoped components read it, so a handler does not pass

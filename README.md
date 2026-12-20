@@ -77,7 +77,9 @@ policies.
 
 ## Requirements
 
-- Node.js 22.18 or later (CI tests Node.js 22, 24 and 26).
+- Node.js 22.18 or later (CI tests Node.js 22, 24 and 26; Node.js 24 or later is recommended), Bun 1.3.11 or later, or
+  Cloudflare Workers with `nodejs_compat`. See [docs/RUNTIMES.md](docs/RUNTIMES.md) for each runtime, and for the
+  cost of the async context on each.
 - The decorators are standard TC39 decorators. TC39 moved them back to Stage 2.7 in May 2026, and no JavaScript
   engine runs them. Compile code that uses them with TypeScript **without** `experimentalDecorators`, with esbuild or
   with Babel. Oxc (used by Vite 8) and Node.js type stripping do not support them, so this repo's `vitest.decorators.ts`

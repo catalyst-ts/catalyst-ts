@@ -38,7 +38,7 @@ interface AsyncLocalStorageConstructor {
 
 /**
  * Finds the async context of the runtime: `AsyncContext.Variable` when the runtime has the TC39 proposal, otherwise
- * `AsyncLocalStorage` from `node:async_hooks` (Node, Deno, Bun, and Cloudflare Workers with `nodejs_compat` or
+ * `AsyncLocalStorage` from `node:async_hooks` (Node.js, Bun, and Cloudflare Workers with `nodejs_compat` or
  * `nodejs_als`). It uses `process.getBuiltinModule()`, so the import of this package never fails on a runtime
  * without `node:async_hooks`.
  */
