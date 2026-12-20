@@ -1,8 +1,12 @@
 /**
  * The route of each error that a router target threw. A WeakMap does not change the error object (which belongs to
  * the target, and may be frozen or shared), keeps `instanceof` checks working, and does not keep the error alive.
+ * It is kept on globalThis, so that a router and `getErrorRoute` from two copies of this package share it.
  */
-const errorRoutes = new WeakMap<object, string>()
+const KEY = Symbol.for('@catalyst-ts/filters.errorRoutes')
+const store = globalThis as { [KEY]?: WeakMap<object, string> }
+store[KEY] ??= new WeakMap()
+const errorRoutes: WeakMap<object, string> = store[KEY]
 
 /**
  * Records the route of an error that a router target threw. The first route is kept, so with nested routers the

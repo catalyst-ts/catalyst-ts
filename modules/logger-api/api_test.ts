@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   type EventInformation,
@@ -137,6 +137,18 @@ describe('LoggingAPI', () => {
 
       // No-op logger should exist but not throw errors when used
       logger.info('This should not throw')
+    })
+  })
+
+  describe('two copies of the package', () => {
+    it('share the global provider', async () => {
+      LoggingAPI.setGlobalFactoryProvider(mockProvider)
+      vi.resetModules()
+      const copy = await import('./api.ts')
+      expect(copy.LoggingAPI).not.toBe(LoggingAPI)
+      expect(copy.LoggingAPI.getFactoryProvider()).toBe(mockProvider)
+      copy.LoggingAPI.disable()
+      expect(LoggingAPI.getFactoryProvider()).not.toBe(mockProvider)
     })
   })
 })

@@ -1,4 +1,4 @@
-const FROM_ENV: unique symbol = Symbol.for('@catalyst-ts/runtime-cloudflare/fromEnv')
+const FROM_ENV: unique symbol = Symbol.for('@catalyst-ts/runtime-cloudflare.fromEnv')
 
 /**
  * A handler or receiver that is made from the bindings of the Worker. Make one with {@link fromEnv}.

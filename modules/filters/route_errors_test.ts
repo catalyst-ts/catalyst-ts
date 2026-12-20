@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ContentBasedRouter } from './content_based_router.ts'
 import { DynamicRouter } from './dynamic_router.ts'
 import { getErrorRoute } from './route_errors.ts'
@@ -63,5 +63,17 @@ describe('router target errors', () => {
     expect(getErrorRoute(new Error('not routed'))).toBeUndefined()
     expect(getErrorRoute('text')).toBeUndefined()
     expect(getErrorRoute(null)).toBeUndefined()
+  })
+
+  it('give the route to a second copy of the package', async () => {
+    const router = new ContentBasedRouter<{ type: string }, unknown, unknown>({
+      route: (event) => event.type,
+      targets: new Map([['a', { execute: () => Promise.reject(new DomainError('failed')) }]]),
+    })
+    const error = await router.execute({ type: 'a' }, {}).catch((e: unknown) => e)
+    vi.resetModules()
+    const copy = await import('./route_errors.ts')
+    expect(copy.getErrorRoute).not.toBe(getErrorRoute)
+    expect(copy.getErrorRoute(error)).toBe('a')
   })
 })

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DefaultRegistryProvider, RegistryAPI } from './api.ts'
 import { DefaultRegistry } from './registry.ts'
@@ -119,6 +119,19 @@ describe('API', () => {
       // Type check - this is mainly for TypeScript compilation
       const typedRegistry: Registry<CustomEventContext> = registry
       expect(typedRegistry).toBeDefined()
+    })
+  })
+
+  describe('two copies of the package', () => {
+    it('share the provider and the registries', async () => {
+      const registry = RegistryAPI.getRegistry('shared')
+      const provider = new DefaultRegistryProvider()
+      RegistryAPI.setGlobalRegistryProvider(provider)
+      vi.resetModules()
+      const copy = await import('./api.ts')
+      expect(copy.RegistryAPI).not.toBe(RegistryAPI)
+      expect(copy.RegistryAPI.getRegistry('shared')).toBe(registry)
+      expect(copy.RegistryAPI.getGlobalRegistryProvider()).toBe(provider)
     })
   })
 })

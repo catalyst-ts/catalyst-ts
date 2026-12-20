@@ -1,8 +1,11 @@
 import { NoopLoggerFactoryProvider } from './noop.ts'
 import { _diag } from './internal.ts'
 
-// Private state using module-level closure
-let globalProvider: LoggerFactoryProvider = new NoopLoggerFactoryProvider()
+const NOOP: LoggerFactoryProvider = new NoopLoggerFactoryProvider()
+
+// The provider is kept on globalThis, so that two copies of this package in one process share it
+const KEY = Symbol.for('@catalyst-ts/logger-api.provider')
+const store = globalThis as { [KEY]?: LoggerFactoryProvider }
 
 /**
  * The LoggingAPI provides access to the global logger provider.
@@ -16,7 +19,7 @@ export const LoggingAPI = {
    */
   setGlobalFactoryProvider(provider: LoggerFactoryProvider): boolean {
     _diag.trace('LoggingAPI::setGlobalFactoryProvider')
-    globalProvider = provider
+    store[KEY] = provider
     return true
   },
 
@@ -26,7 +29,7 @@ export const LoggingAPI = {
    */
   getFactoryProvider(): LoggerFactoryProvider {
     _diag.trace('LoggingAPI::getFactoryProvider')
-    return globalProvider
+    return store[KEY] ?? NOOP
   },
 
   /**
@@ -39,17 +42,16 @@ export const LoggingAPI = {
    */
   getLoggerFactory(name: string, version?: string, options?: LoggerFactoryOptions): LoggerFactory {
     _diag.trace('LoggingAPI::getLoggerFactory', { name, version, options })
-    return globalProvider.getLoggerFactory(name, version, options)
+    return LoggingAPI.getFactoryProvider().getLoggerFactory(name, version, options)
   },
 
   /**
-   * Disables the global logger provider. This will replace the current global logger
-   * provider with a NoopLoggerFactoryProvider.
+   * Disables the global logger provider. Until a new provider is set, the loggers write nothing.
    */
   disable(): void {
     _diag.trace('LoggingAPI::disable')
     _diag.info('Disable global logger provider')
-    globalProvider = new NoopLoggerFactoryProvider()
+    delete store[KEY]
   },
 }
 

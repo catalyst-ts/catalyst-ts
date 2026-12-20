@@ -12,9 +12,19 @@ export class DefaultRegistryProvider implements RegistryProvider {
   }
 }
 
-// Private state using module-level closure
-const registries: Map<string, Registry<EventContext>> = new Map()
-let provider: RegistryProvider = new DefaultRegistryProvider()
+const DEFAULT_PROVIDER: RegistryProvider = new DefaultRegistryProvider()
+
+interface RegistryState {
+  provider?: RegistryProvider
+  readonly registries: Map<string, Registry<EventContext>>
+}
+
+// The state is kept on globalThis, so that two copies of this package in one process share the provider and the
+// registries
+const KEY = Symbol.for('@catalyst-ts/registry.api')
+const store = globalThis as { [KEY]?: RegistryState }
+store[KEY] ??= { registries: new Map() }
+const state: RegistryState = store[KEY]
 
 /**
  * The RegistryAPI provides access to the global registry provider.
@@ -31,10 +41,12 @@ export const RegistryAPI = {
    * @returns A Registry instance
    */
   getRegistry<E extends EventContext = EventContext>(name: string = 'default'): Registry<E> {
-    if (!registries.has(name)) {
-      registries.set(name, provider.getRegistry<E>() as unknown as Registry<EventContext>)
+    let registry = state.registries.get(name)
+    if (registry === undefined) {
+      registry = RegistryAPI.getGlobalRegistryProvider().getRegistry<E>() as unknown as Registry<EventContext>
+      state.registries.set(name, registry)
     }
-    return registries.get(name) as unknown as Registry<E>
+    return registry
   },
 
   /**
@@ -44,7 +56,7 @@ export const RegistryAPI = {
    * @returns true if the provider was set successfully.
    */
   setGlobalRegistryProvider(newProvider: RegistryProvider): boolean {
-    provider = newProvider
+    state.provider = newProvider
     return true
   },
 
@@ -53,6 +65,6 @@ export const RegistryAPI = {
    * @returns the global registry provider.
    */
   getGlobalRegistryProvider(): RegistryProvider {
-    return provider
+    return state.provider ?? DEFAULT_PROVIDER
   },
 }

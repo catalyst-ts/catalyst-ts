@@ -8,6 +8,13 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+### Fixed
+
+- logger-api, registry, filters: the global state is on `globalThis` under a `Symbol.for` key, as in trace-context.
+  Before, with two copies of a package in one application, each copy had its own state: library logs could go to the
+  no-op logger, `RegistryAPI.getRegistry()` could give a second registry, and `getErrorRoute()` could give nothing.
+- runtime-cloudflare: the `fromEnv` brand key is `@catalyst-ts/runtime-cloudflare.fromEnv`, as the other keys.
+
 ## [0.5.0] - 2026-12-20
 
 ### Added
