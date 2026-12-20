@@ -34,7 +34,7 @@ export interface EnrichPrincipalOptions<Details> {
  *
  * @example
  * ```typescript
- * const cache = new InMemoryObjectCache<UserDetails>({ ttlMs: 15 * 60_000 })
+ * const cache = inMemoryObjectCache<UserDetails>({ ttlMs: 15 * 60_000 })
  * const principal = await enrichPrincipal(request.principal, directory, { cache })
  * ```
  *

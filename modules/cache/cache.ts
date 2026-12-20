@@ -85,17 +85,17 @@ export abstract class BaseObjectCache<T> implements ObjectCache<T> {
 }
 
 /**
- * The default TTL of {@link InMemoryObjectCache}: 15 minutes.
+ * The default TTL of {@link inMemoryObjectCache}: 15 minutes.
  */
 export const DEFAULT_CACHE_TTL_MS = 15 * 60_000
 
 /**
- * The default maximum number of entries of {@link InMemoryObjectCache}.
+ * The default maximum number of entries of {@link inMemoryObjectCache}.
  */
 export const DEFAULT_CACHE_MAX_ENTRIES = 10_000
 
 /**
- * Options for {@link InMemoryObjectCache}.
+ * Options for {@link inMemoryObjectCache}.
  */
 export interface InMemoryObjectCacheOptions {
   /** The time in milliseconds to keep an entry. The default is {@link DEFAULT_CACHE_TTL_MS}. */
@@ -117,12 +117,37 @@ function checkTtl(ttlMs: number): number {
 }
 
 /**
- * An {@link ObjectCache} in the memory of the process, with a TTL and a maximum size. In a function runtime, the
- * cache lives as long as the instance, so it is shared by the events of one instance only.
+ * An {@link ObjectCache} in the memory of the process, from {@link inMemoryObjectCache}.
  *
  * @template T - The value type
  */
-export class InMemoryObjectCache<T> extends BaseObjectCache<T> {
+export interface InMemoryObjectCache<T> extends ObjectCache<T> {
+  /** The number of entries, including entries that expired but were not read since. */
+  readonly size: number
+  /** Removes all entries. */
+  clear(): void
+}
+
+/**
+ * Returns an {@link ObjectCache} in the memory of the process, with a TTL and a maximum size. In a function runtime,
+ * the cache lives as long as the instance, so it is shared by the events of one instance only.
+ *
+ * @example
+ * ```typescript
+ * const cache = inMemoryObjectCache<User>({ ttlMs: 60_000, maxEntries: 1000 })
+ * const user = await cache.getOrLoad(id, async () => await directory.find(id))
+ * ```
+ *
+ * @template T - The value type
+ * @param options - The TTL and the maximum number of entries
+ * @returns The cache
+ * @throws {Error} If the TTL or the size is not valid
+ */
+export function inMemoryObjectCache<T>(options: InMemoryObjectCacheOptions = {}): InMemoryObjectCache<T> {
+  return new MemoryObjectCache<T>(options)
+}
+
+class MemoryObjectCache<T> extends BaseObjectCache<T> implements InMemoryObjectCache<T> {
   readonly #entries = new Map<string, { readonly value: T; readonly expiresAt: number }>()
   readonly #ttlMs: number
   readonly #maxEntries: number

@@ -89,7 +89,6 @@ All are breaking, in 0.7.0. In each row, the factory takes the arguments of the 
 | http-controller    | `new CorsFilter(options)`                                    | `corsFilter(options)`                                                  |
 | http-controller    | `new HealthFilter(options)`                                  | `healthFilter(options)`                                                |
 | http-controller    | `new MetadataFilter(options)`                                | `metadataFilter(options)`                                              |
-| logger-api         | `new NoopLoggerFactoryProvider()` and the other noops        | `noopLoggerFactoryProvider()`, `noopLoggerFactory()`, `noopLogger()`   |
 | messages-api       | `new MessageDispatcher(options)`, `register()`               | `messageDispatcher(options)`, `route()`, interface `MessageDispatcher` |
 | messages-api       | `new InMemoryChannel(...)`, `new InMemoryChannelSender(...)` | `inMemoryChannel(...)`, `inMemoryChannelSender(...)`, interfaces       |
 | messages-api       | `new InMemoryTopic(...)`                                     | `inMemoryTopic(...)`, interface `InMemoryTopic`                        |

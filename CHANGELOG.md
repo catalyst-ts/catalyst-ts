@@ -28,6 +28,8 @@ version. Breaking changes start with **Breaking:**.
   when it is made, not at the first `execute`.
 - async-context: **Breaking:** `createContextVariable()` is now `contextVariable()`. All packages now make components
   with factory functions with no `create` prefix: see `docs/design/api-style.md`.
+- cache: **Breaking:** `new InMemoryObjectCache(options)` is now `inMemoryObjectCache(options)`. `InMemoryObjectCache`
+  is an interface.
 
 ## [0.6.0] - 2026-12-20
 
