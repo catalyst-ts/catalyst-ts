@@ -58,6 +58,8 @@ version. Breaking changes start with **Breaking:**.
 - otel: **Breaking:** `new OtelLoggerFactoryProvider(options)` is now `otelLoggerFactoryProvider(options)`.
 - runtime-cloudflare: **Breaking:** `new WorkerQueueSender(producer, options)` is now `workerQueueSender(producer,
   options)`. It returns a `MessageSender`.
+- runtime-node: **Breaking:** `new LocalScheduler(options)` is now `localScheduler(options)`. `LocalScheduler` is an
+  interface.
 
 ## [0.6.0] - 2026-12-20
 

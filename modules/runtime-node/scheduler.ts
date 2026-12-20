@@ -8,7 +8,7 @@ const logger = getLibraryLogger('@catalyst-ts/runtime-node')
 const MAX_DELAY = 2 ** 31 - 1
 
 /**
- * A schedule of the {@link LocalScheduler}: a cron expression or an interval, and the task to run.
+ * A schedule of a {@link localScheduler}: a cron expression or an interval, and the task to run.
  */
 export type LocalSchedule<Context> = {
   /** The name of the schedule, for the logs and for `runNow`. */
@@ -29,7 +29,7 @@ export type LocalSchedule<Context> = {
 )
 
 /**
- * Options of the {@link LocalScheduler}.
+ * Options of {@link localScheduler}.
  */
 export interface LocalSchedulerOptions<Context> {
   /** The context that each run gets. */
@@ -44,6 +44,31 @@ interface Entry<Context> {
 }
 
 /**
+ * Runs scheduled tasks in the process, from {@link localScheduler}.
+ *
+ * @template Context - The context that each run gets
+ */
+export interface LocalScheduler<Context = undefined> {
+  /**
+   * Adds a schedule. A cron expression is checked now.
+   *
+   * @throws {SyntaxError} for an invalid cron expression
+   * @throws {RangeError} for an interval that is not positive
+   * @throws {Error} when a schedule with the same name exists
+   */
+  add(schedule: LocalSchedule<Context>): this
+  /** Starts the timers of all schedules. */
+  start(): void
+  /** Stops the timers, and waits for the runs that have started. */
+  stop(): Promise<void>
+  /**
+   * Runs a schedule now, outside its timer: for a development endpoint or a test. It waits for the run, and throws
+   * its error.
+   */
+  runNow(name: string): Promise<void>
+}
+
+/**
  * Runs scheduled tasks in the process, for local development: the same `ScheduledHandler` that a Cron Trigger or an
  * EventBridge schedule runs in production.
  *
@@ -52,13 +77,17 @@ interface Entry<Context> {
  *
  * @example
  * ```ts
- * const scheduler = new LocalScheduler({ context: undefined })
+ * const scheduler = localScheduler({ context: undefined })
  *   .add({ name: 'cleanup', cron: '0 * * * *', run: cleanup })
  * scheduler.start()
  * serve(handler, { onShutdown: () => scheduler.stop() })
  * ```
  */
-export class LocalScheduler<Context = undefined> {
+export function localScheduler<Context = undefined>(options: LocalSchedulerOptions<Context>): LocalScheduler<Context> {
+  return new Scheduler<Context>(options)
+}
+
+class Scheduler<Context = undefined> implements LocalScheduler<Context> {
   readonly #context: Context
   readonly #entries = new Map<string, Entry<Context>>()
   #started = false

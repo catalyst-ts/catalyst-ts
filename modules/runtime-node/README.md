@@ -16,7 +16,7 @@ npm install @catalyst-ts/runtime-node
 import { filterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { errorFilter, httpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
-import { LocalScheduler, serve } from '@catalyst-ts/runtime-node'
+import { localScheduler, serve } from '@catalyst-ts/runtime-node'
 
 // The application: the same handler runs on Lambda and on Workers with their adapters
 const dispatcher = httpDispatcher().route('GET', '/hello/{name}', async (request) => ({
@@ -30,7 +30,7 @@ const chain = filterChain<HttpApiRequest, HttpApiResponse, unknown>()
 const handler = httpHandler({ chain, matchRoute: dispatcher.matchRoute })
 
 // A scheduled task, every 5 minutes in UTC
-const scheduler = new LocalScheduler({ context: undefined }).add({
+const scheduler = localScheduler({ context: undefined }).add({
   name: 'cleanup',
   cron: '*/5 * * * *',
   run: async (event) => console.log('cleanup at', event.scheduledTime),
