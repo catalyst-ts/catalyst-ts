@@ -8,6 +8,18 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+### Added
+
+- cache: `BaseObjectCache`, a base class for an `ObjectCache` on another store: the subclass gives `get`, `set` and
+  `delete`, and the base class gives `getOrLoad`.
+
+### Changed
+
+- cache: **Breaking:** `getOrLoad` is a method of `ObjectCache`, and the function `getOrLoad(cache, key, load)` is
+  removed. Use `cache.getOrLoad(key, load)`. A custom `ObjectCache` must have the method: extend `BaseObjectCache`, or
+  write it. `getOrLoad` now loads each key once at a time: when concurrent calls miss the same key, they share one
+  load.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added

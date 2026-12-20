@@ -19,6 +19,69 @@ export interface ObjectCache<T> {
   set(key: string, value: T, options?: CacheSetOptions): Promise<void>
   /** Removes the entry. */
   delete(key: string): Promise<void>
+  /**
+   * Returns the cached value, or loads it, caches it and returns it. An undefined value from the load is not cached.
+   * An implementation can do this in one step of its store (for example a Redis `SET NX`). {@link BaseObjectCache}
+   * gives an implementation on top of `get` and `set`.
+   *
+   * @example
+   * ```typescript
+   * const user = await cache.getOrLoad(userId, async () => await directory.find(userId))
+   * ```
+   *
+   * @param key - The key
+   * @param load - Loads the value when it is not cached
+   * @param options - The options for the new entry
+   * @returns The cached or loaded value
+   */
+  getOrLoad(key: string, load: () => Promise<T | undefined>, options?: CacheSetOptions): Promise<T | undefined>
+}
+
+/**
+ * A base for an {@link ObjectCache}: the subclass gives `get`, `set` and `delete`, and this class gives `getOrLoad`.
+ *
+ * `getOrLoad` loads each key once at a time (single flight): when concurrent calls miss the same key, the first call
+ * loads the value, and the others wait for that load, so a slow source is not called many times at once. This works
+ * in one process: two processes that share a remote store can still load the same key at the same time. When the
+ * load fails, all the waiting calls get the error, and nothing is cached. The options of the first call are used.
+ *
+ * @template T - The value type
+ */
+export abstract class BaseObjectCache<T> implements ObjectCache<T> {
+  readonly #loading = new Map<string, Promise<T | undefined>>()
+
+  abstract get(key: string): Promise<T | undefined>
+  abstract set(key: string, value: T, options?: CacheSetOptions): Promise<void>
+  abstract delete(key: string): Promise<void>
+
+  async getOrLoad(key: string, load: () => Promise<T | undefined>, options?: CacheSetOptions): Promise<T | undefined> {
+    const loading = this.#loading.get(key)
+    if (loading !== undefined) {
+      return await loading
+    }
+    const cached = await this.get(key)
+    if (cached !== undefined) {
+      return cached
+    }
+    // Another call can have started the load while this one read the cache
+    const started = this.#loading.get(key)
+    if (started !== undefined) {
+      return await started
+    }
+    const loaded = (async (): Promise<T | undefined> => {
+      try {
+        const value = await load()
+        if (value !== undefined) {
+          await this.set(key, value, options)
+        }
+        return value
+      } finally {
+        this.#loading.delete(key)
+      }
+    })()
+    this.#loading.set(key, loaded)
+    return await loaded
+  }
 }
 
 /**
@@ -59,13 +122,14 @@ function checkTtl(ttlMs: number): number {
  *
  * @template T - The value type
  */
-export class InMemoryObjectCache<T> implements ObjectCache<T> {
+export class InMemoryObjectCache<T> extends BaseObjectCache<T> {
   readonly #entries = new Map<string, { readonly value: T; readonly expiresAt: number }>()
   readonly #ttlMs: number
   readonly #maxEntries: number
   readonly #now: () => number
 
   constructor(options: InMemoryObjectCacheOptions = {}) {
+    super()
     this.#ttlMs = checkTtl(options.ttlMs ?? DEFAULT_CACHE_TTL_MS)
     const maxEntries = options.maxEntries ?? DEFAULT_CACHE_MAX_ENTRIES
     if (!Number.isSafeInteger(maxEntries) || maxEntries < 1) {
@@ -112,35 +176,4 @@ export class InMemoryObjectCache<T> implements ObjectCache<T> {
   clear(): void {
     this.#entries.clear()
   }
-}
-
-/**
- * Returns the cached value, or loads it, caches it and returns it. An undefined value from the load is not cached.
- *
- * @example
- * ```typescript
- * const user = await getOrLoad(cache, userId, async () => await directory.find(userId))
- * ```
- *
- * @param cache - The cache
- * @param key - The key
- * @param load - Loads the value when it is not cached
- * @param options - The options for the new entry
- * @returns The cached or loaded value
- */
-export async function getOrLoad<T>(
-  cache: ObjectCache<T>,
-  key: string,
-  load: () => Promise<T | undefined>,
-  options?: CacheSetOptions,
-): Promise<T | undefined> {
-  const cached = await cache.get(key)
-  if (cached !== undefined) {
-    return cached
-  }
-  const value = await load()
-  if (value !== undefined) {
-    await cache.set(key, value, options)
-  }
-  return value
 }

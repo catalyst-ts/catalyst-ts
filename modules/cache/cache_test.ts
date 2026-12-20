@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_CACHE_TTL_MS, getOrLoad, InMemoryObjectCache } from './cache.ts'
+import { BaseObjectCache, type CacheSetOptions, DEFAULT_CACHE_TTL_MS, InMemoryObjectCache } from './cache.ts'
 
 describe('InMemoryObjectCache', () => {
   it('gets, sets and deletes entries', async () => {
@@ -51,9 +51,60 @@ describe('getOrLoad', () => {
     const cache = new InMemoryObjectCache<string>()
     let loads = 0
     const load = async (): Promise<string> => `value ${++loads}`
-    expect(await getOrLoad(cache, 'k', load)).toBe('value 1')
-    expect(await getOrLoad(cache, 'k', load)).toBe('value 1')
-    expect(await getOrLoad(cache, 'missing', async () => undefined)).toBeUndefined()
+    expect(await cache.getOrLoad('k', load)).toBe('value 1')
+    expect(await cache.getOrLoad('k', load)).toBe('value 1')
+    expect(await cache.getOrLoad('missing', async () => undefined)).toBeUndefined()
     expect(cache.size).toBe(1)
+  })
+
+  it('loads a key once for concurrent calls (single flight), and each key apart', async () => {
+    const cache = new InMemoryObjectCache<string>()
+    const loads: string[] = []
+    const load = (key: string) => async (): Promise<string> => {
+      loads.push(key)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      return `value of ${key}`
+    }
+    const results = await Promise.all([
+      cache.getOrLoad('a', load('a')),
+      cache.getOrLoad('a', load('a')),
+      cache.getOrLoad('b', load('b')),
+      cache.getOrLoad('a', load('a')),
+    ])
+    expect(results).toEqual(['value of a', 'value of a', 'value of b', 'value of a'])
+    expect(loads).toEqual(['a', 'b'])
+  })
+
+  it('gives the error of a failed load to all waiting calls, caches nothing, and loads again on the next call', async () => {
+    const cache = new InMemoryObjectCache<string>()
+    let calls = 0
+    const failing = async (): Promise<string> => {
+      calls++
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      throw new Error('source down')
+    }
+    const results = await Promise.allSettled([cache.getOrLoad('k', failing), cache.getOrLoad('k', failing)])
+    expect(results.map((result) => result.status)).toEqual(['rejected', 'rejected'])
+    expect(calls).toBe(1)
+    expect(await cache.getOrLoad('k', async () => 'recovered')).toBe('recovered')
+  })
+
+  it('works on top of the get and set of a subclass, with the options of the first call', async () => {
+    const stored = new Map<string, [number, CacheSetOptions | undefined]>()
+    class MapCache extends BaseObjectCache<number> {
+      async get(key: string): Promise<number | undefined> {
+        return stored.get(key)?.[0]
+      }
+      async set(key: string, value: number, options?: CacheSetOptions): Promise<void> {
+        stored.set(key, [value, options])
+      }
+      async delete(key: string): Promise<void> {
+        stored.delete(key)
+      }
+    }
+    const cache = new MapCache()
+    expect(await cache.getOrLoad('n', async () => 7, { ttlMs: 1000 })).toBe(7)
+    expect(await cache.getOrLoad('n', async () => 8)).toBe(7)
+    expect(stored.get('n')).toEqual([7, { ttlMs: 1000 }])
   })
 })
