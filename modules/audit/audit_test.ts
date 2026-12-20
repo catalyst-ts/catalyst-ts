@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 import { activeAuditRecord, addAuditDetail } from './active.ts'
 import { AuditableError, auditDetailOf } from './auditable_error.ts'
-import { type AuditSink, bufferedAuditor, inMemoryAuditSink, jsonLineAuditSink } from './auditor.ts'
-import { auditFilter } from './filter.ts'
+import { type AuditSink, createBufferedAuditor, createInMemoryAuditSink, createJsonLineAuditSink } from './auditor.ts'
+import { createAuditFilter } from './filter.ts'
 
 let tick = 0
 const now = () => new Date(Date.UTC(2026, 0, 1, 0, 0, tick++))
@@ -29,8 +29,8 @@ describe('AuditableError', () => {
 
 describe('BufferedAuditor', () => {
   it('adds the active trace ids to a record, unless the caller gives them', async () => {
-    const sink = inMemoryAuditSink()
-    const auditor = bufferedAuditor({ sink, trigger: 'http' })
+    const sink = createInMemoryAuditSink()
+    const auditor = createBufferedAuditor({ sink, trigger: 'http' })
     TraceContextAPI.setGlobalProvider({
       active: () => ({ traceId: '0af7651916cd43dd8448eb211c80319c', spanId: 'b7ad6b7169203331', traceFlags: 1 }),
     })
@@ -52,8 +52,8 @@ describe('BufferedAuditor', () => {
 
   it('keeps the records of concurrent operations apart, and writes them on flush', async () => {
     tick = 0
-    const sink = inMemoryAuditSink()
-    const auditor = bufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' }, now })
+    const sink = createInMemoryAuditSink()
+    const auditor = createBufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' }, now })
 
     const a = auditor.start({ requestId: 'r1', principal: 'User:ann' })
     const b = auditor.start({ requestId: 'r2' })
@@ -102,7 +102,7 @@ describe('BufferedAuditor', () => {
         written.push(...entries.map((e) => e.requestId))
       },
     }
-    const auditor = bufferedAuditor({ sink, trigger: 'queue', maxBuffer: 2 })
+    const auditor = createBufferedAuditor({ sink, trigger: 'queue', maxBuffer: 2 })
     auditor.start({ requestId: 'r1' }).end({ status: 'Success' })
     await expect(auditor.flush()).rejects.toThrow('store down')
     expect(auditor.size).toBe(1)
@@ -111,19 +111,22 @@ describe('BufferedAuditor', () => {
     auditor.start({ requestId: 'r2' }).end({ status: 'Success' })
     await auditor.flush()
     expect(written).toEqual(['r1', 'r2'])
-    expect(() => bufferedAuditor({ sink, trigger: 'x', maxBuffer: 0 })).toThrow("Invalid audit buffer size: '0'")
+    expect(() => createBufferedAuditor({ sink, trigger: 'x', maxBuffer: 0 })).toThrow("Invalid audit buffer size: '0'")
   })
 
   it('writes JSON lines', async () => {
     const lines: string[] = []
-    const auditor = bufferedAuditor({ sink: jsonLineAuditSink((line) => void lines.push(line)), trigger: 'cli' })
+    const auditor = createBufferedAuditor({
+      sink: createJsonLineAuditSink((line) => void lines.push(line)),
+      trigger: 'cli',
+    })
     auditor.start({ requestId: 'r1' }).end({ status: 'Success' })
     await auditor.flush()
     expect(JSON.parse(lines[0]).audit).toMatchObject({ requestId: 'r1', trigger: 'cli', status: 'Success' })
   })
 })
 
-describe('auditFilter', () => {
+describe('createAuditFilter', () => {
   interface Request {
     readonly id: string
     readonly fail?: unknown
@@ -141,11 +144,11 @@ describe('auditFilter', () => {
   }
 
   const setup = (target?: (request: Request) => Promise<Response>) => {
-    const sink = inMemoryAuditSink()
-    const auditor = bufferedAuditor({ sink, trigger: 'http' })
+    const sink = createInMemoryAuditSink()
+    const auditor = createBufferedAuditor({ sink, trigger: 'http' })
     const chain = filterChain<Request, Response, undefined>()
       .use<Request, Response>(
-        auditFilter<Request, Response, undefined>({
+        createAuditFilter<Request, Response, undefined>({
           auditor,
           describe: (request) => ({ requestId: request.id, route: 'POST /orders' }),
           outcome: (response) => ({ status: response.statusCode < 400 ? 'Success' : 'Error' }),

@@ -6,7 +6,7 @@ import type { Auditor, AuditRecord } from './auditor.ts'
 import type { AuditDetail, AuditEnd, AuditStart } from './entry.ts'
 
 /**
- * Options for {@link auditFilter}.
+ * Options for {@link createAuditFilter}.
  */
 export interface AuditFilterOptions<Event, Result, Context> {
   /** The auditor. */
@@ -47,7 +47,7 @@ function defaultFailure(error: unknown): AuditEnd {
  *
  * @example
  * ```typescript
- * const audit = auditFilter<HttpApiRequest, HttpApiResponse, Context>({
+ * const audit = createAuditFilter<HttpApiRequest, HttpApiResponse, Context>({
  *   auditor,
  *   describe: (request) => ({
  *     requestId: request.requestId,
@@ -60,7 +60,7 @@ function defaultFailure(error: unknown): AuditEnd {
  * })
  * ```
  */
-export function auditFilter<Event, Result, Context>(
+export function createAuditFilter<Event, Result, Context>(
   options: AuditFilterOptions<Event, Result, Context>,
 ): Filter<Event, Result, Context> {
   const flush = options.flush ?? true

@@ -52,7 +52,7 @@ export interface BufferedAuditorOptions {
 }
 
 /**
- * An {@link Auditor} that keeps the ended records in memory, from {@link bufferedAuditor}.
+ * An {@link Auditor} that keeps the ended records in memory, from {@link createBufferedAuditor}.
  */
 export interface BufferedAuditor extends Auditor {
   /** The number of ended records that are not written yet. */
@@ -70,7 +70,7 @@ export interface BufferedAuditor extends Auditor {
  * @returns The auditor
  * @throws {Error} If the buffer size is not valid
  */
-export function bufferedAuditor(options: BufferedAuditorOptions): BufferedAuditor {
+export function createBufferedAuditor(options: BufferedAuditorOptions): BufferedAuditor {
   return new Buffered(options)
 }
 
@@ -168,7 +168,7 @@ class Buffered implements BufferedAuditor {
 }
 
 /**
- * An {@link AuditSink} that keeps the records in memory, from {@link inMemoryAuditSink}.
+ * An {@link AuditSink} that keeps the records in memory, from {@link createInMemoryAuditSink}.
  */
 export interface InMemoryAuditSink extends AuditSink {
   /** The records that were written, in order. */
@@ -178,7 +178,7 @@ export interface InMemoryAuditSink extends AuditSink {
 /**
  * Returns an {@link AuditSink} that keeps the records in memory, for tests.
  */
-export function inMemoryAuditSink(): InMemoryAuditSink {
+export function createInMemoryAuditSink(): InMemoryAuditSink {
   const entries: AuditEntry[] = []
   return {
     entries,
@@ -192,7 +192,7 @@ export function inMemoryAuditSink(): InMemoryAuditSink {
  * An {@link AuditSink} that writes each record as one JSON line, for example to standard output where a log
  * collector sends it to the audit store.
  */
-export function jsonLineAuditSink(write: (line: string) => void | Promise<void>): AuditSink {
+export function createJsonLineAuditSink(write: (line: string) => void | Promise<void>): AuditSink {
   return {
     async write(entries: readonly AuditEntry[]): Promise<void> {
       for (const entry of entries) {
