@@ -139,6 +139,10 @@ version. Breaking changes start with **Breaking:**.
 - security-principal: **Breaking:** the `@catalyst-ts/security-principal/filter` subpath is removed. Import
   `createLoginPolicyFilter` and `LoginPolicyFilter` from `@catalyst-ts/security-principal`. The subpath kept
   `@catalyst-ts/filters` out of the main entry point, and the package no longer depends on it.
+- http-controller, registry and runtime-cloudflare: lower log levels. A client error (4xx) in the error filter is
+  `debug` (was `info`), a component creation timeout is `debug` (was `warn`: the caller gets the
+  `CreationTimeoutError`), and a Worker request that cannot be read is `debug` (was `warn`: the client gets 400).
+  CONTRIBUTING has the rule for log levels in library code.
 
 ## [0.6.0] - 2026-12-20
 

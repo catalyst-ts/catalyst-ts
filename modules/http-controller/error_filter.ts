@@ -68,7 +68,8 @@ class ErrorFilterImpl<Principal, Context> implements HttpFilter<Principal, Conte
     } else if (httpError.status >= 500) {
       this.#logger.error(httpError.message, { ...context, status: httpError.status, error: original })
     } else {
-      this.#logger.info(httpError.message, { ...context, status: httpError.status })
+      // A client error is not a fault of the service: debug, so a scan of unknown paths does not fill the logs
+      this.#logger.debug(httpError.message, { ...context, status: httpError.status })
     }
 
     const problem = httpError?.toProblem() ?? { title: 'Internal Server Error', status: 500 }

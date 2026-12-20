@@ -152,7 +152,8 @@ export function createWorkerFetchHandler<Env = unknown>(
       if (error instanceof ContentTooLargeError) {
         return problem(413, 'Content Too Large')
       }
-      logger.warn('The request cannot be read', { error })
+      // The client sent a request that cannot be read, and gets 400
+      logger.debug('The request cannot be read', { error })
       return problem(400, 'Bad Request')
     }
     try {

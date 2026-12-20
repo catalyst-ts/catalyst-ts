@@ -67,7 +67,12 @@ options gets a design note in [`docs/design`](docs/design) before the code chang
 6. **Test each runtime that the code runs on**: `npm test` (Node.js), `npm run test:bun`, and the Workers project for
    the Cloudflare adapter. A test that a runtime cannot pass is skipped for that runtime with a comment that says
    why.
-7. **Types follow the data.** Prefer inference from a key, a schema or a chain step to a type argument that the
+7. **Log levels in library code** (`getLibraryLogger`): `error` for a failure that the library catches and that
+   nobody else sees (a write that failed in the background, a handler error at the edge of a runtime adapter); `warn`
+   for a problem that the library recovers from, or a configuration that is likely wrong; `info` only for a lifecycle
+   event of a runtime adapter, such as a server that stops; `debug` for all else. An error that goes to the caller,
+   and a client error (4xx), is `debug` at most: the caller or the error filter decides.
+8. **Types follow the data.** Prefer inference from a key, a schema or a chain step to a type argument that the
    caller must give.
 
 ## Recommended

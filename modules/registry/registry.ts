@@ -715,7 +715,8 @@ class ComponentRegistry<E extends EventContext = EventContext> implements Regist
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         onTimeout()
-        logger.warn('A component creation timed out', { key: String(key), timeoutMs: this.creationTimeoutMs })
+        // The caller gets the CreationTimeoutError and logs it
+        logger.debug('A component creation timed out', { key: String(key), timeoutMs: this.creationTimeoutMs })
         reject(new CreationTimeoutError(key, this.creationTimeoutMs))
       }, this.creationTimeoutMs)
       // Do not keep the process alive only for the watchdog
