@@ -58,7 +58,7 @@ export interface WorkerQueueSendRequest extends WorkerQueueSendOptions {
 }
 
 /**
- * The part of a queue producer binding that this package uses: a queue for a {@link workerQueueSender}, or a dead
+ * The part of a queue producer binding that this package uses: a queue for a {@link createWorkerQueueSender}, or a dead
  * letter queue. `sendBatch` is optional, so a test can give an object with `send` only.
  */
 export interface WorkerQueueProducer {

@@ -25,13 +25,13 @@ export function toScheduledEvent(controller: WorkerScheduledController): Schedul
  * @example
  * ```ts
  * export default {
- *   scheduled: workerScheduledHandler(async (event) => {
+ *   scheduled: createWorkerScheduledHandler(async (event) => {
  *     if (event.cron === '0 3 * * *') await cleanup()
  *   }),
  * }
  * ```
  */
-export function workerScheduledHandler<Env = unknown>(
+export function createWorkerScheduledHandler<Env = unknown>(
   handler:
     | ScheduledHandler<WorkerScheduledInvocation<Env>>
     | FromEnv<Env, ScheduledHandler<WorkerScheduledInvocation<Env>>>,

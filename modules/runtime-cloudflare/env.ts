@@ -8,8 +8,8 @@ export interface FromEnv<Env, T> {
 }
 
 /**
- * Makes a handler or a receiver from the bindings (`env`) of the Worker. Give the result to `workerFetchHandler`,
- * `workerScheduledHandler` or `workerQueueHandler` in place of the handler or receiver.
+ * Makes a handler or a receiver from the bindings (`env`) of the Worker. Give the result to `createWorkerFetchHandler`,
+ * `createWorkerScheduledHandler` or `createWorkerQueueHandler` in place of the handler or receiver.
  *
  * This keeps the application free of Workers imports: the application gets its ports (repositories, senders,
  * settings) as arguments, and only the entry file of the Worker knows the bindings. The factory runs once for each
@@ -18,8 +18,8 @@ export interface FromEnv<Env, T> {
  * @example
  * ```ts
  * export default {
- *   fetch: workerFetchHandler(fromEnv((env: Env) => createApp(portsOf(env)).http)),
- *   queue: workerQueueHandler(fromEnv((env: Env) => createApp(portsOf(env)).receiver)),
+ *   fetch: createWorkerFetchHandler(fromEnv((env: Env) => createApp(portsOf(env)).http)),
+ *   queue: createWorkerQueueHandler(fromEnv((env: Env) => createApp(portsOf(env)).receiver)),
  * }
  * ```
  */

@@ -22,7 +22,7 @@ const MAX_DELAY_SECONDS = 43_200
 const MAX_BATCH_SIZE = 100
 
 /**
- * Options of {@link workerQueueSender}.
+ * Options of {@link createWorkerQueueSender}.
  */
 export interface WorkerQueueSenderOptions<Principal = SecurityPrincipal> {
   /** The name of the queue: the `channel` of the messages that are sent. */
@@ -52,11 +52,11 @@ export interface WorkerQueueSenderOptions<Principal = SecurityPrincipal> {
  *
  * @example
  * ```ts
- * const commands = workerQueueSender<PlaceOrder>(env.ORDERS, { queue: 'orders' })
+ * const commands = createWorkerQueueSender<PlaceOrder>(env.ORDERS, { queue: 'orders' })
  * await commands.sendMessage({ body: { command: 'PlaceOrder', parameters: order } })
  * ```
  */
-export function workerQueueSender<
+export function createWorkerQueueSender<
   Message extends BasicMessage<unknown, unknown> = BasicMessage<unknown, SecurityPrincipal>,
 >(producer: WorkerQueueProducer, options: WorkerQueueSenderOptions<Message['principal']>): MessageSender<Message> {
   return new WorkerQueueSenderImpl<Message>(producer, options)

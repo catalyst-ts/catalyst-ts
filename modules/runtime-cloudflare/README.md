@@ -2,13 +2,13 @@
 
 Run catalyst applications as Cloudflare Workers:
 
-- HTTP with `workerFetchHandler`: each Web `Request` is mapped straight to a `RawHttpRequest`, and the response back to
+- HTTP with `createWorkerFetchHandler`: each Web `Request` is mapped straight to a `RawHttpRequest`, and the response back to
   a Web `Response`. A stream body (server-sent events, downloads) is sent as it comes. The body size is limited
   (`maxBodySize`, 4.5 MB by default), and the request id is the `cf-ray` header.
-- Cron Triggers with `workerScheduledHandler`: the event has the scheduled time and the cron expression.
-- Queues with `workerQueueHandler`, through a message receiver of `@catalyst-ts/messages-api`: only the failed
+- Cron Triggers with `createWorkerScheduledHandler`: the event has the scheduled time and the cron expression.
+- Queues with `createWorkerQueueHandler`, through a message receiver of `@catalyst-ts/messages-api`: only the failed
   messages are delivered again, and a Fault with `retryAfter` is delivered again after that delay.
-- `workerQueueSender`, a `MessageSender` for a queue binding. Its envelope keeps the attributes and the trace context
+- `createWorkerQueueSender`, a `MessageSender` for a queue binding. Its envelope keeps the attributes and the trace context
   of each message, which a Queues message cannot carry.
 - `fromEnv`: make a handler or a receiver from the bindings (`env`), so the application needs no Workers imports.
 
@@ -34,14 +34,14 @@ scheduled handlers also get `env` and `ctx` in their context.
 
 ## Sending messages
 
-A Queues message has a body only, with no attributes or headers. So `workerQueueSender` sends each message in an
+A Queues message has a body only, with no attributes or headers. So `createWorkerQueueSender` sends each message in an
 envelope:
 
 ```json
 { "$catalyst": 1, "messageId": "…", "sentAt": "…", "attributes": {}, "propagation": { "traceparent": "…" }, "body": {} }
 ```
 
-`workerQueueHandler` unwraps it: the receiver gets the id, the time, the attributes (for example `correlationId` and
+`createWorkerQueueHandler` unwraps it: the receiver gets the id, the time, the attributes (for example `correlationId` and
 `returnAddress` of a reply) and the `propagation` carrier of the sender, so the trace continues. A body without the
 `$catalyst` field, from another producer, is used as it is. For a consumer that does not use catalyst, send with
 `envelope: false`; to read each body as it is, give `envelope: false` to the handler.
@@ -69,9 +69,9 @@ import { type BasicMessage, type MessageSender, MessageResult } from '@catalyst-
 import {
   fromEnv,
   type WorkerQueueProducer,
-  workerQueueSender,
-  workerFetchHandler,
-  workerQueueHandler,
+  createWorkerQueueSender,
+  createWorkerFetchHandler,
+  createWorkerQueueHandler,
 } from '@catalyst-ts/runtime-cloudflare'
 
 type OrderMessage = BasicMessage<{ orderId: string }>
@@ -99,11 +99,11 @@ interface Env {
   readonly ORDERS: WorkerQueueProducer
   readonly ORDERS_DLQ: WorkerQueueProducer
 }
-const appOf = (env: Env) => createApp(workerQueueSender<OrderMessage>(env.ORDERS, { queue: 'orders' }))
+const appOf = (env: Env) => createApp(createWorkerQueueSender<OrderMessage>(env.ORDERS, { queue: 'orders' }))
 
 const worker = {
-  fetch: workerFetchHandler(fromEnv((env: Env) => appOf(env).http)),
-  queue: workerQueueHandler<Env, OrderMessage['body']>(
+  fetch: createWorkerFetchHandler(fromEnv((env: Env) => appOf(env).http)),
+  queue: createWorkerQueueHandler<Env, OrderMessage['body']>(
     fromEnv((env: Env) => appOf(env).receiver),
     { deadLetters: (env) => env.ORDERS_DLQ },
   ),

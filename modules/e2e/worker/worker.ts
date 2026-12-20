@@ -2,7 +2,12 @@
  * Phase 1 exit criteria, the Workers half: the entry file of a Worker for the application of `phase1_app.ts`. It is
  * the only file that knows the bindings: it makes the ports of the application from them.
  */
-import { fromEnv, workerFetchHandler, workerQueueHandler, workerQueueSender } from '@catalyst-ts/runtime-cloudflare'
+import {
+  createWorkerFetchHandler,
+  createWorkerQueueHandler,
+  createWorkerQueueSender,
+  fromEnv,
+} from '@catalyst-ts/runtime-cloudflare'
 import { COMMANDS, createApp, type Order, type OrderStore, type PlaceOrder } from '../phase1_app.ts'
 
 export interface Env {
@@ -22,12 +27,12 @@ function kvStore(kv: KVNamespace): OrderStore {
 const appOf = (env: Env) =>
   createApp({
     orders: kvStore(env.ORDERS),
-    commands: workerQueueSender<PlaceOrder>(env.COMMANDS, { queue: COMMANDS }),
+    commands: createWorkerQueueSender<PlaceOrder>(env.COMMANDS, { queue: COMMANDS }),
   })
 
 export default {
-  fetch: workerFetchHandler(fromEnv((env: Env) => appOf(env).http)),
-  queue: workerQueueHandler(
+  fetch: createWorkerFetchHandler(fromEnv((env: Env) => appOf(env).http)),
+  queue: createWorkerQueueHandler(
     fromEnv((env: Env) => appOf(env).receiver),
     { deadLetters: (env: Env) => env.DEAD_LETTERS },
   ),

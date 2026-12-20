@@ -8,9 +8,9 @@ import type {
   ScheduledController,
 } from '@cloudflare/workers-types/index.ts'
 import { describe, expectTypeOf, it } from 'vitest'
-import { workerFetchHandler } from './fetch.ts'
-import { workerQueueHandler } from './queue.ts'
-import { workerScheduledHandler } from './scheduled.ts'
+import { createWorkerFetchHandler } from './fetch.ts'
+import { createWorkerQueueHandler } from './queue.ts'
+import { createWorkerScheduledHandler } from './scheduled.ts'
 import type {
   WorkerExecutionContext,
   WorkerMessageBatch,
@@ -32,9 +32,11 @@ describe('Cloudflare types', () => {
 
   it('accept the handlers in an exported handler', () => {
     const worker = {
-      fetch: workerFetchHandler<Env>(async () => ({ statusCode: 204, headers: {} })),
-      scheduled: workerScheduledHandler<Env>(async () => undefined),
-      queue: workerQueueHandler<Env>(async () => ({ status: 'Success' }), { deadLetters: (env) => env.ORDERS_DLQ }),
+      fetch: createWorkerFetchHandler<Env>(async () => ({ statusCode: 204, headers: {} })),
+      scheduled: createWorkerScheduledHandler<Env>(async () => undefined),
+      queue: createWorkerQueueHandler<Env>(async () => ({ status: 'Success' }), {
+        deadLetters: (env) => env.ORDERS_DLQ,
+      }),
     }
     expectTypeOf(worker.scheduled).toExtend<NonNullable<ExportedHandler<Env>['scheduled']>>()
     expectTypeOf(worker.queue).toExtend<NonNullable<ExportedHandler<Env>['queue']>>()

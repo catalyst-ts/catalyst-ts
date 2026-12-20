@@ -24,7 +24,7 @@ const logger = getLibraryLogger('@catalyst-ts/runtime-cloudflare')
 /** The longest delay of a queue message retry: 12 hours. */
 const MAX_RETRY_DELAY_SECONDS = 43_200
 
-/** The receiver of {@link workerQueueHandler}: a receiver object or a receiver function. */
+/** The receiver of {@link createWorkerQueueHandler}: a receiver object or a receiver function. */
 export type WorkerQueueReceiver<Body = unknown, Principal = SecurityPrincipal> =
   MessageReceiver<BasicMessage<Body, Principal>> | ReceiverFn<BasicMessage<Body, Principal>>
 
@@ -57,7 +57,7 @@ export interface FromQueueMessageOptions<Body = unknown, Principal = SecurityPri
   readonly principal?: (queue: string) => Principal
 
   /**
-   * Unwrap the envelope of a {@link workerQueueSender} (a body with a `$catalyst` field): the message gets the id,
+   * Unwrap the envelope of a {@link createWorkerQueueSender} (a body with a `$catalyst` field): the message gets the id,
    * sent time, attributes and `propagation` of the envelope, and `parseBody` gets the body in it. A body without the
    * field is used as it is. The default is true. With false, each body is used as it is.
    */
@@ -65,7 +65,7 @@ export interface FromQueueMessageOptions<Body = unknown, Principal = SecurityPri
 }
 
 /**
- * Options of {@link workerQueueHandler}.
+ * Options of {@link createWorkerQueueHandler}.
  */
 export interface WorkerQueueOptions<Env = unknown, Body = unknown, Principal = SecurityPrincipal>
   extends FromQueueMessageOptions<Body, Principal>,
@@ -80,7 +80,7 @@ export function queuePrincipal(queue: string): SecurityPrincipal {
 }
 
 /**
- * Maps one queue message to a message. The channel is the queue name. For an envelope of a {@link workerQueueSender},
+ * Maps one queue message to a message. The channel is the queue name. For an envelope of a {@link createWorkerQueueSender},
  * the id, sent time, attributes and `propagation` come from the envelope. For another body, the message id is the
  * queue message id and `sentAt` is the time that the message was sent; Queues have no message attributes, so the
  * message has none.
@@ -132,11 +132,11 @@ function retryOptions(item: BatchItemResult<BasicMessage<unknown, unknown>>): Wo
  * @example
  * ```ts
  * export default {
- *   queue: workerQueueHandler<Env>(dispatcher, { deadLetters: (env) => env.ORDERS_DLQ }),
+ *   queue: createWorkerQueueHandler<Env>(dispatcher, { deadLetters: (env) => env.ORDERS_DLQ }),
  * }
  * ```
  */
-export function workerQueueHandler<Env = unknown, Body = unknown, Principal = SecurityPrincipal>(
+export function createWorkerQueueHandler<Env = unknown, Body = unknown, Principal = SecurityPrincipal>(
   receiver: WorkerQueueReceiver<Body, Principal> | FromEnv<Env, WorkerQueueReceiver<Body, Principal>>,
   options: WorkerQueueOptions<Env, Body, Principal> = {},
 ): (batch: WorkerMessageBatch, env: Env, ctx: WorkerExecutionContext) => Promise<void> {

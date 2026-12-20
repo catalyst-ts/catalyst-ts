@@ -1,6 +1,6 @@
 import { type BasicMessage, InvalidMessageError, MessageResult } from '@catalyst-ts/messages-api'
 import { describe, expect, it } from 'vitest'
-import { fromQueueMessage, workerQueueHandler } from './queue.ts'
+import { createWorkerQueueHandler, fromQueueMessage } from './queue.ts'
 import type { WorkerMessageBatch, WorkerQueueMessage, WorkerQueueRetryOptions } from './types.ts'
 
 interface FakeMessage extends WorkerQueueMessage {
@@ -66,10 +66,10 @@ describe('fromQueueMessage', () => {
   })
 })
 
-describe('workerQueueHandler', () => {
+describe('createWorkerQueueHandler', () => {
   it('acknowledges successes and retries faults, with the delay of retryAfter', async () => {
     const messages = [message('ok', { n: 1 }), message('fault', { n: 2 }), message('later', { n: 4 })]
-    await workerQueueHandler<unknown, Order>(receiver, { parseBody })(batch(...messages), {}, ctx)
+    await createWorkerQueueHandler<unknown, Order>(receiver, { parseBody })(batch(...messages), {}, ctx)
     expect(messages.map((m) => m.outcome)).toEqual(['ack', 'retry', 'retry'])
     expect(messages[1].retryOptions).toBeUndefined()
     expect(messages[2].retryOptions).toEqual({ delaySeconds: 30 })
@@ -77,13 +77,17 @@ describe('workerQueueHandler', () => {
 
   it('retries dead letters and invalid messages by default, so the dead letter queue of the consumer gets them', async () => {
     const messages = [message('error', { n: 3 }), message('bad', 'not an order')]
-    await workerQueueHandler<unknown, Order>(receiver, { parseBody })(batch(...messages), {}, ctx)
+    await createWorkerQueueHandler<unknown, Order>(receiver, { parseBody })(batch(...messages), {}, ctx)
     expect(messages.map((m) => m.outcome)).toEqual(['retry', 'retry'])
   })
 
   it('acknowledges dead letters and invalid messages with ack', async () => {
     const messages = [message('error', { n: 3 }), message('bad', 'not an order'), message('fault', { n: 2 })]
-    await workerQueueHandler<unknown, Order>(receiver, { parseBody, deadLetters: 'ack' })(batch(...messages), {}, ctx)
+    await createWorkerQueueHandler<unknown, Order>(receiver, { parseBody, deadLetters: 'ack' })(
+      batch(...messages),
+      {},
+      ctx,
+    )
     expect(messages.map((m) => m.outcome)).toEqual(['ack', 'ack', 'retry'])
   })
 
@@ -91,7 +95,7 @@ describe('workerQueueHandler', () => {
     const sent: unknown[] = []
     const env = { DLQ: { send: async (body: unknown) => void sent.push(body) } }
     const messages = [message('error', { n: 3 }), message('bad', 'not an order'), message('ok', { n: 1 })]
-    await workerQueueHandler<typeof env, Order>(receiver, { parseBody, deadLetters: (e) => e.DLQ })(
+    await createWorkerQueueHandler<typeof env, Order>(receiver, { parseBody, deadLetters: (e) => e.DLQ })(
       batch(...messages),
       env,
       ctx,
@@ -109,7 +113,7 @@ describe('workerQueueHandler', () => {
       },
     }
     const messages = [message('error', { n: 3 }), message('bad', 'not an order')]
-    await workerQueueHandler<typeof env, Order>(receiver, { parseBody, deadLetters: (e) => e.DLQ })(
+    await createWorkerQueueHandler<typeof env, Order>(receiver, { parseBody, deadLetters: (e) => e.DLQ })(
       batch(...messages),
       env,
       ctx,
@@ -120,7 +124,7 @@ describe('workerQueueHandler', () => {
   it('acknowledges a dead letter that onDeadLetter took', async () => {
     const taken: string[] = []
     const messages = [message('error', { n: 3 })]
-    await workerQueueHandler<unknown, Order>(receiver, {
+    await createWorkerQueueHandler<unknown, Order>(receiver, {
       onDeadLetter: async (item) => void taken.push(item.message.messageId),
     })(batch(...messages), {}, ctx)
     expect(taken).toEqual(['error'])
@@ -129,7 +133,7 @@ describe('workerQueueHandler', () => {
 
   it('does not take a dead letter queue and onDeadLetter together', () => {
     expect(() =>
-      workerQueueHandler(receiver, {
+      createWorkerQueueHandler(receiver, {
         deadLetters: () => ({ send: async () => undefined }),
         onDeadLetter: async () => undefined,
       }),
@@ -175,7 +179,7 @@ describe('envelopes', () => {
     const attributes = message('q-2', envelope('m-2', { n: 1 }, { attributes: { nested: { a: 1 } } }))
     const noBody = message('q-3', { $catalyst: 1, messageId: 'm-3', sentAt: '2026-12-19T09:59:00.000Z' })
     const sent: unknown[] = []
-    await workerQueueHandler(receiver, {
+    await createWorkerQueueHandler(receiver, {
       deadLetters: () => ({ send: async (body) => void sent.push(body) }),
     })(batch(versions, attributes, noBody), {}, ctx)
 
@@ -186,14 +190,14 @@ describe('envelopes', () => {
   it('settles each queue message, also when two envelopes have the same id', async () => {
     const first = message('q-1', envelope('same', { n: 1 }))
     const second = message('q-2', envelope('same', { n: 2 }))
-    await workerQueueHandler(receiver, { parseBody })(batch(first, second), {}, ctx)
+    await createWorkerQueueHandler(receiver, { parseBody })(batch(first, second), {}, ctx)
     expect([first.outcome, second.outcome]).toEqual(['ack', 'retry'])
   })
 
   it('sends the whole envelope to the dead letter queue', async () => {
     const failed = message('q-1', envelope('m-1', { n: 3 }, { attributes: { correlationId: 'c-1' } }))
     const sent: unknown[] = []
-    await workerQueueHandler(receiver, {
+    await createWorkerQueueHandler(receiver, {
       parseBody,
       deadLetters: () => ({ send: async (body) => void sent.push(body) }),
     })(batch(failed), {}, ctx)

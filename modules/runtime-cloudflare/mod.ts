@@ -1,7 +1,7 @@
 /**
- * Run catalyst applications as Cloudflare Workers: `workerFetchHandler` for HTTP (with streaming bodies),
- * `workerScheduledHandler` for Cron Triggers, and `workerQueueHandler` for Queues, with partial batch failures and
- * dead letters. `workerQueueSender` sends messages to a queue in an envelope that keeps their attributes and trace
+ * Run catalyst applications as Cloudflare Workers: `createWorkerFetchHandler` for HTTP (with streaming bodies),
+ * `createWorkerScheduledHandler` for Cron Triggers, and `createWorkerQueueHandler` for Queues, with partial batch failures and
+ * dead letters. `createWorkerQueueSender` sends messages to a queue in an envelope that keeps their attributes and trace
  * context, and `fromEnv` makes a handler or receiver from the bindings. The Worker needs the `nodejs_compat`
  * compatibility flag.
  *

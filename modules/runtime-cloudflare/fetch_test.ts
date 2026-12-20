@@ -1,6 +1,6 @@
 import type { RawHttpHandler, RawHttpRequest } from '@catalyst-ts/http-api'
 import { describe, expect, it } from 'vitest'
-import { toRawHttpRequest, toResponse, type WorkerInvocation, workerFetchHandler } from './fetch.ts'
+import { createWorkerFetchHandler, toRawHttpRequest, toResponse, type WorkerInvocation } from './fetch.ts'
 
 interface Env {
   readonly NAME: string
@@ -37,8 +37,8 @@ function streamOf(...parts: string[]): ReadableStream<Uint8Array> {
   })
 }
 
-describe('workerFetchHandler', () => {
-  const fetch = workerFetchHandler(echo)
+describe('createWorkerFetchHandler', () => {
+  const fetch = createWorkerFetchHandler(echo)
 
   it('maps the request, and gives env and ctx', async () => {
     const response = await fetch(
@@ -63,7 +63,7 @@ describe('workerFetchHandler', () => {
   })
 
   it('answers 413 for a body that is too large, with or without Content-Length', async () => {
-    const small = workerFetchHandler(echo, { maxBodySize: 4 })
+    const small = createWorkerFetchHandler(echo, { maxBodySize: 4 })
     const declared = await small(new Request('https://x.test/', { method: 'POST', body: 'hello' }), env, ctx)
     expect(declared.status).toBe(413)
     expect(declared.headers.get('content-type')).toBe('application/problem+json')
@@ -76,7 +76,7 @@ describe('workerFetchHandler', () => {
   })
 
   it('answers 500 with problem details when the handler fails', async () => {
-    const failing = workerFetchHandler(async () => {
+    const failing = createWorkerFetchHandler(async () => {
       throw new Error('boom')
     })
     const response = await failing(new Request('https://x.test/'), env, ctx)
@@ -85,7 +85,7 @@ describe('workerFetchHandler', () => {
   })
 
   it('sends a stream body as it comes', async () => {
-    const streaming = workerFetchHandler(async () => ({
+    const streaming = createWorkerFetchHandler(async () => ({
       statusCode: 200,
       headers: { 'Content-Type': ['text/event-stream'] },
       rawBody: streamOf('data: 1\n\n', 'data: 2\n\n'),

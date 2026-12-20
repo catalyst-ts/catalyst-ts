@@ -24,7 +24,7 @@ export interface WorkerInvocation<Env = unknown> {
 }
 
 /**
- * Options of {@link workerFetchHandler}.
+ * Options of {@link createWorkerFetchHandler}.
  */
 export interface WorkerFetchOptions {
   /**
@@ -134,11 +134,11 @@ const problem = (status: number, title: string): Response =>
  * @example
  * ```ts
  * export default {
- *   fetch: workerFetchHandler(createHttpHandler(app)),
+ *   fetch: createWorkerFetchHandler(createHttpHandler(app)),
  * }
  * ```
  */
-export function workerFetchHandler<Env = unknown>(
+export function createWorkerFetchHandler<Env = unknown>(
   handler: RawHttpHandler<WorkerInvocation<Env>> | FromEnv<Env, RawHttpHandler<WorkerInvocation<Env>>>,
   options: WorkerFetchOptions = {},
 ): (request: Request, env: Env, ctx: WorkerExecutionContext) => Promise<Response> {

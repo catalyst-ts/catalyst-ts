@@ -2,9 +2,9 @@ import type { RawHttpHandler } from '@catalyst-ts/http-api'
 import { MessageResult } from '@catalyst-ts/messages-api'
 import { describe, expect, it } from 'vitest'
 import { fromEnv } from './env.ts'
-import { type WorkerInvocation, workerFetchHandler } from './fetch.ts'
-import { workerQueueHandler } from './queue.ts'
-import { workerScheduledHandler } from './scheduled.ts'
+import { createWorkerFetchHandler, type WorkerInvocation } from './fetch.ts'
+import { createWorkerQueueHandler } from './queue.ts'
+import { createWorkerScheduledHandler } from './scheduled.ts'
 import type { WorkerQueueMessage } from './types.ts'
 
 interface Env {
@@ -32,7 +32,7 @@ function queueMessage(body: unknown): WorkerQueueMessage & { outcome?: string } 
 describe('fromEnv', () => {
   it('makes the handler once for each env object', async () => {
     const made: Env[] = []
-    const fetch = workerFetchHandler(
+    const fetch = createWorkerFetchHandler(
       fromEnv((env: Env): RawHttpHandler<WorkerInvocation<Env>> => {
         made.push(env)
         return async () => ({ statusCode: 200, headers: {}, rawBody: env.GREETING })
@@ -51,7 +51,7 @@ describe('fromEnv', () => {
   })
 
   it('answers 500 when the factory fails', async () => {
-    const fetch = workerFetchHandler(
+    const fetch = createWorkerFetchHandler(
       fromEnv((_: Env): RawHttpHandler<WorkerInvocation<Env>> => {
         throw new Error('no binding')
       }),
@@ -62,12 +62,12 @@ describe('fromEnv', () => {
   it('makes scheduled handlers and queue receivers from env', async () => {
     const env: Env = { GREETING: 'hello' }
     const seen: string[] = []
-    const scheduled = workerScheduledHandler(
+    const scheduled = createWorkerScheduledHandler(
       fromEnv((e: Env) => async () => {
         seen.push(`scheduled ${e.GREETING}`)
       }),
     )
-    const queue = workerQueueHandler(
+    const queue = createWorkerQueueHandler(
       fromEnv((e: Env) => async () => {
         seen.push(`queue ${e.GREETING}`)
         return MessageResult.success()

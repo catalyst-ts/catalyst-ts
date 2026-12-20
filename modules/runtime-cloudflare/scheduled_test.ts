@@ -1,11 +1,11 @@
 import type { ScheduledEvent } from '@catalyst-ts/runtime'
 import { describe, expect, it } from 'vitest'
-import { type WorkerScheduledInvocation, workerScheduledHandler } from './scheduled.ts'
+import { createWorkerScheduledHandler, type WorkerScheduledInvocation } from './scheduled.ts'
 
-describe('workerScheduledHandler', () => {
+describe('createWorkerScheduledHandler', () => {
   it('gives the scheduled time, the cron expression and the bindings', async () => {
     const runs: { event: ScheduledEvent; name: string }[] = []
-    const scheduled = workerScheduledHandler<{ NAME: string }>(
+    const scheduled = createWorkerScheduledHandler<{ NAME: string }>(
       async (event, invocation: WorkerScheduledInvocation<{ NAME: string }>) => {
         runs.push({ event, name: invocation.env.NAME })
       },
@@ -22,7 +22,7 @@ describe('workerScheduledHandler', () => {
   })
 
   it('fails the run when the task fails', async () => {
-    const scheduled = workerScheduledHandler(async () => {
+    const scheduled = createWorkerScheduledHandler(async () => {
       throw new Error('boom')
     })
     await expect(
