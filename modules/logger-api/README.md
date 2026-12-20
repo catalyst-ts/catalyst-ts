@@ -39,7 +39,7 @@ const consoleLogger: Logger = {
   fatal: write('FATAL'),
   write: (severity, message, details, eventInfo) => write(severity.text)(message, details, eventInfo),
 }
-LoggingAPI.setGlobalFactoryProvider({ getLoggerFactory: () => ({ createLogger: () => consoleLogger }) })
+LoggingAPI.setGlobalProvider({ getLoggerFactory: () => ({ createLogger: () => consoleLogger }) })
 
 logger.info('Order placed', { orderId: 'o-1' })
 

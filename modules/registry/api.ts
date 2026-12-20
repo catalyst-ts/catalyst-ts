@@ -44,28 +44,37 @@ export const RegistryAPI = {
   getRegistry<E extends EventContext = EventContext>(name: string = 'default'): Registry<E> {
     let registry = state.registries.get(name)
     if (registry === undefined) {
-      registry = RegistryAPI.getGlobalRegistryProvider().getRegistry<E>() as unknown as Registry<EventContext>
+      registry = RegistryAPI.getProvider().getRegistry<E>() as unknown as Registry<EventContext>
       state.registries.set(name, registry)
     }
     return registry
   },
 
   /**
-   * Set a new global registry provider. This will replace the current global registry provider.
+   * Sets the global registry provider. It replaces the current provider. The registries that {@link RegistryAPI.getRegistry} gave
+   * before stay as they are: set the provider before the first call.
    *
-   * @param newProvider a new global registry provider.
-   * @returns true if the provider was set successfully.
+   * @param provider The new global provider
    */
-  setGlobalRegistryProvider(newProvider: RegistryProvider): boolean {
-    state.provider = newProvider
-    return true
+  setGlobalProvider(provider: RegistryProvider): void {
+    state.provider = provider
   },
 
   /**
-   * Gets the current global registry provider.
-   * @returns the global registry provider.
+   * Gets the global registry provider.
+   *
+   * @returns The provider. Without a provider, one that gives a new {@link createRegistry} for each name.
    */
-  getGlobalRegistryProvider(): RegistryProvider {
+  getProvider(): RegistryProvider {
     return state.provider ?? DEFAULT_PROVIDER
+  },
+
+  /**
+   * Removes the global provider, and forgets the registries that {@link RegistryAPI.getRegistry} gave. The next call of
+   * {@link RegistryAPI.getRegistry} makes a new registry from the default provider. Use it between tests.
+   */
+  disable(): void {
+    delete state.provider
+    state.registries.clear()
   },
 }

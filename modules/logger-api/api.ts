@@ -12,23 +12,22 @@ const store = globalThis as { [KEY]?: LoggerFactoryProvider }
  */
 export const LoggingAPI = {
   /**
-   * Set a new global logger factory provider. This will replace the current global logger factory provider.
+   * Sets the global logger factory provider. It replaces the current provider.
    *
-   * @param provider a new global logger provider.
-   * @returns true if the provider was set successfully.
+   * @param provider The new global provider
    */
-  setGlobalFactoryProvider(provider: LoggerFactoryProvider): boolean {
-    _diag.trace('LoggingAPI::setGlobalFactoryProvider')
+  setGlobalProvider(provider: LoggerFactoryProvider): void {
+    _diag.trace('LoggingAPI::setGlobalProvider')
     store[KEY] = provider
-    return true
   },
 
   /**
-   * Gets the current global logger factory provider.
-   * @returns the global logger factory provider.
+   * Gets the global logger factory provider.
+   *
+   * @returns The provider. Without a provider, one whose loggers write nothing.
    */
-  getFactoryProvider(): LoggerFactoryProvider {
-    _diag.trace('LoggingAPI::getFactoryProvider')
+  getProvider(): LoggerFactoryProvider {
+    _diag.trace('LoggingAPI::getProvider')
     return store[KEY] ?? NOOP
   },
 
@@ -42,11 +41,11 @@ export const LoggingAPI = {
    */
   getLoggerFactory(name: string, version?: string, options?: LoggerFactoryOptions): LoggerFactory {
     _diag.trace('LoggingAPI::getLoggerFactory', { name, version, options })
-    return LoggingAPI.getFactoryProvider().getLoggerFactory(name, version, options)
+    return LoggingAPI.getProvider().getLoggerFactory(name, version, options)
   },
 
   /**
-   * Disables the global logger provider. Until a new provider is set, the loggers write nothing.
+   * Removes the global provider. Until a new provider is set, the loggers write nothing.
    */
   disable(): void {
     _diag.trace('LoggingAPI::disable')

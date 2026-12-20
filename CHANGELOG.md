@@ -81,6 +81,11 @@ version. Breaking changes start with **Breaking:**.
   `MessageSender`.
 - runtime-node: **Breaking:** `new LocalScheduler(options)` is now `createLocalScheduler(options)`. `LocalScheduler`
   is an interface.
+- logger-api, registry: **Breaking:** the global APIs have the same methods as `TraceContextAPI`: `setGlobalProvider()`,
+  `getProvider()` and `disable()`. `LoggingAPI.setGlobalFactoryProvider()` and `getFactoryProvider()` are now
+  `setGlobalProvider()` and `getProvider()`, and `RegistryAPI.setGlobalRegistryProvider()` and
+  `getGlobalRegistryProvider()` are now `setGlobalProvider()` and `getProvider()`. `setGlobalProvider()` returns
+  nothing. `RegistryAPI.disable()` is new: it removes the provider and forgets the registries.
 
 ## [0.6.0] - 2026-12-20
 

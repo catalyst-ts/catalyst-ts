@@ -27,7 +27,7 @@ export function registerOtel(options: RegisterOtelOptions = {}): () => void {
   TraceContextAPI.setGlobalProvider(createOtelTraceContextProvider())
   const logs = options.logs ?? true
   if (logs !== false) {
-    LoggingAPI.setGlobalFactoryProvider(createOtelLoggerFactoryProvider(logs === true ? {} : logs))
+    LoggingAPI.setGlobalProvider(createOtelLoggerFactoryProvider(logs === true ? {} : logs))
   }
   return () => {
     TraceContextAPI.disable()

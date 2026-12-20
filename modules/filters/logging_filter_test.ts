@@ -50,7 +50,7 @@ describe('createLoggingFilter', () => {
         fatal: record('fatal'),
         write: record('write'),
       }
-      LoggingAPI.setGlobalFactoryProvider({
+      LoggingAPI.setGlobalProvider({
         getLoggerFactory: (name) => ({
           createLogger: () => {
             calls.push(['create', name])

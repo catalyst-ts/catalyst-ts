@@ -69,17 +69,16 @@ describe('LoggingAPI', () => {
 
   describe('provider management', () => {
     it('should set and get provider correctly', () => {
-      const result = LoggingAPI.setGlobalFactoryProvider(mockProvider)
-      expect(result, 'setGlobalFactoryProvider should return true').toEqual(true)
+      LoggingAPI.setGlobalProvider(mockProvider)
 
-      const retrievedProvider = LoggingAPI.getFactoryProvider()
-      expect(retrievedProvider, 'getFactoryProvider should return the set provider').toBe(mockProvider)
+      const retrievedProvider = LoggingAPI.getProvider()
+      expect(retrievedProvider, 'getProvider should return the set provider').toBe(mockProvider)
     })
   })
 
   describe('logger creation and usage', () => {
     beforeEach(() => {
-      LoggingAPI.setGlobalFactoryProvider(mockProvider)
+      LoggingAPI.setGlobalProvider(mockProvider)
     })
 
     it('should create and use logger correctly', () => {
@@ -129,10 +128,10 @@ describe('LoggingAPI', () => {
 
   describe('disable functionality', () => {
     it('should handle disable operation', () => {
-      LoggingAPI.setGlobalFactoryProvider(mockProvider)
+      LoggingAPI.setGlobalProvider(mockProvider)
       LoggingAPI.disable()
 
-      const provider = LoggingAPI.getFactoryProvider()
+      const provider = LoggingAPI.getProvider()
       const logger = provider.getLoggerFactory('test').createLogger()
 
       // No-op logger should exist but not throw errors when used
@@ -142,13 +141,13 @@ describe('LoggingAPI', () => {
 
   describe('two copies of the package', () => {
     it('share the global provider', async () => {
-      LoggingAPI.setGlobalFactoryProvider(mockProvider)
+      LoggingAPI.setGlobalProvider(mockProvider)
       vi.resetModules()
       const copy = await import('./api.ts')
       expect(copy.LoggingAPI).not.toBe(LoggingAPI)
-      expect(copy.LoggingAPI.getFactoryProvider()).toBe(mockProvider)
+      expect(copy.LoggingAPI.getProvider()).toBe(mockProvider)
       copy.LoggingAPI.disable()
-      expect(LoggingAPI.getFactoryProvider()).not.toBe(mockProvider)
+      expect(LoggingAPI.getProvider()).not.toBe(mockProvider)
     })
   })
 })

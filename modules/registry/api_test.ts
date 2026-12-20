@@ -6,12 +6,12 @@ import { type EventContext, type Registry, type RegistryProvider, Scope } from '
 describe('API', () => {
   describe('RegistryAPI', () => {
     beforeEach(() => {
-      RegistryAPI.setGlobalRegistryProvider(createRegistryProvider())
+      RegistryAPI.setGlobalProvider(createRegistryProvider())
     })
 
     describe('Registry Provider Management', () => {
       it('should give registries from the provider', () => {
-        expect(typeof RegistryAPI.getGlobalRegistryProvider().getRegistry().locate).toBe('function')
+        expect(typeof RegistryAPI.getProvider().getRegistry().locate).toBe('function')
       })
 
       it('should allow setting a custom provider', () => {
@@ -19,8 +19,19 @@ describe('API', () => {
           getRegistry: (() => {}) as any,
         }
 
-        RegistryAPI.setGlobalRegistryProvider(mockProvider)
-        expect(RegistryAPI.getGlobalRegistryProvider()).toBe(mockProvider)
+        RegistryAPI.setGlobalProvider(mockProvider)
+        expect(RegistryAPI.getProvider()).toBe(mockProvider)
+      })
+
+      it('disable removes the provider and forgets the registries', () => {
+        const mockProvider: RegistryProvider = { getRegistry: (() => {}) as any }
+        const before = RegistryAPI.getRegistry('disable-test')
+
+        RegistryAPI.setGlobalProvider(mockProvider)
+        RegistryAPI.disable()
+
+        expect(RegistryAPI.getProvider()).not.toBe(mockProvider)
+        expect(RegistryAPI.getRegistry('disable-test')).not.toBe(before)
       })
     })
 
@@ -125,12 +136,12 @@ describe('API', () => {
     it('share the provider and the registries', async () => {
       const registry = RegistryAPI.getRegistry('shared')
       const provider = createRegistryProvider()
-      RegistryAPI.setGlobalRegistryProvider(provider)
+      RegistryAPI.setGlobalProvider(provider)
       vi.resetModules()
       const copy = await import('./api.ts')
       expect(copy.RegistryAPI).not.toBe(RegistryAPI)
       expect(copy.RegistryAPI.getRegistry('shared')).toBe(registry)
-      expect(copy.RegistryAPI.getGlobalRegistryProvider()).toBe(provider)
+      expect(copy.RegistryAPI.getProvider()).toBe(provider)
     })
   })
 })

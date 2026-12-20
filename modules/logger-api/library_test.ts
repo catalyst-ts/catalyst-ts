@@ -44,7 +44,7 @@ describe('getLibraryLogger', () => {
     logger.info('before the provider is set')
 
     const { provider, calls, created } = recordingProvider()
-    LoggingAPI.setGlobalFactoryProvider(provider)
+    LoggingAPI.setGlobalProvider(provider)
     logger.info('hello', { key: 'value' })
     logger.error('failed')
 
@@ -59,14 +59,14 @@ describe('getLibraryLogger', () => {
 
   it('creates the real logger once for each provider', () => {
     const first = recordingProvider()
-    LoggingAPI.setGlobalFactoryProvider(first.provider)
+    LoggingAPI.setGlobalProvider(first.provider)
     const logger = getLibraryLogger('lib')
     logger.debug('a')
     logger.trace('b')
     expect(first.created).toHaveLength(1)
 
     const second = recordingProvider()
-    LoggingAPI.setGlobalFactoryProvider(second.provider)
+    LoggingAPI.setGlobalProvider(second.provider)
     logger.warn('c')
     logger.fatal('d')
     expect(second.created).toHaveLength(1)
@@ -77,7 +77,7 @@ describe('getLibraryLogger', () => {
   it('adds the active trace context at write time, unless the caller gives one', () => {
     const logger = getLibraryLogger('lib')
     const { provider, calls } = recordingProvider()
-    LoggingAPI.setGlobalFactoryProvider(provider)
+    LoggingAPI.setGlobalProvider(provider)
     let active: TraceContext | undefined = { traceId: 't1', spanId: 's1', traceFlags: 1, traceState: 'a=b' }
     TraceContextAPI.setGlobalProvider({ active: () => active })
     try {
@@ -108,7 +108,7 @@ describe('the attributes of the current event', () => {
   it('go to each record of a library logger, with the trace context of the caller', async () => {
     const logger = getLibraryLogger('lib')
     const { provider, calls } = recordingProvider()
-    LoggingAPI.setGlobalFactoryProvider(provider)
+    LoggingAPI.setGlobalProvider(provider)
     const caller = { traceId: 'a'.repeat(32), spanId: 'b'.repeat(16), traceFlags: 1 }
 
     await runInEventScope({ eventId: 'r-1', trigger: 'http', correlationId: 'c-1' }, async () => {

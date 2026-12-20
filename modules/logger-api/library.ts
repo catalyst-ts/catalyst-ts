@@ -123,7 +123,7 @@ class LibraryLogger implements Logger {
   }
 
   #logger(): Logger {
-    const provider = LoggingAPI.getFactoryProvider()
+    const provider = LoggingAPI.getProvider()
     if (this.#delegate === undefined || this.#provider !== provider) {
       const { version, ...loggerOptions } = this.#options
       this.#delegate = provider

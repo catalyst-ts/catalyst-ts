@@ -124,7 +124,7 @@ class OtelLogger implements Logger {
  * A logger factory provider on the OpenTelemetry Logs API: each record goes to an OpenTelemetry logger, with the
  * severity, the message as the body, the details as attributes, and an error in the details (`{ error }`) as the
  * exception. The record has the active span; the SDK adds the resource. Set it with
- * `LoggingAPI.setGlobalFactoryProvider()`, or with {@link registerOtel}.
+ * `LoggingAPI.setGlobalProvider()`, or with {@link registerOtel}.
  */
 export function createOtelLoggerFactoryProvider(options: OtelLoggerOptions = {}): LoggerFactoryProvider {
   return new OtelLoggerFactoryProviderImpl(options)
