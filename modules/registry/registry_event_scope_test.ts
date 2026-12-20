@@ -1,7 +1,7 @@
 import { runInEventScope } from '@catalyst-ts/async-context'
 import { describe, expect, it } from 'vitest'
 
-import { componentRegistry } from './registry.ts'
+import { createRegistry } from './registry.ts'
 import { type LifecycleManager, type Registry, Scope } from './types.ts'
 
 interface Service {
@@ -10,7 +10,7 @@ interface Service {
 
 function registryWithLog(): { registry: Registry; log: string[] } {
   const log: string[] = []
-  const registry = componentRegistry()
+  const registry = createRegistry()
   class Lifecycle implements LifecycleManager<Service> {
     readonly instance: Service
     constructor(instance: Service) {
@@ -68,7 +68,7 @@ describe('the registry in an event scope', () => {
   })
 
   it('still finds a circular dependency', async () => {
-    const registry = componentRegistry()
+    const registry = createRegistry()
     registry.add('a', Scope.Prototype, async (r) => await r.locate('b'))
     registry.add('b', Scope.Prototype, async (r) => await r.locate('a'))
     await expect(registry.locate('a')).rejects.toThrow('Circular dependency detected: a -> b -> a')

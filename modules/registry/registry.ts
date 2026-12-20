@@ -48,7 +48,7 @@ const logger = getLibraryLogger('@catalyst-ts/registry')
 export const DEFAULT_CREATION_TIMEOUT_MS = 20_000
 
 /**
- * Options for {@link componentRegistry}.
+ * Options for {@link createRegistry}.
  */
 export interface ComponentRegistryOptions {
   /**
@@ -102,7 +102,7 @@ export class CreationTimeoutError extends Error {
  * })
  * ```
  */
-export function componentRegistry<E extends EventContext = EventContext>(
+export function createRegistry<E extends EventContext = EventContext>(
   options: ComponentRegistryOptions = {},
 ): Registry<E> {
   return new ComponentRegistry<E>(options)

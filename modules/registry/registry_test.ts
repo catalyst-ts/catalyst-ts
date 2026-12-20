@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { locate, parameters } from './decorators.ts'
-import { componentRegistry } from './registry.ts'
+import { createRegistry } from './registry.ts'
 import {
   $required,
   type ComponentBuilder,
@@ -10,11 +10,11 @@ import {
   Scope,
 } from './types.ts'
 
-describe('componentRegistry', () => {
+describe('createRegistry', () => {
   let registry: Registry
 
   beforeEach(() => {
-    registry = componentRegistry()
+    registry = createRegistry()
   })
 
   describe('add', () => {
@@ -88,7 +88,7 @@ describe('componentRegistry', () => {
       })
 
       it('should support symbol keys', async () => {
-        const r = componentRegistry()
+        const r = createRegistry()
         const originalKey = Symbol('original')
         const aliasKey = Symbol('alias')
 
@@ -257,7 +257,7 @@ describe('componentRegistry', () => {
       })
 
       it('should handle self-referential dependencies for builder', () => {
-        const r = componentRegistry()
+        const r = createRegistry()
 
         class ServiceABuilder implements ComponentBuilder<any> {
           @locate('service-a')
@@ -665,7 +665,7 @@ describe('componentRegistry', () => {
     const event: EventContext = { eventId: 'test-event' }
 
     beforeEach(() => {
-      r = componentRegistry()
+      r = createRegistry()
 
       // Register base services
       r.add('singletonService', Scope.Application, async () => new SingletonScopedService())
@@ -802,7 +802,7 @@ describe('componentRegistry', () => {
   describe('providers', () => {
     describe('factories', () => {
       it('should receive registry parameter', async () => {
-        const r = componentRegistry()
+        const r = createRegistry()
         let receivedRegistry: Registry<EventContext> | undefined
 
         r.add('service', Scope.Application, async (registry) => {
@@ -815,7 +815,7 @@ describe('componentRegistry', () => {
       })
 
       it('should receive event parameter when provided', async () => {
-        const r = componentRegistry()
+        const r = createRegistry()
         let receivedEvent: EventContext | undefined
         const testEvent: EventContext = {
           eventId: 'test-event',
@@ -835,7 +835,7 @@ describe('componentRegistry', () => {
 
       it('should receive path parameters when provided', async () => {
         let receivedParams: any
-        const r = componentRegistry()
+        const r = createRegistry()
 
         r.add('service/{id}', Scope.Application, async (registry, event, params) => {
           receivedParams = params
@@ -850,7 +850,7 @@ describe('componentRegistry', () => {
       })
 
       it('should handle undefined event parameter for non-Event scopes', async () => {
-        const r = componentRegistry()
+        const r = createRegistry()
         let receivedEvent: EventContext | undefined
 
         r.add('service', Scope.Application, async (registry, event) => {
@@ -863,7 +863,7 @@ describe('componentRegistry', () => {
       })
 
       it('should allow using registry to locate dependencies', async () => {
-        const r = componentRegistry()
+        const r = createRegistry()
 
         // Register a dependency first
         r.add('dependency', Scope.Application, async () => ({ value: 'dep-value' }))
@@ -881,7 +881,7 @@ describe('componentRegistry', () => {
       })
 
       it('should allow using registry and event together', async () => {
-        const r = componentRegistry()
+        const r = createRegistry()
         const testEvent: EventContext = { eventId: 'test-event' }
 
         // Register a dependency that uses the event
@@ -962,7 +962,7 @@ describe('componentRegistry', () => {
       }
 
       it('should properly inject dependencies using builders', async () => {
-        const r = componentRegistry()
+        const r = createRegistry()
 
         // Register components with their builders
         r.add('connection', Scope.Application, ConnectionBuilder)
@@ -988,7 +988,7 @@ describe('componentRegistry', () => {
       })
 
       it('should support both factory functions and constructor-based builders', async () => {
-        const r = componentRegistry()
+        const r = createRegistry()
 
         // Register a mix of factory functions and constructor-based builders
         r.add('connection', Scope.Application, ConnectionBuilder)
@@ -1007,7 +1007,7 @@ describe('componentRegistry', () => {
 
   describe('lifecycles', () => {
     it('should handle lifecycle for factory-created instances', async () => {
-      const r = componentRegistry()
+      const r = createRegistry()
       const lifecycleEvents: string[] = []
 
       class TestLifecycle implements LifecycleManager<any> {
@@ -1042,7 +1042,7 @@ describe('componentRegistry', () => {
     })
 
     it('should handle lifecycle for builder-created instances', async () => {
-      const r = componentRegistry()
+      const r = createRegistry()
       const lifecycleEvents: string[] = []
 
       class TestServiceBuilder implements ComponentBuilder<any> {
@@ -1084,7 +1084,7 @@ describe('componentRegistry', () => {
     })
 
     it('should handle lifecycle for multiple instances', async () => {
-      const r = componentRegistry()
+      const r = createRegistry()
       const lifecycleEvents: string[] = []
 
       class TestLifecycle implements LifecycleManager<any> {
@@ -1133,7 +1133,7 @@ describe('componentRegistry', () => {
 
   describe('late binding', () => {
     it('should apply late binding to factory-created instances', async () => {
-      const r = componentRegistry()
+      const r = createRegistry()
       const bindingEvents: string[] = []
 
       r.add({
@@ -1153,7 +1153,7 @@ describe('componentRegistry', () => {
     })
 
     it('should apply late binding to builder-created instances', async () => {
-      const r = componentRegistry()
+      const r = createRegistry()
       const bindingEvents: string[] = []
 
       class TestServiceBuilder implements ComponentBuilder<any> {
@@ -1179,7 +1179,7 @@ describe('componentRegistry', () => {
     })
 
     it('should provide registry, event and parameters to late binding', async () => {
-      const r = componentRegistry()
+      const r = createRegistry()
       const bindingEvents: string[] = []
 
       r.add({
@@ -1215,7 +1215,7 @@ describe('componentRegistry', () => {
     })
 
     it('should handle both lifecycle and late binding', async () => {
-      const r = componentRegistry()
+      const r = createRegistry()
       const events: string[] = []
 
       class TestLifecycle implements LifecycleManager<any> {
@@ -1255,11 +1255,11 @@ describe('componentRegistry', () => {
   })
 })
 
-describe('componentRegistry concurrency', () => {
+describe('createRegistry concurrency', () => {
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
   it('should not report a circular dependency for concurrent locates that share a dependency', async () => {
-    const r = componentRegistry()
+    const r = createRegistry()
     r.add('shared', Scope.Application, async () => {
       await sleep(20)
       return { name: 'shared' }
@@ -1275,7 +1275,7 @@ describe('componentRegistry concurrency', () => {
   })
 
   it('should create an Application instance once for concurrent locates', async () => {
-    const r = componentRegistry()
+    const r = createRegistry()
     let created = 0
     r.add('service', Scope.Application, async () => {
       created++
@@ -1290,7 +1290,7 @@ describe('componentRegistry concurrency', () => {
   })
 
   it('should still detect a real circular dependency', async () => {
-    const r = componentRegistry()
+    const r = createRegistry()
     r.add('x', Scope.Prototype, async (reg) => ({ y: await reg.locate<any>('y') }))
     r.add('y', Scope.Prototype, async (reg) => ({ x: await reg.locate<any>('x') }))
 
@@ -1298,7 +1298,7 @@ describe('componentRegistry concurrency', () => {
   })
 
   it('should not cache an instance whose lifecycle init failed', async () => {
-    const r = componentRegistry()
+    const r = createRegistry()
     let attempts = 0
     class FlakyLifecycle implements LifecycleManager<any> {
       instance: any
@@ -1321,7 +1321,7 @@ describe('componentRegistry concurrency', () => {
   })
 
   it('should treat a plain function provider as a factory, not a builder', async () => {
-    const r = componentRegistry()
+    const r = createRegistry()
     // A non-async `function` has a prototype, so the old check treated it as a builder class
     r.add('fn', Scope.Application, function factory() {
       return Promise.resolve({ kind: 'factory' })
@@ -1331,9 +1331,9 @@ describe('componentRegistry concurrency', () => {
   })
 })
 
-describe('componentRegistry has and scopeOf', () => {
+describe('createRegistry has and scopeOf', () => {
   it('report the registration of a key or an alias', () => {
-    const r = componentRegistry()
+    const r = createRegistry()
     r.add('app-service', Scope.Application, async () => ({}))
     r.add('event-service', Scope.Event, async () => ({}))
     r.alias('app-alias', 'app-service')

@@ -1,6 +1,6 @@
 import { createFilterChain, type Filter } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
-import { componentRegistry, Scope } from '@catalyst-ts/registry'
+import { createRegistry, Scope } from '@catalyst-ts/registry'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import {
   componentCatalog,
@@ -218,7 +218,7 @@ describe('HttpDispatcher', () => {
     const catalog = componentCatalog()
     defineComponent(PingController, { stereotype: Stereotype.Controller, name: 'ping', scope: Scope.Event, catalog })
     defineMapping(PingController, 'ping', 'ping', { method: 'GET' })
-    const registry = componentRegistry()
+    const registry = createRegistry()
     registerComponents(registry, { catalog })
 
     const d = httpDispatcher()

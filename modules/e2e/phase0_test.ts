@@ -31,7 +31,7 @@ import {
   RPCReceiver,
   type RPCResultMessage,
 } from '@catalyst-ts/messages-api'
-import { componentRegistry, defineInjections, Scope } from '@catalyst-ts/registry'
+import { createRegistry, defineInjections, Scope } from '@catalyst-ts/registry'
 import { aggregateHealth, connectionTemplate } from '@catalyst-ts/repository'
 import { type InMemoryCrudRepository, inMemoryCrudRepository } from '@catalyst-ts/repository/testing'
 import { defineConfig, type Environment, startup } from '@catalyst-ts/runtime'
@@ -166,7 +166,7 @@ function application() {
       databaseUp = up
     },
     handler: startup(async () => {
-      const registry = componentRegistry()
+      const registry = createRegistry()
       registry.add({ key: 'repository/orders', scope: Scope.Application, factory: async () => orders })
       registry.add({
         key: 'sender/order-commands',

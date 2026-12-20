@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { RegistryAPI, registryProvider } from './api.ts'
+import { createRegistryProvider, RegistryAPI } from './api.ts'
 import { type EventContext, type Registry, type RegistryProvider, Scope } from './types.ts'
 
 describe('API', () => {
   describe('RegistryAPI', () => {
     beforeEach(() => {
-      RegistryAPI.setGlobalRegistryProvider(registryProvider())
+      RegistryAPI.setGlobalRegistryProvider(createRegistryProvider())
     })
 
     describe('Registry Provider Management', () => {
@@ -89,11 +89,11 @@ describe('API', () => {
     })
   })
 
-  describe('registryProvider', () => {
+  describe('createRegistryProvider', () => {
     let provider: RegistryProvider
 
     beforeEach(() => {
-      provider = registryProvider()
+      provider = createRegistryProvider()
     })
 
     it('should implement RegistryProvider interface', () => {
@@ -124,7 +124,7 @@ describe('API', () => {
   describe('two copies of the package', () => {
     it('share the provider and the registries', async () => {
       const registry = RegistryAPI.getRegistry('shared')
-      const provider = registryProvider()
+      const provider = createRegistryProvider()
       RegistryAPI.setGlobalRegistryProvider(provider)
       vi.resetModules()
       const copy = await import('./api.ts')

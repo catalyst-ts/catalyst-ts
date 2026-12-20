@@ -14,7 +14,7 @@ import {
   parameters,
   registry,
 } from './decorators.ts'
-import { componentRegistry } from './registry.ts'
+import { createRegistry } from './registry.ts'
 import {
   $optional,
   $required,
@@ -244,7 +244,7 @@ describe('Decorators', () => {
     })
 
     it('should allow event injection only in Event scope', async () => {
-      const r = componentRegistry()
+      const r = createRegistry()
       const testContext: EventContext = { eventId: 'test' }
 
       class ServiceWithContextBuilder implements ComponentBuilder<any> {

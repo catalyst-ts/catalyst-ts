@@ -1,4 +1,4 @@
-import { componentRegistry, type LifecycleManager, type Registry, Scope } from '@catalyst-ts/registry'
+import { createRegistry, type LifecycleManager, type Registry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it } from 'vitest'
 
 import { createFilterChain } from './filter.ts'
@@ -16,7 +16,7 @@ function trackedRegistry(): { registry: Registry; destroyed: string[] } {
       destroyed.push(this.instance)
     }
   }
-  const registry = componentRegistry()
+  const registry = createRegistry()
   registry.add({
     key: 'request-state',
     scope: Scope.Event,
