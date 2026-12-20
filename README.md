@@ -128,6 +128,7 @@ run it directly:
 node --conditions=catalyst-source --input-type=module -e "console.log(Object.keys(await import('@catalyst-ts/filters')))"
 ```
 
-Add an entry to [`CHANGELOG.md`](CHANGELOG.md) under `Unreleased` for each change that users can see. It follows
+The rules for the code and the API are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Add an entry to
+[`CHANGELOG.md`](CHANGELOG.md) under `Unreleased` for each change that users can see. It follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). [`docs/RELEASING.md`](docs/RELEASING.md) explains the rules
 and the release steps.

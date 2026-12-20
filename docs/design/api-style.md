@@ -66,6 +66,7 @@ A prefix tells what kind of function it is:
 | Prefix                          | Kind                                                                                 | Examples                                                                                                                |
 | ------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `create…()`                     | A factory: makes a new component or handler. It can be called anywhere.              | `createErrorFilter()`, `createHttpDispatcher()`, `createLambdaHandler()`                                                |
+| `define…()`                     | Declares a typed value or metadata once, usually at module level.                    | `defineKey()`, `defineConfig()`, `defineComponent()`                                                                    |
 | `active…()`                     | Reads the async context of the current event. It gives a value only inside an event. | `activeEventScope()`, `activeAuditRecord()`, `TraceContextAPI.active()`                                                 |
 | `run…(value, fn)`               | Runs `fn` in a scope that holds the value, and returns the result of `fn`.           | `runInEventScope()`, `runWithAuditRecord()`, `runWithLogAttributes()`, `TraceContextAPI.run()`, `ContextVariable.run()` |
 | `add…(value)`                   | Returns a copy of the value with more facts, often from the active context.          | `addActiveAttributes()`, `addActiveTraceContext()`, `addTraceContextToMessage()`                                        |
@@ -148,7 +149,7 @@ They stay classes: the errors, `HttpApiRequest`, `HttpApiResponse`, `Severity`, 
 - `BodyParserRegistry` got `mediaTypes()`, as `BodySerializerRegistry` has, so a registry can copy another one through
   the interface.
 - A factory whose component has nothing more than a framework interface returns that interface: the filters return
-  `Filter`, `contentBasedRouter` returns `ExecuteTarget`, the senders return `MessageSender`, and the route matchers
+  `Filter`, `createContentBasedRouter` returns `ExecuteTarget`, the senders return `MessageSender`, and the route matchers
   return `RouteMatcher`.
 - `Registry.locate` lists the `(key, event)` form last. TypeScript infers a type parameter from the last signature of
   an overloaded function, so `createRegistryResolver(registry)` still infers the event type of the registry.
