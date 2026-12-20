@@ -2,7 +2,7 @@
  * Phase 0 exit criteria: an HTTP controller and a message receiver run end to end against InMemoryChannel and a plain
  * Request → Response function. Everything is in memory, as in a test of an application.
  */
-import { BufferedAuditor, createAuditFilter, InMemoryAuditSink } from '@catalyst-ts/audit'
+import { auditFilter, bufferedAuditor, inMemoryAuditSink } from '@catalyst-ts/audit'
 import { filterChain, ScopeCleanupFilter } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
 import {
@@ -152,7 +152,7 @@ function application() {
   const orders = new InMemoryCrudRepository<Order, string>((order) => order.id)
   const commands = new InMemoryChannel<PlaceOrder>('order-commands', service)
   const events = new InMemoryTopic<OrderEvent>('order-events', service)
-  const sink = new InMemoryAuditSink()
+  const sink = inMemoryAuditSink()
   let databaseUp = true
 
   return {
@@ -193,8 +193,8 @@ function application() {
         .use<Request, HttpApiResponse>(new CorsFilter({ origins: settings().allowedOrigins }))
         .use<Request, HttpApiResponse>(new HealthFilter({ check: async () => await aggregateHealth(registry) }))
         .use<Request, HttpApiResponse>(
-          createAuditFilter<Request, HttpApiResponse, undefined>({
-            auditor: new BufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' } }),
+          auditFilter<Request, HttpApiResponse, undefined>({
+            auditor: bufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' } }),
             describe: (request) => ({
               requestId: request.requestId,
               correlationId: request.correlationId,

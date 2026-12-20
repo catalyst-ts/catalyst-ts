@@ -30,6 +30,9 @@ version. Breaking changes start with **Breaking:**.
   with factory functions with no `create` prefix: see `docs/design/api-style.md`.
 - cache: **Breaking:** `new InMemoryObjectCache(options)` is now `inMemoryObjectCache(options)`. `InMemoryObjectCache`
   is an interface.
+- audit: **Breaking:** `createAuditFilter(options)` is now `auditFilter(options)`, `new BufferedAuditor(options)` is now
+  `bufferedAuditor(options)`, and `new InMemoryAuditSink()` is now `inMemoryAuditSink()`. `BufferedAuditor` and
+  `InMemoryAuditSink` are interfaces.
 
 ## [0.6.0] - 2026-12-20
 

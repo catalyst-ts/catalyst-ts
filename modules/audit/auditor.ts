@@ -52,13 +52,29 @@ export interface BufferedAuditorOptions {
 }
 
 /**
- * An {@link Auditor} that keeps the ended records in memory and writes them to the sink in one call on `flush()`.
- * In a function, flush at the end of each invocation (the audit filter does this); in a server, flush when the
- * buffer is full and at shutdown.
+ * An {@link Auditor} that keeps the ended records in memory, from {@link bufferedAuditor}.
+ */
+export interface BufferedAuditor extends Auditor {
+  /** The number of ended records that are not written yet. */
+  readonly size: number
+}
+
+/**
+ * Returns an {@link Auditor} that keeps the ended records in memory and writes them to the sink in one call on
+ * `flush()`. In a function, flush at the end of each invocation (the audit filter does this); in a server, flush when
+ * the buffer is full and at shutdown.
  *
  * When a flush fails, the records stay in the buffer for the next flush, and the error is thrown.
+ *
+ * @param options - The sink, the trigger and the buffer size
+ * @returns The auditor
+ * @throws {Error} If the buffer size is not valid
  */
-export class BufferedAuditor implements Auditor {
+export function bufferedAuditor(options: BufferedAuditorOptions): BufferedAuditor {
+  return new Buffered(options)
+}
+
+class Buffered implements BufferedAuditor {
   readonly #options: BufferedAuditorOptions
   readonly #now: () => Date
   readonly #maxBuffer: number
@@ -152,13 +168,23 @@ export class BufferedAuditor implements Auditor {
 }
 
 /**
- * An {@link AuditSink} that keeps the records in memory, for tests.
+ * An {@link AuditSink} that keeps the records in memory, from {@link inMemoryAuditSink}.
  */
-export class InMemoryAuditSink implements AuditSink {
-  readonly entries: AuditEntry[] = []
+export interface InMemoryAuditSink extends AuditSink {
+  /** The records that were written, in order. */
+  readonly entries: AuditEntry[]
+}
 
-  async write(entries: readonly AuditEntry[]): Promise<void> {
-    this.entries.push(...entries)
+/**
+ * Returns an {@link AuditSink} that keeps the records in memory, for tests.
+ */
+export function inMemoryAuditSink(): InMemoryAuditSink {
+  const entries: AuditEntry[] = []
+  return {
+    entries,
+    async write(written: readonly AuditEntry[]): Promise<void> {
+      entries.push(...written)
+    },
   }
 }
 

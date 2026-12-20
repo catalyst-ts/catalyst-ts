@@ -2,11 +2,11 @@ import { type Filter, type NextFn, unwrap } from '@catalyst-ts/filters'
 
 import { runWithAuditRecord } from './active.ts'
 import { auditDetailOf } from './auditable_error.ts'
-import type { AuditRecord, Auditor } from './auditor.ts'
+import type { Auditor, AuditRecord } from './auditor.ts'
 import type { AuditDetail, AuditEnd, AuditStart } from './entry.ts'
 
 /**
- * Options for {@link createAuditFilter}.
+ * Options for {@link auditFilter}.
  */
 export interface AuditFilterOptions<Event, Result, Context> {
   /** The auditor. */
@@ -47,7 +47,7 @@ function defaultFailure(error: unknown): AuditEnd {
  *
  * @example
  * ```typescript
- * const audit = createAuditFilter<HttpApiRequest, HttpApiResponse, Context>({
+ * const audit = auditFilter<HttpApiRequest, HttpApiResponse, Context>({
  *   auditor,
  *   describe: (request) => ({
  *     requestId: request.requestId,
@@ -60,7 +60,7 @@ function defaultFailure(error: unknown): AuditEnd {
  * })
  * ```
  */
-export function createAuditFilter<Event, Result, Context>(
+export function auditFilter<Event, Result, Context>(
   options: AuditFilterOptions<Event, Result, Context>,
 ): Filter<Event, Result, Context> {
   const flush = options.flush ?? true

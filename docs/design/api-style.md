@@ -71,7 +71,7 @@ All are breaking, in 0.7.0. In each row, the factory takes the arguments of the 
 | ------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | async-context      | `createContextVariable()`                                    | `contextVariable()`                                                    |
 | audit              | `createAuditFilter(options)`                                 | `auditFilter(options)`                                                 |
-| audit              | `new BufferedAuditor(sink, options)`                         | `bufferedAuditor(sink, options)`, interface `BufferedAuditor`          |
+| audit              | `new BufferedAuditor(options)`                               | `bufferedAuditor(options)`, interface `BufferedAuditor`                |
 | audit              | `new InMemoryAuditSink()`                                    | `inMemoryAuditSink()`, interface `InMemoryAuditSink`                   |
 | cache              | `new InMemoryObjectCache(options)`                           | `inMemoryObjectCache(options)`, interface `InMemoryObjectCache`        |
 | filters            | `new DefaultFilterChain(...)`                                | not exported: use `filterChain()`                                      |

@@ -12,10 +12,10 @@ npm install @catalyst-ts/audit
 ## Example
 
 ```ts
-import { BufferedAuditor, InMemoryAuditSink } from '@catalyst-ts/audit'
+import { bufferedAuditor, inMemoryAuditSink } from '@catalyst-ts/audit'
 
-const sink = new InMemoryAuditSink()
-const auditor = new BufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' } })
+const sink = inMemoryAuditSink()
+const auditor = bufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' } })
 
 const record = auditor.start({ requestId: 'r-1', method: 'POST', route: '/orders', principal: 'ann' })
 record.detail({ orderId: 'o-1' })
@@ -31,7 +31,7 @@ The audit filter makes the record of each event active while the handler runs, s
 facts with `addAuditDetail()`, with no record in its arguments.
 
 ```ts
-import { addAuditDetail, BufferedAuditor, createAuditFilter, InMemoryAuditSink } from '@catalyst-ts/audit'
+import { addAuditDetail, bufferedAuditor, auditFilter, inMemoryAuditSink } from '@catalyst-ts/audit'
 import { filterChain } from '@catalyst-ts/filters'
 
 interface Cancel {
@@ -39,8 +39,8 @@ interface Cancel {
   readonly orderIds: string[]
 }
 
-const sink = new InMemoryAuditSink()
-const auditor = new BufferedAuditor({ sink, trigger: 'http' })
+const sink = inMemoryAuditSink()
+const auditor = bufferedAuditor({ sink, trigger: 'http' })
 
 async function cancelOrders(orderIds: string[]): Promise<void> {
   // ... cancel them, then record the facts for the audit, not for the logs
@@ -49,7 +49,7 @@ async function cancelOrders(orderIds: string[]): Promise<void> {
 
 const chain = filterChain<Cancel, string, undefined>()
   .use<Cancel, string>(
-    createAuditFilter<Cancel, string, undefined>({
+    auditFilter<Cancel, string, undefined>({
       auditor,
       describe: (request) => ({ requestId: request.requestId }),
     }),
