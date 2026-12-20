@@ -7,10 +7,5 @@
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": ["*.ts"],
-  "exclude": ["*_test.ts", "dist"],
-  "references": [
-    {
-      "path": "../filters"
-    }
-  ]
+  "exclude": ["*_test.ts", "dist"]
 }

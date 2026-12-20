@@ -13,19 +13,10 @@
       "path": "../async-context"
     },
     {
-      "path": "../audit"
-    },
-    {
-      "path": "../filters"
-    },
-    {
       "path": "../http-api"
     },
     {
       "path": "../logger-api"
-    },
-    {
-      "path": "../registry"
     },
     {
       "path": "../security-principal"

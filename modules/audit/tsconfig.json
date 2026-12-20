@@ -13,9 +13,6 @@
       "path": "../async-context"
     },
     {
-      "path": "../filters"
-    },
-    {
       "path": "../logger-api"
     },
     {

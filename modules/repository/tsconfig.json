@@ -10,9 +10,6 @@
   "exclude": ["*_test.ts", "dist"],
   "references": [
     {
-      "path": "../filters"
-    },
-    {
       "path": "../logger-api"
     },
     {

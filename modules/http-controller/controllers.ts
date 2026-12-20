@@ -1,8 +1,15 @@
 import type { HttpApiRequest } from '@catalyst-ts/http-api'
-import type { ComponentKey, EventContext, Registry } from '@catalyst-ts/registry'
 import { type ComponentCatalog, componentKey, defaultComponentCatalog, Stereotype } from '@catalyst-ts/stereotypes'
 
 import type { HttpDispatcher } from './dispatcher.ts'
+
+/**
+ * The part of a registry of `@catalyst-ts/registry` that {@link addControllers} uses. The shape is the contract, so
+ * this package does not depend on `@catalyst-ts/registry`.
+ */
+export interface ControllerRegistry {
+  locate<T>(options: { readonly key: string | symbol; readonly event?: { readonly eventId: string } }): Promise<T>
+}
 
 /**
  * Options for {@link addControllers}.
@@ -16,7 +23,7 @@ export interface AddControllersOptions<Principal> {
    * Gives the registry event of a request, for Event-scoped controllers. The default is the request id, so a
    * `createScopeCleanupFilter` with the same event can destroy the instances after the request.
    */
-  readonly event?: (request: HttpApiRequest<unknown, Principal>) => EventContext
+  readonly event?: (request: HttpApiRequest<unknown, Principal>) => { readonly eventId: string }
 }
 
 /**
@@ -27,11 +34,11 @@ export interface AddControllersOptions<Principal> {
  */
 export function addControllers<Principal>(
   dispatcher: HttpDispatcher<Principal>,
-  registry: Registry<EventContext>,
+  registry: ControllerRegistry,
   options: AddControllersOptions<Principal> = {},
-): ComponentKey[] {
+): (string | symbol)[] {
   const event = options.event ?? ((request) => ({ eventId: request.requestId }))
-  const keys: ComponentKey[] = []
+  const keys: (string | symbol)[] = []
   const controllers = (options.catalog ?? defaultComponentCatalog).query({
     stereotype: Stereotype.Controller,
     namespace: options.namespace,
