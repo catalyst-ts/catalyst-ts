@@ -100,13 +100,18 @@ can create, move or delete them. So a release tag cannot be pushed by mistake, a
 ## Set up trusted publishing (once for each package)
 
 A package must exist on npm before it can trust a workflow. For a new package, publish only a **placeholder** from
-your computer: version `0.0.0-setup`, under the dist-tag `setup`, so it never becomes `latest`:
+your computer: version `0.0.0-setup`, under the dist-tag `setup`:
 
 ```sh
 npm version 0.0.0-setup --workspace modules/<name> --no-git-tag-version
+npm run build
 npm publish --workspace modules/<name> --access public --tag setup
 git checkout modules/<name>/package.json package-lock.json
 ```
+
+The registry gives the first version of a package the dist-tag `latest` too, whatever `--tag` says, and `latest`
+cannot be removed. So until the next release, `npm install` of the new package gets the placeholder. A `0.0.0`
+version tells users that it is not a release; the next release moves `latest` to the real version.
 
 Never publish a real version from your computer. A package built from `main` can need features of other packages
 that are not on npm yet: the release workflow publishes all packages of one commit together.
