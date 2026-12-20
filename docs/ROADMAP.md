@@ -24,7 +24,9 @@ catalyst has the core layer: `registry`, `stereotypes`, `filters`, `logger-api`,
 the optional `otel` bridge to OpenTelemetry. The same application runs unchanged on Lambda and on Workers
 (`modules/e2e`). `async-context` gives each request, message and scheduled run an event scope, so logs, audit
 records, the trace context and event-scoped components get the facts of the event with no code in the handler (see the
-[design note](design/async-context.md)). Phase 2 adds new controller types.
+[design note](design/async-context.md)). All packages make components with factory functions, such as
+`httpDispatcher()` and `errorFilter()`, which return interfaces (see the [design note](design/api-style.md)). Phase 2
+adds new controller types.
 
 catalyst should have three layers:
 

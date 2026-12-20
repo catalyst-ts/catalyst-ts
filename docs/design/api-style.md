@@ -1,6 +1,6 @@
 # Design note: how the API makes things
 
-Status: accepted (option A). It is implemented one package at a time, for 0.7.0.
+Status: implemented (option A), not released yet. It comes in 0.7.0.
 
 ## Problem
 
@@ -67,45 +67,56 @@ So each new package chooses again, and users must remember which style each pack
 
 All are breaking, in 0.7.0. In each row, the factory takes the arguments of the old constructor.
 
-| Package            | Before                                                       | After                                                                  |
-| ------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| async-context      | `createContextVariable()`                                    | `contextVariable()`                                                    |
-| audit              | `createAuditFilter(options)`                                 | `auditFilter(options)`                                                 |
-| audit              | `new BufferedAuditor(options)`                               | `bufferedAuditor(options)`, interface `BufferedAuditor`                |
-| audit              | `new InMemoryAuditSink()`                                    | `inMemoryAuditSink()`, interface `InMemoryAuditSink`                   |
-| cache              | `new InMemoryObjectCache(options)`                           | `inMemoryObjectCache(options)`, interface `InMemoryObjectCache`        |
-| filters            | `new DefaultFilterChain(...)`                                | not exported: use `filterChain()`                                      |
-| filters            | `new LoggingFilter(options)`                                 | `loggingFilter(options)`                                               |
-| filters            | `new PredicateFilter(filter, options)`                       | `predicateFilter(filter, options)`                                     |
-| filters            | `new ScopeCleanupFilter(options)`                            | `scopeCleanupFilter(options)`                                          |
-| filters            | `new ContentBasedRouter(options)`                            | `contentBasedRouter(options)`                                          |
-| filters            | `new DynamicRouter(options)`                                 | `dynamicRouter(options)`, interface `DynamicRouter`                    |
-| http-api           | `new BodyParserRegistry(base)`                               | `bodyParserRegistry(base)`, interface `BodyParserRegistry`             |
-| http-api           | `new BodySerializerRegistry(base)`                           | `bodySerializerRegistry(base)`, interface `BodySerializerRegistry`     |
-| http-api           | `new RegexRouteMatcher(routes)`                              | `regexRouteMatcher(routes)`                                            |
-| http-api           | `new TrieRouteMatcher(routes)`                               | `trieRouteMatcher(routes)`                                             |
-| http-controller    | `new HttpDispatcher(options)`                                | `httpDispatcher(options)`, interface `HttpDispatcher`                  |
-| http-controller    | `new ErrorFilter(options)`                                   | `errorFilter(options)`                                                 |
-| http-controller    | `new CorsFilter(options)`                                    | `corsFilter(options)`                                                  |
-| http-controller    | `new HealthFilter(options)`                                  | `healthFilter(options)`                                                |
-| http-controller    | `new MetadataFilter(options)`                                | `metadataFilter(options)`                                              |
-| messages-api       | `new MessageDispatcher(options)`, `register()`               | `messageDispatcher(options)`, `route()`, interface `MessageDispatcher` |
-| messages-api       | `new InMemoryChannel(...)`, `new InMemoryChannelSender(...)` | `inMemoryChannel(...)`, `inMemoryChannelSender(...)`, interfaces       |
-| messages-api       | `new InMemoryTopic(...)`                                     | `inMemoryTopic(...)`, interface `InMemoryTopic`                        |
-| messages-api       | `new DocumentSequenceSender(...)`                            | `documentSequenceSender(...)`, interface `DocumentSequenceSender`      |
-| otel               | `new OtelLoggerFactoryProvider(options)`                     | `otelLoggerFactoryProvider(options)`                                   |
-| registry           | `new DefaultRegistry(...)`                                   | `componentRegistry(...)` (the name `registry` is a decorator)          |
-| registry           | `new DefaultRegistryProvider()`                              | `registryProvider()`                                                   |
-| repository         | `new HealthCheckFilter(options)`                             | `healthCheckFilter(options)`                                           |
-| repository         | `new InMemoryCrudRepository(...)`                            | `inMemoryCrudRepository(...)`, interface `InMemoryCrudRepository`      |
-| runtime            | `new Environment(source)`                                    | `environment(source)`, interface `Environment`                         |
-| runtime            | `new CachedToken(load, options)`                             | `cachedToken(load, options)`, interface `CachedToken`                  |
-| runtime-cloudflare | `new WorkerQueueSender(...)`                                 | `workerQueueSender(...)`                                               |
-| runtime-node       | `new LocalScheduler(...)`                                    | `localScheduler(...)`, interface `LocalScheduler`                      |
-| security-principal | `new LoginPolicyFilter(options)`                             | `loginPolicyFilter(options)`                                           |
-| stereotypes        | `new ComponentCatalog()`                                     | `componentCatalog()`, interface `ComponentCatalog`                     |
+| Package            | Before                                                       | After                                                                                 |
+| ------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| async-context      | `createContextVariable()`                                    | `contextVariable()`                                                                   |
+| audit              | `createAuditFilter(options)`                                 | `auditFilter(options)`                                                                |
+| audit              | `new BufferedAuditor(options)`                               | `bufferedAuditor(options)`, interface `BufferedAuditor`                               |
+| audit              | `new InMemoryAuditSink()`                                    | `inMemoryAuditSink()`, interface `InMemoryAuditSink`                                  |
+| cache              | `new InMemoryObjectCache(options)`                           | `inMemoryObjectCache(options)`, interface `InMemoryObjectCache`                       |
+| filters            | `new DefaultFilterChain(...)`                                | not exported: use `filterChain()`                                                     |
+| filters            | `new LoggingFilter(options)`                                 | `loggingFilter(options)`                                                              |
+| filters            | `new PredicateFilter(filter, options)`                       | `predicateFilter(filter, options)`                                                    |
+| filters            | `new ScopeCleanupFilter(options)`                            | `scopeCleanupFilter(options)`                                                         |
+| filters            | `new ContentBasedRouter(options)`                            | `contentBasedRouter(options)`                                                         |
+| filters            | `new DynamicRouter(options)`                                 | `dynamicRouter(options)`, interface `DynamicRouter`                                   |
+| http-api           | `new BodyParserRegistry(base)`                               | `bodyParserRegistry(base)`, interface `BodyParserRegistry`                            |
+| http-api           | `new BodySerializerRegistry(base)`                           | `bodySerializerRegistry(base)`, interface `BodySerializerRegistry`                    |
+| http-api           | `new RegexRouteMatcher(routes)`                              | `regexRouteMatcher(routes)`                                                           |
+| http-api           | `new TrieRouteMatcher(routes)`                               | `trieRouteMatcher(routes)`                                                            |
+| http-controller    | `new HttpDispatcher(options)`                                | `httpDispatcher(options)`, interface `HttpDispatcher`                                 |
+| http-controller    | `new ErrorFilter(options)`                                   | `errorFilter(options)`                                                                |
+| http-controller    | `new CorsFilter(options)`                                    | `corsFilter(options)`                                                                 |
+| http-controller    | `new HealthFilter(options)`                                  | `healthFilter(options)`                                                               |
+| http-controller    | `new MetadataFilter(options)`                                | `metadataFilter(options)`                                                             |
+| messages-api       | `new MessageDispatcher(options)`, `register()`               | `messageDispatcher(options)`, `route()`, interface `MessageDispatcher`                |
+| messages-api       | `new InMemoryChannel(...)`, `new InMemoryChannelSender(...)` | `inMemoryChannel(...)`, interface `InMemoryChannel`; `inMemoryChannelSender(channel)` |
+| messages-api       | `new InMemoryTopic(...)`                                     | `inMemoryTopic(...)`, interface `InMemoryTopic`                                       |
+| messages-api       | `DocumentSequenceSender.fromMessageSender(sender)`           | `documentSequenceSender(sender)`, interface `DocumentSequenceSender`                  |
+| otel               | `new OtelLoggerFactoryProvider(options)`                     | `otelLoggerFactoryProvider(options)`                                                  |
+| registry           | `new DefaultRegistry(options)`                               | `componentRegistry(options)` (the name `registry` is a decorator)                     |
+| registry           | `new DefaultRegistryProvider()`                              | `registryProvider()`                                                                  |
+| repository         | `new HealthCheckFilter(options)`                             | `healthCheckFilter(options)`                                                          |
+| repository         | `new InMemoryCrudRepository(idOf, entities)`                 | `inMemoryCrudRepository(idOf, entities)`, type `InMemoryCrudRepository`               |
+| runtime            | `new Environment(source)`                                    | `environment(source)`, interface `Environment`                                        |
+| runtime            | `new CachedToken(load, options)`                             | `cachedToken(load, options)`, interface `CachedToken`                                 |
+| runtime-cloudflare | `new WorkerQueueSender(...)`                                 | `workerQueueSender(...)`                                                              |
+| runtime-node       | `new LocalScheduler(...)`                                    | `localScheduler(...)`, interface `LocalScheduler`                                     |
+| security-principal | `new LoginPolicyFilter(options)`                             | `loginPolicyFilter(options)`                                                          |
+| stereotypes        | `new ComponentCatalog()`                                     | `componentCatalog()`, interface `ComponentCatalog`                                    |
 
 They stay classes: the errors, `HttpApiRequest`, `HttpApiResponse`, `Severity`, `DocumentSequence` and
 `BaseObjectCache`.
 
-When the work shows that a row needs a different form, the row changes here in the same commit.
+## Notes from the work
+
+- `logger-api` had no change: its no-op classes were never exported.
+- `BodyParserRegistry` got `mediaTypes()`, as `BodySerializerRegistry` has, so a registry can copy another one through
+  the interface.
+- A factory whose component has nothing more than a framework interface returns that interface: the filters return
+  `Filter`, `contentBasedRouter` returns `ExecuteTarget`, the senders return `MessageSender`, and the route matchers
+  return `RouteMatcher`.
+- `Registry.locate` lists the `(key, event)` form last. TypeScript infers a type parameter from the last signature of
+  an overloaded function, so `registryResolver(registry)` still infers the event type of the registry.
+- A generic filter such as `errorFilter()` cannot infer its own `Principal` and `Context` from the chain, the same as
+  the class could not. When the next steps need the exact request type, give it: `.use<Request, HttpApiResponse>(errorFilter())`.
