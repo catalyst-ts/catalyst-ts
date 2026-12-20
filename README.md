@@ -98,6 +98,10 @@ built-ins of the platform. A third-party package comes only with a feature that 
 - A **required** peer is only for a package that exists to connect to that library, such as a bridge to the
   OpenTelemetry API. You opt in when you install that package.
 
+Between the catalyst packages, a package depends on another one only to call its code. To match a shape, such as a
+filter or a health check, it declares the shape itself, so for example `@catalyst-ts/audit` works in a chain of
+`@catalyst-ts/filters` without a dependency on it. See [`docs/design/module-boundaries.md`](docs/design/module-boundaries.md).
+
 `npm run check:dependencies` checks this rule in CI.
 
 ## Development

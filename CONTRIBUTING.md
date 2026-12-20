@@ -15,12 +15,17 @@ options gets a design note in [`docs/design`](docs/design) before the code chang
 1. **Dependencies.** A package depends only on `@catalyst-ts/*` packages. A third-party package is an optional peer
    dependency, and the code works without it, or it is a type that the user brings. `npm run check:dependencies`
    checks it.
-2. **Components come from factories.** A thing that users configure and plug in (a filter, a dispatcher, a cache, a
+2. **Depend on code, match shapes.** A package imports another catalyst package only to call its code. To match a
+   shape (a filter, a health check, a registry, a schema, a kind of error), it declares the shape itself, and a type
+   test (an assignment to the original type in a test file) checks that it fits; the other package is then only a dev
+   dependency. An error from another package is recognized by a property (`exceptionType`, `getAuditDetail()`), never
+   with `instanceof`. See [`docs/design/module-boundaries.md`](docs/design/module-boundaries.md).
+3. **Components come from factories.** A thing that users configure and plug in (a filter, a dispatcher, a cache, a
    sender, a handler) comes from a `create…` function that returns an interface. The class that implements it is not
    exported. Classes are exported only for errors, values (data with methods) and base classes that users extend.
-3. **Options last.** The options of a function are one object, the last parameter, and optional when all of its
+4. **Options last.** The options of a function are one object, the last parameter, and optional when all of its
    fields are optional.
-4. **One prefix for each kind of function:**
+5. **One prefix for each kind of function:**
 
    | Prefix                          | Kind                                                             | Examples                                              |
    | ------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------- |
@@ -35,22 +40,24 @@ options gets a design note in [`docs/design`](docs/design) before the code chang
 
    No `use…` prefix: `use` is the method that adds a filter to a chain.
 
-5. **Filters go around.** A filter is one function `(event, context, next) => result`, so its code stays on the
-   stack while the rest of the chain runs. `next` takes only the event.
-6. **The async context is for observability and scoping**: ids, the trace context, the audit record, the signal of
+6. **Filters go around.** A filter is one function `(event, context, next) => result`, so its code stays on the
+   stack while the rest of the chain runs. `next` takes only the event, and rejects with the original error: the chain
+   does not wrap errors.
+7. **The async context is for observability and scoping**: ids, the trace context, the audit record, the signal of
    the event. Inputs that decide business behavior (the principal, the tenant, the configuration) are arguments.
-7. **Runtime-neutral code.** Only the runtime adapters (`runtime-node`, `runtime-lambda`, `runtime-cloudflare`) use
+8. **Runtime-neutral code.** Only the runtime adapters (`runtime-node`, `runtime-lambda`, `runtime-cloudflare`) use
    the APIs of one runtime. The other packages use Web APIs (`fetch`, `AbortSignal`, `crypto.randomUUID()`,
    `TextEncoder`) and run on Node.js, Bun and Workers.
-8. **Breaking changes are marked.** The commit type has a `!` (`refactor(cache)!: …`), and the changelog entry starts
+9. **Breaking changes are marked.** The commit type has a `!` (`refactor(cache)!: …`), and the changelog entry starts
    with `**Breaking:**` and tells users what to write in place of the old code.
-9. **A changelog entry** under `Unreleased` for each change that users can see ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
+10. **A changelog entry** under `Unreleased` for each change that users can see ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/)).
 
 ## Strongly recommended
 
 1. **Typed keys** (`defineKey<T>(name)`) for a component that more than one module adds or locates.
-2. **Errors are classes with a `name`**, and they say how they map to the outside: an `HttpError` (or a mapping in
-   `createErrorFilter`) for HTTP, and `exceptionType: 'Error'` for a message that must not be retried.
+2. **Errors are classes with a `name`**, and they say how they map to the outside by a property: an `HttpError` (or a
+   mapping in `createErrorFilter`) for HTTP, `exceptionType: 'Error'` for a message that must not be retried, and
+   `getAuditDetail()` for the audit record.
 3. **Error messages** use sentence case, no final period, and the value that failed in single quotes: `Invalid key:
    '1-not-valid'`.
 4. **TSDoc on each export**, with an `@example` when the use is not plain. The TypeScript examples of the READMEs are

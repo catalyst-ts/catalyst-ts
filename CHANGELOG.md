@@ -128,11 +128,8 @@ version. Breaking changes start with **Breaking:**.
   check `getAuditDetail()` (or `auditDetailOf(error)`) instead. The package no longer depends on `@catalyst-ts/audit`.
 - logger-api: **Breaking:** the `@catalyst-ts/logger-api/internal` subpath is removed. It was for the package itself,
   and no other package used it.
-- http-controller: **Breaking:** controller classes are in the subpath `@catalyst-ts/http-controller/controllers`.
-  `dispatcher.addController(Class, instance, options)` is now the function `addController(dispatcher, Class, instance,
-  options)`, and `addControllers` moves to the subpath. `addControllers` takes the registry by its shape
-  (`ControllerRegistry`, a `locate` method). `@catalyst-ts/stereotypes` is an optional peer dependency, needed only for
-  the subpath, and `@catalyst-ts/registry` is no longer a dependency.
+- http-controller: `addControllers` takes the registry by its shape (`ControllerRegistry`, a `locate` method), so
+  `@catalyst-ts/registry` is no longer a direct dependency.
 - repository: `aggregateHealth` also takes named components (`aggregateHealth({ orders: ordersConnection })`), and takes
   a registry by its shape (`HealthRegistry`: `list`, `scopeOf` and `locate`). The package no longer depends on
   `@catalyst-ts/registry`. `AggregateHealthOptions` has the event type as its type parameter, without a constraint.

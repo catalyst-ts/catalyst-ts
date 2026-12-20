@@ -50,7 +50,7 @@ So each new package chooses again, and users must remember which style each pack
      breaking change. Users can also implement the interface in a test.
    - The class that implements it is not exported.
 2. **A class is exported only when users need the class itself:**
-   - **errors**, because code checks them with `instanceof` (`HttpError`, `AuditableError`, `FilterChainError`, …);
+   - **errors**, because code checks them with `instanceof` (`HttpError`, `AuditableError`, `FilterChainConfigError`, …);
    - **values**, which are data with methods, and can be made from data (`HttpApiRequest`, `HttpApiResponse`,
      `Severity`, `DocumentSequence`);
    - **base classes** that users extend (`BaseObjectCache`).
