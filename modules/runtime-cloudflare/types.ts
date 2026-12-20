@@ -42,7 +42,26 @@ export interface WorkerMessageBatch<Body = unknown> {
   readonly messages: readonly WorkerQueueMessage<Body>[]
 }
 
-/** The part of a queue producer binding that this package uses, for example a dead letter queue. */
+/** The content type of a queue message. The default of the Workers runtime is `v8` (structured clone). */
+export type WorkerQueueContentType = 'text' | 'bytes' | 'json' | 'v8'
+
+/** The options of one message that a Worker sends to a queue. */
+export interface WorkerQueueSendOptions {
+  contentType?: WorkerQueueContentType
+  /** Seconds before the message is delivered: 0 to 43200 (12 hours). */
+  delaySeconds?: number
+}
+
+/** One message of `sendBatch`. */
+export interface WorkerQueueSendRequest extends WorkerQueueSendOptions {
+  body: unknown
+}
+
+/**
+ * The part of a queue producer binding that this package uses: a queue for a {@link WorkerQueueSender}, or a dead
+ * letter queue. `sendBatch` is optional, so a test can give an object with `send` only.
+ */
 export interface WorkerQueueProducer {
-  send(body: unknown): Promise<unknown>
+  send(body: unknown, options?: WorkerQueueSendOptions): Promise<unknown>
+  sendBatch?(messages: Iterable<WorkerQueueSendRequest>, options?: { delaySeconds?: number }): Promise<unknown>
 }

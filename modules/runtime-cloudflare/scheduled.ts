@@ -1,4 +1,5 @@
 import type { ScheduledEvent, ScheduledHandler } from '@catalyst-ts/runtime'
+import { type FromEnv, resolveFromEnv } from './env.ts'
 import type { WorkerExecutionContext, WorkerScheduledController } from './types.ts'
 
 /**
@@ -18,7 +19,8 @@ export function toScheduledEvent(controller: WorkerScheduledController): Schedul
 
 /**
  * Makes the `scheduled` handler of a Worker for Cron Triggers. The event has the scheduled time and the cron
- * expression, so one task can serve several triggers. An error of the task fails the run.
+ * expression, so one task can serve several triggers. An error of the task fails the run. The handler can also be
+ * made from the bindings with {@link fromEnv}.
  *
  * @example
  * ```ts
@@ -30,9 +32,11 @@ export function toScheduledEvent(controller: WorkerScheduledController): Schedul
  * ```
  */
 export function workerScheduledHandler<Env = unknown>(
-  handler: ScheduledHandler<WorkerScheduledInvocation<Env>>,
+  handler:
+    | ScheduledHandler<WorkerScheduledInvocation<Env>>
+    | FromEnv<Env, ScheduledHandler<WorkerScheduledInvocation<Env>>>,
 ): (controller: WorkerScheduledController, env: Env, ctx: WorkerExecutionContext) => Promise<void> {
   return async (controller, env, ctx) => {
-    await handler(toScheduledEvent(controller), { controller, env, ctx })
+    await resolveFromEnv(handler, env)(toScheduledEvent(controller), { controller, env, ctx })
   }
 }

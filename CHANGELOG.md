@@ -8,6 +8,22 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+### Added
+
+- runtime-cloudflare: `WorkerQueueSender`, a `MessageSender` for a queue binding, with `delaySeconds` and batches of
+  up to 100 messages. A Queues message has no attributes, so the sender puts each message in an envelope with its id,
+  sent time, attributes and `propagation` carrier. `workerQueueHandler` unwraps the envelope, so replies (with
+  `correlationId` and `returnAddress`) and the trace work across a queue. `envelope: false` turns it off on either
+  side.
+- runtime-cloudflare: `fromEnv((env) => handler)` makes a handler or a receiver from the bindings of the Worker, once
+  for each `env` object. The fetch, scheduled and queue handlers accept it, so the application gets its ports as
+  arguments and needs no `cloudflare:workers` import.
+
+### Changed
+
+- runtime-cloudflare: `workerQueueHandler` unwraps a body with a `$catalyst` field as an envelope, and handles an
+  envelope that is not valid as an invalid message. Give `envelope: false` to use each body as it is.
+
 ## [0.4.0] - 2026-12-20
 
 ### Added

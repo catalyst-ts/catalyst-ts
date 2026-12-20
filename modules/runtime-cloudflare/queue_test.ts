@@ -136,3 +136,67 @@ describe('workerQueueHandler', () => {
     ).toThrow(TypeError)
   })
 })
+
+describe('envelopes', () => {
+  const envelope = (messageId: string, body: unknown, extra: Record<string, unknown> = {}) => ({
+    $catalyst: 1,
+    messageId,
+    sentAt: '2026-12-19T09:59:00.000Z',
+    body,
+    ...extra,
+  })
+
+  it('unwraps an envelope: the id, time, attributes and propagation come from it', () => {
+    const propagation = { traceparent: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01' }
+    const mapped = fromQueueMessage(
+      message('q-1', envelope('m-1', { n: 1 }, { attributes: { correlationId: 'c-1' }, propagation })),
+      'orders',
+      { parseBody },
+    )
+    expect(mapped).toMatchObject({
+      messageId: 'm-1',
+      sentAt: '2026-12-19T09:59:00.000Z',
+      attributes: { correlationId: 'c-1' },
+      propagation,
+      body: { n: 1 },
+    })
+  })
+
+  it('keeps the body as it is with envelope false', () => {
+    const body = envelope('m-1', { n: 1 })
+    expect(fromQueueMessage(message('q-1', body), 'orders', { envelope: false })).toMatchObject({
+      messageId: 'q-1',
+      body,
+    })
+  })
+
+  it('handles an envelope that is not valid as an invalid message', async () => {
+    const versions = message('q-1', { ...envelope('m-1', { n: 1 }), $catalyst: 2 })
+    const attributes = message('q-2', envelope('m-2', { n: 1 }, { attributes: { nested: { a: 1 } } }))
+    const noBody = message('q-3', { $catalyst: 1, messageId: 'm-3', sentAt: '2026-12-19T09:59:00.000Z' })
+    const sent: unknown[] = []
+    await workerQueueHandler(receiver, {
+      deadLetters: () => ({ send: async (body) => void sent.push(body) }),
+    })(batch(versions, attributes, noBody), {}, ctx)
+
+    expect([versions.outcome, attributes.outcome, noBody.outcome]).toEqual(['ack', 'ack', 'ack'])
+    expect(sent).toEqual([versions.body, attributes.body, noBody.body])
+  })
+
+  it('settles each queue message, also when two envelopes have the same id', async () => {
+    const first = message('q-1', envelope('same', { n: 1 }))
+    const second = message('q-2', envelope('same', { n: 2 }))
+    await workerQueueHandler(receiver, { parseBody })(batch(first, second), {}, ctx)
+    expect([first.outcome, second.outcome]).toEqual(['ack', 'retry'])
+  })
+
+  it('sends the whole envelope to the dead letter queue', async () => {
+    const failed = message('q-1', envelope('m-1', { n: 3 }, { attributes: { correlationId: 'c-1' } }))
+    const sent: unknown[] = []
+    await workerQueueHandler(receiver, {
+      parseBody,
+      deadLetters: () => ({ send: async (body) => void sent.push(body) }),
+    })(batch(failed), {}, ctx)
+    expect(sent).toEqual([failed.body])
+  })
+})

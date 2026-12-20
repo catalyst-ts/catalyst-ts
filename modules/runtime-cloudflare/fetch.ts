@@ -7,6 +7,7 @@ import {
   type RawHttpResponse,
 } from '@catalyst-ts/http-api'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
+import { type FromEnv, resolveFromEnv } from './env.ts'
 import type { WorkerExecutionContext } from './types.ts'
 
 const logger = getLibraryLogger('@catalyst-ts/runtime-cloudflare')
@@ -127,7 +128,8 @@ const problem = (status: number, title: string): Response =>
 /**
  * Makes the `fetch` handler of a Worker. Each request is mapped straight to a `RawHttpRequest`, and the response back
  * to a Web `Response`; a stream body is sent as it comes. A body that is too large gives `413`, and an error of the
- * handler gives `500`, both with problem details.
+ * handler gives `500`, both with problem details. The handler can also be made from the bindings with
+ * {@link fromEnv}.
  *
  * @example
  * ```ts
@@ -137,7 +139,7 @@ const problem = (status: number, title: string): Response =>
  * ```
  */
 export function workerFetchHandler<Env = unknown>(
-  handler: RawHttpHandler<WorkerInvocation<Env>>,
+  handler: RawHttpHandler<WorkerInvocation<Env>> | FromEnv<Env, RawHttpHandler<WorkerInvocation<Env>>>,
   options: WorkerFetchOptions = {},
 ): (request: Request, env: Env, ctx: WorkerExecutionContext) => Promise<Response> {
   return async (request, env, ctx) => {
@@ -152,7 +154,7 @@ export function workerFetchHandler<Env = unknown>(
       return problem(400, 'Bad Request')
     }
     try {
-      return toResponse(await handler(raw, { request, env, ctx }), request.method)
+      return toResponse(await resolveFromEnv(handler, env)(raw, { request, env, ctx }), request.method)
     } catch (error) {
       logger.error('The HTTP handler failed', { method: raw.method, url: raw.url, error })
       return problem(500, 'Internal Server Error')

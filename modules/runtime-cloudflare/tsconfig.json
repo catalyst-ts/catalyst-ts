@@ -23,6 +23,9 @@
     },
     {
       "path": "../security-principal"
+    },
+    {
+      "path": "../trace-context"
     }
   ]
 }

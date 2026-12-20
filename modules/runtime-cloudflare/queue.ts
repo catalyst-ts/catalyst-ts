@@ -9,6 +9,8 @@ import {
   type ReceiverFn,
 } from '@catalyst-ts/messages-api'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import { type FromEnv, resolveFromEnv } from './env.ts'
+import { checkEnvelope, isMarkedEnvelope } from './queue_envelope.ts'
 import type {
   WorkerExecutionContext,
   WorkerMessageBatch,
@@ -21,6 +23,10 @@ const logger = getLibraryLogger('@catalyst-ts/runtime-cloudflare')
 
 /** The longest delay of a queue message retry: 12 hours. */
 const MAX_RETRY_DELAY_SECONDS = 43_200
+
+/** The receiver of {@link workerQueueHandler}: a receiver object or a receiver function. */
+export type WorkerQueueReceiver<Body = unknown, Principal = SecurityPrincipal> =
+  MessageReceiver<BasicMessage<Body, Principal>> | ReceiverFn<BasicMessage<Body, Principal>>
 
 /**
  * What the `queue` handler does with a message that must go to the dead letters (an Error result, or a body that
@@ -49,6 +55,13 @@ export interface FromQueueMessageOptions<Body = unknown, Principal = SecurityPri
    * queue in the same account can send to it, so the account's access control authenticates it (`IAM`).
    */
   readonly principal?: (queue: string) => Principal
+
+  /**
+   * Unwrap the envelope of a {@link WorkerQueueSender} (a body with a `$catalyst` field): the message gets the id,
+   * sent time, attributes and `propagation` of the envelope, and `parseBody` gets the body in it. A body without the
+   * field is used as it is. The default is true. With false, each body is used as it is.
+   */
+  readonly envelope?: boolean
 }
 
 /**
@@ -61,27 +74,44 @@ export interface WorkerQueueOptions<Env = unknown, Body = unknown, Principal = S
   readonly deadLetters?: WorkerDeadLetterHandling<Env>
 }
 
-function systemPrincipal(queue: string): SecurityPrincipal {
+/** The principal of a queue: a system identity that the account's access control authenticates (`IAM`). */
+export function queuePrincipal(queue: string): SecurityPrincipal {
   return { subject: { id: queue, type: 'System' }, authentication: { id: queue, method: 'IAM' } }
 }
 
 /**
- * Maps one queue message to a message. The message id is the queue message id, the channel is the queue name, and
- * `sentAt` is the time that the message was sent. Queues have no message attributes, so the message has none.
+ * Maps one queue message to a message. The channel is the queue name. For an envelope of a {@link WorkerQueueSender},
+ * the id, sent time, attributes and `propagation` come from the envelope. For another body, the message id is the
+ * queue message id and `sentAt` is the time that the message was sent; Queues have no message attributes, so the
+ * message has none.
  *
- * @throws when `parseBody` throws
+ * @throws when `parseBody` throws, or when the envelope is not valid
  */
 export function fromQueueMessage<Body = unknown, Principal = SecurityPrincipal>(
   message: WorkerQueueMessage,
   queue: string,
   options: FromQueueMessageOptions<Body, Principal> = {},
 ): BasicMessage<Body, Principal> {
+  const principal = options.principal?.(queue) ?? (queuePrincipal(queue) as unknown as Principal)
+  const parse = (body: unknown): Body => (options.parseBody === undefined ? (body as Body) : options.parseBody(body))
+  if (options.envelope !== false && isMarkedEnvelope(message.body)) {
+    const envelope = checkEnvelope(message.body)
+    return {
+      messageId: envelope.messageId,
+      channel: queue,
+      principal,
+      sentAt: envelope.sentAt,
+      ...(envelope.attributes === undefined ? {} : { attributes: envelope.attributes }),
+      ...(envelope.propagation === undefined ? {} : { propagation: envelope.propagation }),
+      body: parse(envelope.body),
+    }
+  }
   return {
     messageId: message.id,
     channel: queue,
-    principal: options.principal?.(queue) ?? (systemPrincipal(queue) as unknown as Principal),
+    principal,
     sentAt: message.timestamp.toISOString(),
-    body: options.parseBody === undefined ? (message.body as Body) : options.parseBody(message.body),
+    body: parse(message.body),
   }
 }
 
@@ -96,8 +126,8 @@ function retryOptions(item: BatchItemResult<BasicMessage<unknown, unknown>>): Wo
  * A Fault with `retryAfter` is delivered again after that delay. See {@link WorkerDeadLetterHandling} for the dead
  * letters.
  *
- * Queues are not ordered, so `ordered` is false by default. For the bindings in the receiver, use
- * `import { env } from 'cloudflare:workers'`.
+ * Queues are not ordered, so `ordered` is false by default. For the bindings in the receiver, make the receiver
+ * with {@link fromEnv}.
  *
  * @example
  * ```ts
@@ -107,20 +137,22 @@ function retryOptions(item: BatchItemResult<BasicMessage<unknown, unknown>>): Wo
  * ```
  */
 export function workerQueueHandler<Env = unknown, Body = unknown, Principal = SecurityPrincipal>(
-  receiver: MessageReceiver<BasicMessage<Body, Principal>> | ReceiverFn<BasicMessage<Body, Principal>>,
+  receiver: WorkerQueueReceiver<Body, Principal> | FromEnv<Env, WorkerQueueReceiver<Body, Principal>>,
   options: WorkerQueueOptions<Env, Body, Principal> = {},
 ): (batch: WorkerMessageBatch, env: Env, ctx: WorkerExecutionContext) => Promise<void> {
   if (typeof options.deadLetters === 'function' && options.onDeadLetter !== undefined) {
     throw new TypeError('Give a dead letter queue or onDeadLetter, not both')
   }
   return async (batch, env) => {
-    const sources = new Map<string, WorkerQueueMessage>()
+    // By the message object: the id of an envelope comes from the sender, so it is not always unique in a batch
+    const sources = new Map<BasicMessage<Body, Principal>, WorkerQueueMessage>()
     const messages: BasicMessage<Body, Principal>[] = []
     const invalid: { readonly message: WorkerQueueMessage; readonly error: unknown }[] = []
     for (const message of batch.messages) {
       try {
-        messages.push(fromQueueMessage(message, batch.queue, options))
-        sources.set(message.id, message)
+        const mapped = fromQueueMessage(message, batch.queue, options)
+        messages.push(mapped)
+        sources.set(mapped, message)
       } catch (error) {
         invalid.push({ message, error })
       }
@@ -131,13 +163,13 @@ export function workerQueueHandler<Env = unknown, Body = unknown, Principal = Se
       deadLetterQueue === undefined
         ? options.onDeadLetter
         : async (item: BatchItemResult<BasicMessage<Body, Principal>>) => {
-            await deadLetterQueue.send(sources.get(item.message.messageId)?.body)
+            await deadLetterQueue.send(sources.get(item.message)?.body)
           }
     const retryDeadLetters = options.deadLetters === undefined || options.deadLetters === 'retry'
 
-    const result = await processBatch(messages, receiver, { ...options, onDeadLetter })
+    const result = await processBatch(messages, resolveFromEnv(receiver, env), { ...options, onDeadLetter })
     for (const item of result.items) {
-      const source = sources.get(item.message.messageId)
+      const source = sources.get(item.message)
       if (source === undefined) {
         continue
       }
