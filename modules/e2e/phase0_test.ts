@@ -3,7 +3,7 @@
  * Request → Response function. Everything is in memory, as in a test of an application.
  */
 import { createAuditFilter, createBufferedAuditor, createInMemoryAuditSink } from '@catalyst-ts/audit'
-import { createFilterChain, createScopeCleanupFilter } from '@catalyst-ts/filters'
+import { createFilterChain, createScopeCleanupFilter, validate } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
 import {
   addControllers,
@@ -45,6 +45,7 @@ import {
   registerComponents,
   Stereotype,
 } from '@catalyst-ts/stereotypes'
+import * as v from 'valibot'
 import { afterEach, describe, expect, it } from 'vitest'
 
 // --- The application -------------------------------------------------------------------------------------------
@@ -348,6 +349,15 @@ describe('Phase 0 end to end', () => {
       result: { status: 'Error', details: { code: 'QuantityTooLarge' } },
     })
     expect((await app.orders.findById(json(placed).id))?.status).toBe('accepted')
+  })
+
+  it('gives an Error result for a message that does not match its schema, so it is not retried', async () => {
+    const schema = v.object({ orderId: v.string() })
+    const error = await validate(schema, { orderId: 42 }).catch((e: unknown) => e)
+    expect(MessageResult.fromError(error)).toMatchObject({
+      status: 'Error',
+      details: { code: 'SchemaValidation', message: expect.stringMatching(/^Invalid value: orderId: /) },
+    })
   })
 
   it('answers CORS preflight and health checks before authentication', async () => {

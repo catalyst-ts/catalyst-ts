@@ -18,6 +18,13 @@ version. Breaking changes start with **Breaking:**.
 - registry: typed keys. `defineKey<T>(name)` makes a `TypedKey<T>`: `locate(key)` returns `T` without a type argument,
   and `add(key, …)` checks that the provider makes `T`. At run time the key is the string. A call with a type that
   does not match the key is a type error.
+- filters: validation with [Standard Schema](https://standardschema.dev). `validate(schema, value)` takes a schema of
+  any library that implements it (Zod, Valibot, ArkType and others), returns the typed output, and throws
+  `SchemaValidationError` with the issues. The package depends on no schema library: it has its own copy of the
+  Standard Schema types. `issuePointer(issue)` gives the path of an issue as a JSON Pointer.
+- http-controller: `createErrorFilter` sends a `SchemaValidationError` as `422 Unprocessable Content`, with an `errors`
+  member: one `{ detail, pointer }` for each issue (RFC 9457). In a message receiver the error gives an Error result,
+  so the message is not retried.
 
 ### Changed
 

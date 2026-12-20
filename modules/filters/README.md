@@ -8,6 +8,9 @@ method, so its code stays on the stack while the rest of the chain runs. `create
 and to the target, so a filter does not pass it on and cannot replace it. To give data to the steps after it, a filter
 puts the data in the event, also with a new event type.
 
+`validate(schema, value)` checks a value with a [Standard Schema](https://standardschema.dev) of any library (Zod,
+Valibot, ArkType and others), without a dependency on one, and throws `SchemaValidationError` with the issues.
+
 ## Install
 
 ```sh

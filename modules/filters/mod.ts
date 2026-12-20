@@ -120,3 +120,11 @@ export { createRegistryResolver } from './registry_resolver.ts'
 export { getErrorRoute } from './route_errors.ts'
 export type { ScopeCleanupFilterOptions, ScopedRegistry } from './scope_cleanup_filter.ts'
 export { createScopeCleanupFilter } from './scope_cleanup_filter.ts'
+export type {
+  InferSchemaOutput,
+  StandardSchemaIssue,
+  StandardSchemaProps,
+  StandardSchemaResult,
+  StandardSchemaV1,
+} from './schema.ts'
+export { issuePointer, SchemaValidationError, validate } from './schema.ts'

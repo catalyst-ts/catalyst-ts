@@ -1,5 +1,5 @@
 import { auditDetailOf } from '@catalyst-ts/audit'
-import { type Filter, type NextFn, unwrap } from '@catalyst-ts/filters'
+import { type Filter, issuePointer, type NextFn, SchemaValidationError, unwrap } from '@catalyst-ts/filters'
 import {
   ContentTooLargeError,
   type HttpApiRequest,
@@ -26,6 +26,8 @@ export interface ErrorFilterOptions {
  *
  * - An {@link HttpError} gives its status, problem details and headers.
  * - `NotAcceptableError` gives 406, and `ContentTooLargeError` gives 413.
+ * - `SchemaValidationError` (from `validate` of `@catalyst-ts/filters`) gives 422, with an `errors` member: one
+ *   `{ detail, pointer }` for each issue, as in RFC 9457.
  * - Any other error gives 500 with no detail, so no internal data goes to the client. The error is logged.
  *
  * Each problem gets a `requestId` extension, and a `traceId` extension when there is a trace, so a client can
@@ -100,6 +102,15 @@ class ErrorFilterImpl<Principal, Context>
     }
     if (error instanceof ContentTooLargeError) {
       return new HttpError(413, { message: error.message, detail: error.message })
+    }
+    if (error instanceof SchemaValidationError) {
+      return new HttpError(422, {
+        message: error.message,
+        detail: 'The request is not valid.',
+        extensions: {
+          errors: error.issues.map((issue) => ({ detail: issue.message, pointer: issuePointer(issue) })),
+        },
+      })
     }
     return undefined
   }

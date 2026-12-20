@@ -1,4 +1,4 @@
-import { createFilterChain, type Filter } from '@catalyst-ts/filters'
+import { createFilterChain, type Filter, SchemaValidationError } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
 import { createRegistry, Scope } from '@catalyst-ts/registry'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
@@ -267,6 +267,25 @@ describe('createErrorFilter', () => {
     const traced = request('GET', '/x', { traceparent: ['00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01'] })
     const response = await chain(new Error('x')).execute(traced, undefined)
     expect(json(response)).toMatchObject({ traceId: '4bf92f3577b34da6a3ce929d0e0e4736' })
+  })
+
+  it('sends a SchemaValidationError as 422, with one error for each issue', async () => {
+    const error = new SchemaValidationError([
+      { message: 'Expected a string', path: ['item'] },
+      { message: 'Too small', path: ['lines', 0, { key: 'quantity' }] },
+    ])
+    const response = await chain(error).execute(request('POST', '/x'), undefined)
+    expect(response.statusCode).toBe(422)
+    expect(json(response)).toEqual({
+      title: 'Unprocessable Content',
+      status: 422,
+      detail: 'The request is not valid.',
+      errors: [
+        { detail: 'Expected a string', pointer: '#/item' },
+        { detail: 'Too small', pointer: '#/lines/0/quantity' },
+      ],
+      requestId: 'req-1',
+    })
   })
 
   it('hides the details of an unknown error', async () => {

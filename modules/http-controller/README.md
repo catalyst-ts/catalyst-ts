@@ -39,6 +39,55 @@ const response = await chain.execute(request, undefined)
 console.log(response.statusCode, response.rawBody) // 404, problem details
 ```
 
+## Validation
+
+`validate` of `@catalyst-ts/filters` takes a schema of any library that implements
+[Standard Schema](https://standardschema.dev) (Zod, Valibot, ArkType and others), so no schema library is a
+dependency. It returns the typed output of the schema. When the value does not match, `createErrorFilter` sends
+`422 Unprocessable Content` with one `{ detail, pointer }` for each issue (RFC 9457).
+
+```ts
+import { createFilterChain, type StandardSchemaV1, validate } from '@catalyst-ts/filters'
+import { HttpApiRequest, type HttpApiResponse } from '@catalyst-ts/http-api'
+import { createErrorFilter, createHttpDispatcher } from '@catalyst-ts/http-controller'
+
+// Any Standard Schema; usually one of your schema library, for example z.object({ quantity: z.number().min(1) })
+const OrderInput: StandardSchemaV1<unknown, { quantity: number }> = {
+  '~standard': {
+    version: 1,
+    vendor: 'example',
+    validate: (value) =>
+      typeof value === 'object' && value !== null && 'quantity' in value && Number(value.quantity) >= 1
+        ? { value: { quantity: Number(value.quantity) } }
+        : { issues: [{ message: 'Must be 1 or more', path: ['quantity'] }] },
+  },
+}
+
+const dispatcher = createHttpDispatcher().route('POST', '/orders', async (request) => {
+  const input = await validate(OrderInput, request.body) // { quantity: number }
+  return { statusCode: 201, headers: {}, body: input }
+})
+
+const chain = createFilterChain<HttpApiRequest, HttpApiResponse, undefined>()
+  .use<HttpApiRequest, HttpApiResponse>(createErrorFilter())
+  .to(async (request) => await dispatcher.dispatch(request))
+
+const request = new HttpApiRequest({
+  raw: {
+    method: 'POST',
+    url: 'https://api.example.com/orders',
+    headers: { 'content-type': ['application/json'] },
+    body: '{"quantity":0}',
+  },
+  matchRoute: dispatcher.matchRoute,
+})
+const response = await chain.execute(request, undefined)
+console.log(response.statusCode, response.rawBody) // 422, errors: [{ detail: 'Must be 1 or more', pointer: '#/quantity' }]
+```
+
+In a message receiver, the same error gives an Error result: the message is not retried, and goes to the dead letter
+channel.
+
 ## More
 
 This package is part of [catalyst-ts](https://github.com/catalyst-ts/catalyst-ts), runtime-neutral TypeScript
