@@ -2,7 +2,7 @@ import { DefaultRegistry, type LifecycleManager, Scope } from '@catalyst-ts/regi
 import { describe, expect, it } from 'vitest'
 
 import { filterChain } from './filter.ts'
-import { ScopeCleanupFilter } from './scope_cleanup_filter.ts'
+import { scopeCleanupFilter } from './scope_cleanup_filter.ts'
 
 function trackedRegistry(): { registry: DefaultRegistry; destroyed: string[] } {
   const destroyed: string[] = []
@@ -26,12 +26,12 @@ function trackedRegistry(): { registry: DefaultRegistry; destroyed: string[] } {
   return { registry, destroyed }
 }
 
-describe('ScopeCleanupFilter', () => {
+describe('scopeCleanupFilter', () => {
   it('destroys the Event-scoped instances after a success', async () => {
     const { registry, destroyed } = trackedRegistry()
     const chain = filterChain<string, string, unknown>()
       .use<string, string>(
-        new ScopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
+        scopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
       )
       .to(async (event) => await registry.locate<string>('request-state', { eventId: event }))
 
@@ -46,7 +46,7 @@ describe('ScopeCleanupFilter', () => {
     const error = new Error('target failed')
     const chain = filterChain<string, string, unknown>()
       .use<string, string>(
-        new ScopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
+        scopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
       )
       .to(async (event) => {
         await registry.locate('request-state', { eventId: event })
@@ -63,7 +63,7 @@ describe('ScopeCleanupFilter', () => {
         throw new Error('destroy failed')
       },
     }
-    const filter = new ScopeCleanupFilter<string, string, unknown>({
+    const filter = scopeCleanupFilter<string, string, unknown>({
       registry: failing,
       registryEvent: (event) => ({ eventId: event }),
     })

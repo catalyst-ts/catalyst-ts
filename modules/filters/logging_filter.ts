@@ -13,7 +13,7 @@ function log(handler: (message: string, details: unknown) => void, message: stri
 }
 
 /**
- * Configuration options for the LoggingFilter.
+ * Configuration options for {@link loggingFilter}.
  * Each handler is optional and defaults to a no-op function if not provided.
  */
 export interface LoggingFilterOptions {
@@ -62,13 +62,13 @@ export interface LoggingFilterOptions {
  * @example
  * ```typescript
  * // Using the library logger
- * const logger = new LoggingFilter()
+ * const logger = loggingFilter()
  *
  * // Using an application logger
- * const logger = new LoggingFilter({ logger: appLogger })
+ * const logger = loggingFilter({ logger: appLogger })
  *
  * // Using custom logging handlers
- * const logger = new LoggingFilter({
+ * const logger = loggingFilter({
  *   before: (msg, details) => myLogger.info(msg, details),
  *   success: (msg, details) => myLogger.info(msg, details),
  *   failure: (msg, details) => myLogger.error(msg, details),
@@ -84,7 +84,11 @@ export interface LoggingFilterOptions {
  * @template Result - The result type
  * @template Context - The context type shared across the chain
  */
-export class LoggingFilter<Event, Result, Context> implements Filter<Event, Result, Context> {
+export function loggingFilter<Event, Result, Context>(options?: LoggingFilterOptions): Filter<Event, Result, Context> {
+  return new LoggingFilterImpl<Event, Result, Context>(options)
+}
+
+class LoggingFilterImpl<Event, Result, Context> implements Filter<Event, Result, Context> {
   private readonly logBefore: (message: string, details: unknown) => void
   private readonly logSuccess: (message: string, details: unknown) => void
   private readonly logFailure: (message: string, details: unknown) => void

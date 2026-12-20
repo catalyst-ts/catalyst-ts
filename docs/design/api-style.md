@@ -76,7 +76,7 @@ All are breaking, in 0.7.0. In each row, the factory takes the arguments of the 
 | cache              | `new InMemoryObjectCache(options)`                           | `inMemoryObjectCache(options)`, interface `InMemoryObjectCache`        |
 | filters            | `new DefaultFilterChain(...)`                                | not exported: use `filterChain()`                                      |
 | filters            | `new LoggingFilter(options)`                                 | `loggingFilter(options)`                                               |
-| filters            | `new PredicateFilter(options)`                               | `predicateFilter(options)`                                             |
+| filters            | `new PredicateFilter(filter, options)`                       | `predicateFilter(filter, options)`                                     |
 | filters            | `new ScopeCleanupFilter(options)`                            | `scopeCleanupFilter(options)`                                          |
 | filters            | `new ContentBasedRouter(options)`                            | `contentBasedRouter(options)`                                          |
 | filters            | `new DynamicRouter(options)`                                 | `dynamicRouter(options)`, interface `DynamicRouter`                    |

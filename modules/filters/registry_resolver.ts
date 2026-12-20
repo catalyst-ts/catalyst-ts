@@ -32,7 +32,7 @@ export interface RegistryResolverOptions<Event, Context, RegistryEvent> {
  *
  * @example
  * ```typescript
- * const router = new DynamicRouter({
+ * const router = dynamicRouter({
  *   route: (event) => event.type,
  *   resolve: registryResolver(registry, { prefix: 'handler/' }),
  *   cache: { enabled: true },

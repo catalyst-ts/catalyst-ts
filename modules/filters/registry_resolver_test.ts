@@ -1,6 +1,6 @@
 import { DefaultRegistry, type Registry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it } from 'vitest'
-import { DynamicRouter } from './dynamic_router.ts'
+import { dynamicRouter } from './dynamic_router.ts'
 import { registryResolver, type TargetRegistry } from './registry_resolver.ts'
 
 interface Event {
@@ -32,7 +32,7 @@ describe('registryResolver', () => {
   it('locates the target with the prefix and the route', async () => {
     const registry = new DefaultRegistry<Context>()
     registry.add('handler/greet', Scope.Application, async () => async (event: Event) => `hello ${event.type}`)
-    const router = new DynamicRouter<Event, string, Context>({
+    const router = dynamicRouter<Event, string, Context>({
       route: () => 'greet',
       resolve: registryResolver(registry, { prefix: 'handler/' }),
     })
@@ -42,7 +42,7 @@ describe('registryResolver', () => {
   it('accepts an object target with execute()', async () => {
     const registry = new DefaultRegistry<Context>()
     registry.add('greet', Scope.Application, async () => ({ execute: async () => 'object target' }))
-    const router = new DynamicRouter<Event, string, Context>({
+    const router = dynamicRouter<Event, string, Context>({
       route: () => 'greet',
       resolve: registryResolver(registry),
     })
@@ -51,7 +51,7 @@ describe('registryResolver', () => {
 
   it('uses the default target for a route without a registration', async () => {
     const registry = new DefaultRegistry<Context>()
-    const router = new DynamicRouter<Event, string, Context>({
+    const router = dynamicRouter<Event, string, Context>({
       route: () => 'missing',
       resolve: registryResolver(registry),
       default: async () => 'default',
@@ -65,7 +65,7 @@ describe('registryResolver', () => {
     registry.add('app', Scope.Application, app.factory)
     let resolves = 0
     const resolve = registryResolver<Event, string, Context>(registry)
-    const router = new DynamicRouter<Event, string, Context>({
+    const router = dynamicRouter<Event, string, Context>({
       route: () => 'app',
       resolve: (...args) => {
         resolves++
@@ -83,7 +83,7 @@ describe('registryResolver', () => {
     const registry = new DefaultRegistry<Context>()
     const perEvent = counter()
     registry.add('per-event', Scope.Event, perEvent.factory)
-    const router = new DynamicRouter<Event, string, Context>({
+    const router = dynamicRouter<Event, string, Context>({
       route: () => 'per-event',
       resolve: registryResolver(registry),
       cache: { enabled: true },
@@ -97,7 +97,7 @@ describe('registryResolver', () => {
     const registry = new DefaultRegistry<Context>()
     const perEvent = counter()
     registry.add('per-event', Scope.Event, perEvent.factory)
-    const router = new DynamicRouter<Event, string, { requestId: string }>({
+    const router = dynamicRouter<Event, string, { requestId: string }>({
       route: () => 'per-event',
       resolve: registryResolver(registry, { registryEvent: (_event, context) => ({ eventId: context.requestId }) }),
     })
@@ -107,7 +107,7 @@ describe('registryResolver', () => {
   it('rejects a component that is not a target', async () => {
     const registry = new DefaultRegistry<Context>()
     registry.add('not-a-target', Scope.Application, async () => ({ value: 1 }))
-    const router = new DynamicRouter<Event, string, Context>({
+    const router = dynamicRouter<Event, string, Context>({
       route: () => 'not-a-target',
       resolve: registryResolver(registry),
     })
@@ -121,7 +121,7 @@ describe('registryResolver', () => {
 describe('DynamicRouter with ResolvedTarget', () => {
   it('does not cache a target marked as not cacheable', async () => {
     let resolves = 0
-    const router = new DynamicRouter<Event, string, Context>({
+    const router = dynamicRouter<Event, string, Context>({
       route: (event) => event.type,
       resolve: async (route, event, context) => {
         resolves++

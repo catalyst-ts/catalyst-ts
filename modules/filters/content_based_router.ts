@@ -62,7 +62,7 @@ export interface ContentBasedRouterOptions<Event, Result, Context> {
  *
  * @example
  * ```typescript
- * const router = new ContentBasedRouter({
+ * const router = contentBasedRouter({
  *   route: (event) => event.type,
  *   targets: new Map([
  *     ['user', userTarget],
@@ -85,7 +85,13 @@ export interface ContentBasedRouterOptions<Event, Result, Context> {
  * @template Result - The result type
  * @template Context - The context type shared across the chain
  */
-export class ContentBasedRouter<Event, Result, Context> implements ExecuteTarget<Event, Result, Context> {
+export function contentBasedRouter<Event, Result, Context>(
+  options: ContentBasedRouterOptions<Event, Result, Context>,
+): ExecuteTarget<Event, Result, Context> {
+  return new ContentBasedRouterImpl(options)
+}
+
+class ContentBasedRouterImpl<Event, Result, Context> implements ExecuteTarget<Event, Result, Context> {
   private readonly options: ContentBasedRouterOptions<Event, Result, Context>
 
   constructor(options: ContentBasedRouterOptions<Event, Result, Context>) {

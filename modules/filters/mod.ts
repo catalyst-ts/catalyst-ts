@@ -77,15 +77,16 @@
  */
 
 export type { CalculateRouteFn, ContentBasedRouterOptions } from './content_based_router.ts'
-export { ContentBasedRouter, RouteCalculationError } from './content_based_router.ts'
+export { contentBasedRouter, RouteCalculationError } from './content_based_router.ts'
 export type {
+  DynamicRouter,
   DynamicRouterOptions,
   ResolvedTarget,
   ResolveTargetFn,
   Route,
   RouterCacheOptions,
 } from './dynamic_router.ts'
-export { DynamicRouter, RouteResolutionError } from './dynamic_router.ts'
+export { dynamicRouter, RouteResolutionError } from './dynamic_router.ts'
 export type {
   ExecuteFn,
   ExecuteTarget,
@@ -100,7 +101,6 @@ export type {
 } from './filter.ts'
 export {
   asFilter,
-  DefaultFilterChain,
   FilterChainConfigError,
   FilterChainError,
   FilterOperationError,
@@ -112,11 +112,11 @@ export {
   unwrap,
 } from './filter.ts'
 export type { LoggingFilterOptions } from './logging_filter.ts'
-export { LoggingFilter } from './logging_filter.ts'
+export { loggingFilter } from './logging_filter.ts'
 export type { FilterPredicate, PredicateFilterOptions } from './predicate_filter.ts'
-export { PredicateFilter } from './predicate_filter.ts'
+export { predicateFilter } from './predicate_filter.ts'
 export type { RegistryResolverOptions, TargetRegistry } from './registry_resolver.ts'
 export { registryResolver } from './registry_resolver.ts'
 export { getErrorRoute } from './route_errors.ts'
 export type { ScopeCleanupFilterOptions, ScopedRegistry } from './scope_cleanup_filter.ts'
-export { ScopeCleanupFilter } from './scope_cleanup_filter.ts'
+export { scopeCleanupFilter } from './scope_cleanup_filter.ts'

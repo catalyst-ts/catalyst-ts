@@ -1,7 +1,8 @@
 import { type Logger, LoggingAPI } from '@catalyst-ts/logger-api'
 import { describe, expect, it } from 'vitest'
 
-import { LoggingFilter } from './logging_filter.ts'
+import type { Filter as ChainFilter } from './filter.ts'
+import { loggingFilter } from './logging_filter.ts'
 
 // Test interfaces
 interface TestEvent {
@@ -18,14 +19,14 @@ interface TestContext {
   userId: string
 }
 
-describe('LoggingFilter', () => {
+describe('loggingFilter', () => {
   // Test fixtures
   const testEvent: TestEvent = { type: 'test', value: 42 }
   const testResult: TestResult = { processed: true, value: 84 }
   const testContext: TestContext = { userId: '123' }
   const testError = new Error('Test error')
 
-  type Filter = LoggingFilter<TestEvent, TestResult, TestContext>
+  type Filter = ChainFilter<TestEvent, TestResult, TestContext>
   const succeed = (filter: Filter) => filter.around(testEvent, testContext, async () => testResult)
   const fail = (filter: Filter, error: unknown = testError) =>
     filter.around(testEvent, testContext, async () => {
@@ -58,7 +59,7 @@ describe('LoggingFilter', () => {
         }),
       })
       try {
-        const filter = new LoggingFilter<TestEvent, TestResult, TestContext>()
+        const filter = loggingFilter<TestEvent, TestResult, TestContext>()
         await succeed(filter)
         await expect(fail(filter)).rejects.toBe(testError)
 
@@ -85,7 +86,7 @@ describe('LoggingFilter', () => {
         info: record('info'),
         error: record('error'),
       } as unknown as Logger
-      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({
+      const filter = loggingFilter<TestEvent, TestResult, TestContext>({
         logger,
         success: record('handler'),
       })
@@ -99,7 +100,7 @@ describe('LoggingFilter', () => {
   describe('Custom Logging', () => {
     it('should use custom logging handlers when provided', async () => {
       const logs: { message: string; details: unknown }[] = []
-      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({
+      const filter = loggingFilter<TestEvent, TestResult, TestContext>({
         before: (message, details) => logs.push({ message, details }),
         success: (message, details) => logs.push({ message, details }),
         failure: (message, details) => logs.push({ message, details }),
@@ -120,7 +121,7 @@ describe('LoggingFilter', () => {
 
     it('should handle missing handlers gracefully', async () => {
       const logs: { message: string; details: unknown }[] = []
-      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({
+      const filter = loggingFilter<TestEvent, TestResult, TestContext>({
         // Only provide success handler
         success: (message, details) => logs.push({ message, details }),
       })
@@ -133,7 +134,7 @@ describe('LoggingFilter', () => {
 
   describe('Filter Behavior', () => {
     it('should pass the event and the result through unmodified', async () => {
-      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({ before: () => {} })
+      const filter = loggingFilter<TestEvent, TestResult, TestContext>({ before: () => {} })
       let seen: TestEvent | undefined
 
       const result = await filter.around(testEvent, testContext, async (event) => {
@@ -146,7 +147,7 @@ describe('LoggingFilter', () => {
 
     it('should log and rethrow values that are not errors', async () => {
       const logs: { message: string; details: unknown }[] = []
-      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({
+      const filter = loggingFilter<TestEvent, TestResult, TestContext>({
         failure: (message, details) => logs.push({ message, details }),
       })
 
@@ -159,7 +160,7 @@ describe('LoggingFilter', () => {
 
   describe('Error Handling', () => {
     it('should handle logging handler errors gracefully', async () => {
-      const filter = new LoggingFilter<TestEvent, TestResult, TestContext>({
+      const filter = loggingFilter<TestEvent, TestResult, TestContext>({
         before: () => {
           throw new Error('Handler error')
         },

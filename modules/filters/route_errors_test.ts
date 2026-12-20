@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ContentBasedRouter } from './content_based_router.ts'
-import { DynamicRouter } from './dynamic_router.ts'
+import { contentBasedRouter } from './content_based_router.ts'
+import { dynamicRouter } from './dynamic_router.ts'
 import { getErrorRoute } from './route_errors.ts'
 
 class DomainError extends Error {}
@@ -8,7 +8,7 @@ class DomainError extends Error {}
 describe('router target errors', () => {
   it('throw the same error object, unchanged, with its route on the side', async () => {
     const thrown = Object.freeze(new DomainError('frozen'))
-    const router = new ContentBasedRouter<{ type: string }, unknown, unknown>({
+    const router = contentBasedRouter<{ type: string }, unknown, unknown>({
       route: (event) => event.type,
       targets: new Map([
         [
@@ -26,7 +26,7 @@ describe('router target errors', () => {
   })
 
   it('wrap a thrown value that is not an Error', async () => {
-    const router = new DynamicRouter<{ type: string }, unknown, unknown>({
+    const router = dynamicRouter<{ type: string }, unknown, unknown>({
       route: (event) => event.type,
       resolve: async () => () => {
         throw 'plain string'
@@ -40,7 +40,7 @@ describe('router target errors', () => {
   })
 
   it('keep the route of the router nearest to the target', async () => {
-    const inner = new ContentBasedRouter<{ type: string }, unknown, unknown>({
+    const inner = contentBasedRouter<{ type: string }, unknown, unknown>({
       route: () => 'inner',
       targets: new Map([
         [
@@ -51,7 +51,7 @@ describe('router target errors', () => {
         ],
       ]),
     })
-    const outer = new ContentBasedRouter<{ type: string }, unknown, unknown>({
+    const outer = contentBasedRouter<{ type: string }, unknown, unknown>({
       route: () => 'outer',
       targets: new Map([['outer', inner]]),
     })
@@ -66,7 +66,7 @@ describe('router target errors', () => {
   })
 
   it('give the route to a second copy of the package', async () => {
-    const router = new ContentBasedRouter<{ type: string }, unknown, unknown>({
+    const router = contentBasedRouter<{ type: string }, unknown, unknown>({
       route: (event) => event.type,
       targets: new Map([['a', { execute: () => Promise.reject(new DomainError('failed')) }]]),
     })

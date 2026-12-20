@@ -24,8 +24,8 @@ version. Breaking changes start with **Breaking:**.
   load.
 - filters: **Breaking:** `DefaultFilterChainBuilder`, `FilterChainBuilder` and `createFilterChainBuilder` are
   removed. Replace `new DefaultFilterChainBuilder<E, R, C>().addFilter(f).setTarget(t).build()` with
-  `filterChain<E, R, C>().use(f).to(t)`. A chain can now have no filters, and `DefaultFilterChain` checks its target
-  when it is made, not at the first `execute`.
+  `filterChain<E, R, C>().use(f).to(t)`. A chain can now have no filters, and the chain checks its target when it is
+  made, not at the first `execute`.
 - async-context: **Breaking:** `createContextVariable()` is now `contextVariable()`. All packages now make components
   with factory functions with no `create` prefix: see `docs/design/api-style.md`.
 - cache: **Breaking:** `new InMemoryObjectCache(options)` is now `inMemoryObjectCache(options)`. `InMemoryObjectCache`
@@ -33,6 +33,9 @@ version. Breaking changes start with **Breaking:**.
 - audit: **Breaking:** `createAuditFilter(options)` is now `auditFilter(options)`, `new BufferedAuditor(options)` is now
   `bufferedAuditor(options)`, and `new InMemoryAuditSink()` is now `inMemoryAuditSink()`. `BufferedAuditor` and
   `InMemoryAuditSink` are interfaces.
+- filters: **Breaking:** the classes are factory functions: `loggingFilter(options)`, `predicateFilter(filter,
+  options)`, `scopeCleanupFilter(options)`, `contentBasedRouter(options)` and `dynamicRouter(options)`. `DynamicRouter`
+  is an interface. `DefaultFilterChain` is no longer exported: use `filterChain()`.
 
 ## [0.6.0] - 2026-12-20
 

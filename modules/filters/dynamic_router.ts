@@ -138,8 +138,22 @@ export interface DynamicRouterOptions<Event, Result, Context> {
 }
 
 /**
+ * A target that routes each event to a target that it resolves, from {@link dynamicRouter}.
+ *
+ * @template Event - The input event type
+ * @template Result - The result type
+ * @template Context - The context type shared across the chain
+ */
+export interface DynamicRouter<Event, Result, Context> extends ExecuteTarget<Event, Result, Context> {
+  /** Clears the route cache. */
+  clearCache(): void
+  /** The number of routes in the cache. */
+  getCacheSize(): number
+}
+
+/**
  * A target that can be used in a filter chain to dynamically route events to different targets.
- * This is a variation of the ContentBasedRouter, the only difference here is that after the route
+ * This is a variation of {@link contentBasedRouter}, the only difference here is that after the route
  * is calculated, the target is resolved asynchronously.
  *
  * This target will:
@@ -157,7 +171,7 @@ export interface DynamicRouterOptions<Event, Result, Context> {
  *   ['order', orderTarget],
  * ])
  *
- * const router = new DynamicRouter({
+ * const router = dynamicRouter({
  *   route: (event) => event.type,
  *   resolve: async (route) => targetMap.get(route),
  *   default: notFoundTarget,
@@ -177,7 +191,13 @@ export interface DynamicRouterOptions<Event, Result, Context> {
  * @throws {RouteCalculationError} If route calculation fails
  * @throws {RouteResolutionError} If route resolution fails and no default target is available
  */
-export class DynamicRouter<Event, Result, Context> implements ExecuteTarget<Event, Result, Context> {
+export function dynamicRouter<Event, Result, Context>(
+  options: DynamicRouterOptions<Event, Result, Context>,
+): DynamicRouter<Event, Result, Context> {
+  return new DynamicRouterImpl(options)
+}
+
+class DynamicRouterImpl<Event, Result, Context> implements DynamicRouter<Event, Result, Context> {
   private readonly cache: Map<Route, CacheEntry<Event, Result, Context>>
   private readonly cacheEnabled: boolean
   private readonly cacheTtlMs: number

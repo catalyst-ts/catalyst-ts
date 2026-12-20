@@ -14,7 +14,7 @@ export interface AddControllersOptions<Principal> {
   readonly namespace?: string
   /**
    * Gives the registry event of a request, for Event-scoped controllers. The default is the request id, so a
-   * `ScopeCleanupFilter` with the same event can destroy the instances after the request.
+   * `scopeCleanupFilter` with the same event can destroy the instances after the request.
    */
   readonly event?: (request: HttpApiRequest<unknown, Principal>) => EventContext
 }

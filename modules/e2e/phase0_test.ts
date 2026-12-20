@@ -3,7 +3,7 @@
  * Request → Response function. Everything is in memory, as in a test of an application.
  */
 import { auditFilter, bufferedAuditor, inMemoryAuditSink } from '@catalyst-ts/audit'
-import { filterChain, ScopeCleanupFilter } from '@catalyst-ts/filters'
+import { filterChain, scopeCleanupFilter } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
 import {
   addControllers,
@@ -214,7 +214,7 @@ function application() {
           }),
         )
         .use<Request, HttpApiResponse>(
-          new ScopeCleanupFilter<Request, HttpApiResponse, undefined>({
+          scopeCleanupFilter<Request, HttpApiResponse, undefined>({
             registry,
             registryEvent: (request) => ({ eventId: request.requestId }),
           }),
