@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
-import { $optional, $required, type EventContext, type LifecycleManager, Scope } from './types.ts'
-import { CreationTimeoutError, DEFAULT_CREATION_TIMEOUT_MS, DefaultRegistry } from './registry.ts'
 import { defineInjections, locate, registry as registryField } from './decorators.ts'
+import { CreationTimeoutError, componentRegistry, DEFAULT_CREATION_TIMEOUT_MS } from './registry.ts'
+import { $optional, $required, type EventContext, type LifecycleManager, Scope } from './types.ts'
 
 const event = (eventId: string): EventContext => ({ eventId })
 
-describe('DefaultRegistry list and getMetadata', () => {
+describe('componentRegistry list and getMetadata', () => {
   it('lists the registration keys in order, without aliases, and filters by prefix', () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     const symbol = Symbol('s')
     r.add('http/users', Scope.Application, async () => ({}))
     r.add(symbol, Scope.Application, async () => ({}))
@@ -22,7 +21,7 @@ describe('DefaultRegistry list and getMetadata', () => {
   })
 
   it('returns a frozen copy of the metadata, also through an alias', () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     const metadata = { stereotype: 'Controller', route: 'users' }
     r.add({ key: 'users', scope: Scope.Application, factory: async () => ({}), metadata })
     r.add('plain', Scope.Application, async () => ({}))
@@ -36,14 +35,14 @@ describe('DefaultRegistry list and getMetadata', () => {
   })
 
   it('accepts underscores in keys', () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     expect(() => r.add('user_service', Scope.Application, async () => ({}))).not.toThrow()
   })
 })
 
-describe('DefaultRegistry override', () => {
+describe('componentRegistry override', () => {
   it('replaces a registration only with override: true', async () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     r.add('service', Scope.Application, async () => 'real')
     expect(() => r.add('service', Scope.Application, async () => 'mock')).toThrow("Key already in use: 'service'")
 
@@ -52,13 +51,13 @@ describe('DefaultRegistry override', () => {
   })
 
   it('adds a new key with override: true', async () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     r.add({ key: 'service', scope: Scope.Prototype, factory: async () => 'new', override: true })
     expect(await r.locate('service')).toBe('new')
   })
 
   it('refuses to override a key with instances until destroy()', async () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     r.add('service', Scope.Application, async () => 'real')
     r.add('scoped/{id}', Scope.Event, async () => 'scoped')
     await r.locate('service')
@@ -79,7 +78,7 @@ describe('DefaultRegistry override', () => {
   })
 
   it('does not override an alias, and keeps the old registration when the new one has a cycle', async () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     r.add('a', Scope.Application, async () => 'a')
     r.alias('b', 'a')
     expect(() => r.add({ key: 'b', scope: Scope.Application, factory: async () => 'b', override: true })).toThrow(
@@ -100,9 +99,9 @@ describe('DefaultRegistry override', () => {
   })
 })
 
-describe('DefaultRegistry components', () => {
+describe('componentRegistry components', () => {
   it('creates a component class, injects its fields and returns the component itself', async () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     r.add('repository', Scope.Application, async () => ({ find: () => 'found' }))
 
     class UserService {
@@ -122,7 +121,7 @@ describe('DefaultRegistry components', () => {
   })
 
   it('gives undefined to an optional field when its dependency is not registered', async () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     class Service {
       @locate('missing') missing = $optional<string>()
     }
@@ -131,7 +130,7 @@ describe('DefaultRegistry components', () => {
   })
 
   it('needs exactly one provider', () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     class Plain {}
     expect(() =>
       r.add({ key: 'two', scope: Scope.Application, component: Plain, factory: async () => new Plain() }),
@@ -141,7 +140,7 @@ describe('DefaultRegistry components', () => {
 
 describe('defineInjections', () => {
   it('injects fields without decorators', async () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     r.add('repository', Scope.Application, async () => 'repository')
 
     class ServiceBuilder {
@@ -177,7 +176,7 @@ describe('defineInjections', () => {
   })
 
   it('detects cycles from defined injections when a builder is added', () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     class A {
       b = $required<unknown>()
       async build(): Promise<string> {
@@ -199,7 +198,7 @@ describe('defineInjections', () => {
   })
 
   it('keeps the fields of a subclass out of its parent class', async () => {
-    const r = new DefaultRegistry()
+    const r = componentRegistry()
     r.add('one', Scope.Application, async () => 1)
     r.add('two', Scope.Application, async () => 2)
 
@@ -231,19 +230,19 @@ describe('defineInjections', () => {
   })
 })
 
-describe('DefaultRegistry creation watchdog', () => {
+describe('componentRegistry creation watchdog', () => {
   afterEach(() => {
     vi.useRealTimers()
   })
 
   it('has a default timeout of 20 seconds and rejects an invalid timeout', () => {
     expect(DEFAULT_CREATION_TIMEOUT_MS).toBe(20_000)
-    expect(() => new DefaultRegistry({ creationTimeoutMs: -1 })).toThrow("Invalid creation timeout: '-1'")
+    expect(() => componentRegistry({ creationTimeoutMs: -1 })).toThrow("Invalid creation timeout: '-1'")
   })
 
   it('rejects all waiting callers when a creation hangs, and tries again on the next locate', async () => {
     vi.useFakeTimers()
-    const r = new DefaultRegistry({ creationTimeoutMs: 1_000 })
+    const r = componentRegistry({ creationTimeoutMs: 1_000 })
     let attempt = 0
     let release: (value: string) => void = () => {}
     r.add('connection', Scope.Application, async () => {
@@ -279,7 +278,7 @@ describe('DefaultRegistry creation watchdog', () => {
 
   it('destroys the lifecycle of an instance that is created after the timeout', async () => {
     vi.useFakeTimers()
-    const r = new DefaultRegistry({ creationTimeoutMs: 100 })
+    const r = componentRegistry({ creationTimeoutMs: 100 })
     const destroyed: string[] = []
     let finishInit: () => void = () => {}
     class SlowLifecycle implements LifecycleManager<string> {
@@ -309,7 +308,7 @@ describe('DefaultRegistry creation watchdog', () => {
 
   it('does not time out with creationTimeoutMs 0', async () => {
     vi.useFakeTimers()
-    const r = new DefaultRegistry({ creationTimeoutMs: 0 })
+    const r = componentRegistry({ creationTimeoutMs: 0 })
     r.add('slow', Scope.Application, async () => {
       await new Promise((resolve) => setTimeout(resolve, 60_000))
       return 'done'

@@ -1,5 +1,5 @@
 import { filterChain } from '@catalyst-ts/filters'
-import { DefaultRegistry, Scope } from '@catalyst-ts/registry'
+import { componentRegistry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it, vi } from 'vitest'
 
 import { aggregateHealth } from './aggregate.ts'
@@ -83,7 +83,7 @@ describe('aggregateHealth', () => {
   })
 
   it('aggregates the connections in the registry', async () => {
-    const registry = new DefaultRegistry()
+    const registry = componentRegistry()
     registry.add({ key: 'connection/orders', scope: Scope.Application, factory: async () => healthy('OK', true) })
     registry.add({ key: 'connection/cache', scope: Scope.Application, factory: async () => healthy('OK') })
     registry.add({ key: 'connection/plain', scope: Scope.Application, factory: async () => ({}) })
@@ -102,7 +102,7 @@ describe('aggregateHealth', () => {
   })
 
   it('is DEGRADED when some dependencies fail, and ERROR when all fail', async () => {
-    const registry = new DefaultRegistry()
+    const registry = componentRegistry()
     registry.add({ key: 'connection/a', scope: Scope.Application, factory: async () => healthy('OK', true) })
     registry.add({ key: 'connection/b', scope: Scope.Application, factory: async () => healthy('DEGRADED', false) })
     registry.add({
@@ -122,7 +122,7 @@ describe('aggregateHealth', () => {
   })
 
   it('skips Event-scoped connections without an event', async () => {
-    const registry = new DefaultRegistry()
+    const registry = componentRegistry()
     registry.add({ key: 'connection/tenant', scope: Scope.Event, factory: async () => healthy('OK') })
     expect((await aggregateHealth(registry)).dependencies).toEqual([])
     expect((await aggregateHealth(registry, { event: { eventId: 'e1' } })).dependencies).toHaveLength(1)

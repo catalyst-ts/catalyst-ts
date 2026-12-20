@@ -279,8 +279,9 @@ export interface Registry<E extends EventContext = EventContext> {
    * @param key - The key to locate
    * @param event - The event. The default is the scope of the current event.
    */
-  locate: (<T = unknown>(key: ComponentKey, event?: E) => Promise<T>) &
-    (<T = unknown>(options: LocateOptions<E>) => Promise<T>)
+  // The (key, event) form is last, so TypeScript infers the event type from it, for example in `registryResolver`
+  locate: (<T = unknown>(options: LocateOptions<E>) => Promise<T>) &
+    (<T = unknown>(key: ComponentKey, event?: E) => Promise<T>)
   /**
    * Destroys instances managed by the registry.
    * @param event - Optional event to scope the destruction

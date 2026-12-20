@@ -1,18 +1,19 @@
+import { componentRegistry } from './registry.ts'
 import type { EventContext, Registry, RegistryProvider } from './types.ts'
-import { DefaultRegistry } from './registry.ts'
 
 /**
- * Default implementation of the RegistryProvider interface returns the DefaultRegistry.
- *
- * @template E - The event type for registries managed by this provider
+ * Returns a {@link RegistryProvider} that gives a new {@link componentRegistry} for each name. It is the provider until
+ * the application sets one.
  */
-export class DefaultRegistryProvider implements RegistryProvider {
-  getRegistry<E extends EventContext = EventContext>(): Registry<E> {
-    return new DefaultRegistry<E>()
+export function registryProvider(): RegistryProvider {
+  return {
+    getRegistry<E extends EventContext = EventContext>(): Registry<E> {
+      return componentRegistry<E>()
+    },
   }
 }
 
-const DEFAULT_PROVIDER: RegistryProvider = new DefaultRegistryProvider()
+const DEFAULT_PROVIDER: RegistryProvider = registryProvider()
 
 interface RegistryState {
   provider?: RegistryProvider

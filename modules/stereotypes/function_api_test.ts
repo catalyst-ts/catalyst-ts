@@ -1,4 +1,4 @@
-import { $required, DefaultRegistry, locate, Scope } from '@catalyst-ts/registry'
+import { $required, componentRegistry, locate, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -129,7 +129,7 @@ describe('registerComponents', () => {
       }
     }
 
-    const registry = new DefaultRegistry()
+    const registry = componentRegistry()
     expect(registerComponents(registry, { catalog })).toEqual(['userService', 'users/UserController'])
 
     expect(registry.scopeOf('userService')).toBe(Scope.Application)
@@ -153,7 +153,7 @@ describe('registerComponents', () => {
     defineComponent(Controller1, { stereotype: Stereotype.Controller, catalog })
     defineComponent(Service1, { stereotype: Stereotype.Service, catalog })
 
-    const registry = new DefaultRegistry()
+    const registry = componentRegistry()
     registry.add('Controller1', Scope.Application, async () => 'old')
     expect(() => registerComponents(registry, { catalog })).toThrow("Key already in use: 'Controller1'")
     expect(

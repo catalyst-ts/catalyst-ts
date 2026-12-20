@@ -1,6 +1,13 @@
 import { activeEventScope, contextVariable, onEventScopeEnd } from '@catalyst-ts/async-context'
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
-
+import {
+  _getEventFieldName,
+  _getKeyFieldName,
+  _getLocateFieldMetadata,
+  _getParametersFieldName,
+  _getRegistryFieldName,
+  type _LocateFieldMetadata,
+} from './decorators.ts'
 import {
   type BuilderConstructor,
   type ComponentBuilder,
@@ -20,14 +27,6 @@ import {
   type Registry,
   Scope,
 } from './types.ts'
-import {
-  _getEventFieldName,
-  _getKeyFieldName,
-  _getLocateFieldMetadata,
-  _getParametersFieldName,
-  _getRegistryFieldName,
-  type _LocateFieldMetadata,
-} from './decorators.ts'
 
 interface Registration<T, E extends EventContext = EventContext, R extends Registry<E> = Registry<E>> {
   readonly scope: Scope
@@ -49,9 +48,9 @@ const logger = getLibraryLogger('@catalyst-ts/registry')
 export const DEFAULT_CREATION_TIMEOUT_MS = 20_000
 
 /**
- * Options for the {@link DefaultRegistry}.
+ * Options for {@link componentRegistry}.
  */
-export interface DefaultRegistryOptions {
+export interface ComponentRegistryOptions {
   /**
    * The time in milliseconds that a creation of an Application- or Event-scoped component (the factory or builder,
    * and `init()`) can take. When it takes longer, for example because a connection never answers, the callers get
@@ -77,7 +76,7 @@ export class CreationTimeoutError extends Error {
 }
 
 /**
- * Default implementation of the Registry interface.
+ * Returns a new {@link Registry}.
  * Manages component registration, resolution, and lifecycle with support for:
  * - Multiple scope types (Application, Event, Prototype)
  * - Dependency injection via decorators
@@ -103,7 +102,13 @@ export class CreationTimeoutError extends Error {
  * })
  * ```
  */
-export class DefaultRegistry<E extends EventContext = EventContext> implements Registry<E> {
+export function componentRegistry<E extends EventContext = EventContext>(
+  options: ComponentRegistryOptions = {},
+): Registry<E> {
+  return new ComponentRegistry<E>(options)
+}
+
+class ComponentRegistry<E extends EventContext = EventContext> implements Registry<E> {
   private readonly registrations: Map<ComponentKey, Registration<unknown>> = new Map()
   private readonly instances: Map<string | symbol, Map<ComponentKey, unknown>> = new Map()
   private readonly lifecycles: Map<string | symbol, Map<ComponentKey, LifecycleManager<unknown>>> = new Map()
@@ -127,7 +132,7 @@ export class DefaultRegistry<E extends EventContext = EventContext> implements R
   private readonly owners: Map<string | symbol, Map<ComponentKey, ComponentKey>> = new Map()
   private readonly creationTimeoutMs: number
 
-  constructor(options: DefaultRegistryOptions = {}) {
+  constructor(options: ComponentRegistryOptions = {}) {
     const timeout = options.creationTimeoutMs ?? DEFAULT_CREATION_TIMEOUT_MS
     if (!Number.isFinite(timeout) || timeout < 0) {
       throw new Error(`Invalid creation timeout: '${timeout}'`)

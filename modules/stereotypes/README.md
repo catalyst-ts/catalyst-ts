@@ -12,7 +12,7 @@ npm install @catalyst-ts/stereotypes
 ## Example
 
 ```ts
-import { DefaultRegistry } from '@catalyst-ts/registry'
+import { componentRegistry } from '@catalyst-ts/registry'
 import { ComponentCatalog, defineComponent, registerComponents, Stereotype } from '@catalyst-ts/stereotypes'
 
 class GreetingService {
@@ -24,7 +24,7 @@ class GreetingService {
 const catalog = new ComponentCatalog()
 defineComponent(GreetingService, { stereotype: Stereotype.Service, namespace: 'service', name: 'greeting', catalog })
 
-const registry = new DefaultRegistry()
+const registry = componentRegistry()
 registerComponents(registry, { catalog })
 const service = await registry.locate<GreetingService>('service/greeting')
 console.log(service.greet('Ann'))

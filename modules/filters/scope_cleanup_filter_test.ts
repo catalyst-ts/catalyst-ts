@@ -1,10 +1,10 @@
-import { DefaultRegistry, type LifecycleManager, Scope } from '@catalyst-ts/registry'
+import { componentRegistry, type LifecycleManager, type Registry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it } from 'vitest'
 
 import { filterChain } from './filter.ts'
 import { scopeCleanupFilter } from './scope_cleanup_filter.ts'
 
-function trackedRegistry(): { registry: DefaultRegistry; destroyed: string[] } {
+function trackedRegistry(): { registry: Registry; destroyed: string[] } {
   const destroyed: string[] = []
   class Tracked implements LifecycleManager<string> {
     readonly instance: string
@@ -16,7 +16,7 @@ function trackedRegistry(): { registry: DefaultRegistry; destroyed: string[] } {
       destroyed.push(this.instance)
     }
   }
-  const registry = new DefaultRegistry()
+  const registry = componentRegistry()
   registry.add({
     key: 'request-state',
     scope: Scope.Event,

@@ -39,6 +39,9 @@ version. Breaking changes start with **Breaking:**.
 - http-api: **Breaking:** the classes are factory functions: `bodyParserRegistry(base)`, `bodySerializerRegistry(base)`,
   `regexRouteMatcher(routes)` and `trieRouteMatcher(routes)`. `BodyParserRegistry` and `BodySerializerRegistry` are
   interfaces, and `BodyParserRegistry` has `mediaTypes()`, as `BodySerializerRegistry` has.
+- registry: **Breaking:** `new DefaultRegistry(options)` is now `componentRegistry(options)`, and `new
+  DefaultRegistryProvider()` is now `registryProvider()`. Both return the interfaces `Registry` and `RegistryProvider`.
+  `DefaultRegistryOptions` is now `ComponentRegistryOptions`.
 
 ## [0.6.0] - 2026-12-20
 

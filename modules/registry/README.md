@@ -12,9 +12,9 @@ npm install @catalyst-ts/registry
 ## Example
 
 ```ts
-import { DefaultRegistry, Scope } from '@catalyst-ts/registry'
+import { componentRegistry, Scope } from '@catalyst-ts/registry'
 
-const registry = new DefaultRegistry()
+const registry = componentRegistry()
 registry.add({ key: 'config/prefix', scope: Scope.Application, factory: async () => 'order-' })
 registry.add({
   key: 'service/ids',
@@ -37,9 +37,9 @@ destroyed when the event ends.
 
 ```ts
 import { runInEventScope } from '@catalyst-ts/async-context'
-import { DefaultRegistry, Scope } from '@catalyst-ts/registry'
+import { componentRegistry, Scope } from '@catalyst-ts/registry'
 
-const registry = new DefaultRegistry()
+const registry = componentRegistry()
 registry.add({
   key: 'unit-of-work',
   scope: Scope.Event,

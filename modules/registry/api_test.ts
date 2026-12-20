@@ -1,18 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { DefaultRegistryProvider, RegistryAPI } from './api.ts'
-import { DefaultRegistry } from './registry.ts'
+import { RegistryAPI, registryProvider } from './api.ts'
 import { type EventContext, type Registry, type RegistryProvider, Scope } from './types.ts'
 
 describe('API', () => {
   describe('RegistryAPI', () => {
     beforeEach(() => {
-      RegistryAPI.setGlobalRegistryProvider(new DefaultRegistryProvider())
+      RegistryAPI.setGlobalRegistryProvider(registryProvider())
     })
 
     describe('Registry Provider Management', () => {
-      it('should use DefaultRegistryProvider by default', () => {
-        expect(RegistryAPI.getGlobalRegistryProvider()).toBeInstanceOf(DefaultRegistryProvider)
+      it('should give registries from the provider', () => {
+        expect(typeof RegistryAPI.getGlobalRegistryProvider().getRegistry().locate).toBe('function')
       })
 
       it('should allow setting a custom provider', () => {
@@ -53,7 +52,7 @@ describe('API', () => {
     })
   })
 
-  describe('DefaultRegistryProvider', () => {
+  describe('RegistryAPI.getRegistry', () => {
     it('should create new registry for new names', () => {
       const registry1 = RegistryAPI.getRegistry('test1')
       const registry2 = RegistryAPI.getRegistry('test2')
@@ -90,22 +89,22 @@ describe('API', () => {
     })
   })
 
-  describe('DefaultRegistryProvider', () => {
-    let provider: DefaultRegistryProvider
+  describe('registryProvider', () => {
+    let provider: RegistryProvider
 
     beforeEach(() => {
-      provider = new DefaultRegistryProvider()
+      provider = registryProvider()
     })
 
     it('should implement RegistryProvider interface', () => {
-      expect(provider).toBeInstanceOf(DefaultRegistryProvider)
       const typedProvider: RegistryProvider = provider // Type check
       expect(typedProvider.getRegistry).toBeDefined()
     })
 
-    it('should return a new DefaultRegistry instance', () => {
+    it('should return a new registry each time', () => {
       const registry = provider.getRegistry()
-      expect(registry).toBeInstanceOf(DefaultRegistry)
+      expect(typeof registry.locate).toBe('function')
+      expect(provider.getRegistry()).not.toBe(registry)
     })
 
     it('should return a properly typed registry', () => {
@@ -114,7 +113,7 @@ describe('API', () => {
       }
 
       const registry = provider.getRegistry<CustomEventContext>()
-      expect(registry).toBeInstanceOf(DefaultRegistry)
+      expect(typeof registry.locate).toBe('function')
 
       // Type check - this is mainly for TypeScript compilation
       const typedRegistry: Registry<CustomEventContext> = registry
@@ -125,7 +124,7 @@ describe('API', () => {
   describe('two copies of the package', () => {
     it('share the provider and the registries', async () => {
       const registry = RegistryAPI.getRegistry('shared')
-      const provider = new DefaultRegistryProvider()
+      const provider = registryProvider()
       RegistryAPI.setGlobalRegistryProvider(provider)
       vi.resetModules()
       const copy = await import('./api.ts')
