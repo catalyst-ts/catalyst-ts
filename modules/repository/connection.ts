@@ -44,7 +44,7 @@ export interface ConnectionTemplateOptions<Client> {
  *
  * @example
  * ```typescript
- * const password = cachedToken(async () => await secrets.get('orders-db'))
+ * const password = createCachedToken(async () => await secrets.get('orders-db'))
  * const ordersDb = connectionTemplate({
  *   connect: async () => await pg.connect({ host, password: await password.get() }),
  *   disconnect: async (client) => await client.end(),

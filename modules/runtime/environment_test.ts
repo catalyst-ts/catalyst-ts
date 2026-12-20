@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { EnvironmentError, environment } from './environment.ts'
+import { createEnvironment, EnvironmentError } from './environment.ts'
 
-const env = environment({
+const env = createEnvironment({
   NAME: 'orders',
   EMPTY: '  ',
   PORT: '8080',
@@ -65,7 +65,7 @@ describe('environment', () => {
   it('uses process.env by default', () => {
     process.env.CATALYST_RUNTIME_TEST = 'from-process'
     try {
-      expect(environment().string('CATALYST_RUNTIME_TEST')).toBe('from-process')
+      expect(createEnvironment().string('CATALYST_RUNTIME_TEST')).toBe('from-process')
     } finally {
       delete process.env.CATALYST_RUNTIME_TEST
     }

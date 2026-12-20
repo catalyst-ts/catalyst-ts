@@ -56,7 +56,7 @@ export interface CachedTokenOptions {
 }
 
 /**
- * A token that loads its value once and keeps it, from {@link cachedToken}.
+ * A token that loads its value once and keeps it, from {@link createCachedToken}.
  *
  * @template T - The value type
  */
@@ -73,13 +73,13 @@ export interface CachedToken<T> extends AsyncToken<T> {
  *
  * @example
  * ```typescript
- * const password = cachedToken(async () => await secrets.get('db-password'), { ttlMs: 15 * 60_000 })
+ * const password = createCachedToken(async () => await secrets.get('db-password'), { ttlMs: 15 * 60_000 })
  * const connection = await connect({ password: await password.get() })
  * ```
  *
  * @template T - The value type
  */
-export function cachedToken<T>(load: () => Promise<T>, options: CachedTokenOptions = {}): CachedToken<T> {
+export function createCachedToken<T>(load: () => Promise<T>, options: CachedTokenOptions = {}): CachedToken<T> {
   return new CachingToken(load, options)
 }
 

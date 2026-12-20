@@ -23,7 +23,7 @@ const TRUE = new Set(['true', '1', 'yes', 'on'])
 const FALSE = new Set(['false', '0', 'no', 'off'])
 
 /**
- * Typed getters for environment values, from {@link environment}.
+ * Typed getters for environment values, from {@link createEnvironment}.
  */
 export interface Environment {
   /**
@@ -73,7 +73,7 @@ export interface Environment {
  *
  * @example
  * ```typescript
- * const env = environment()
+ * const env = createEnvironment()
  * const port = env.int('PORT', 8080)
  * const debug = env.boolean('DEBUG', false)
  * const tables = env.array('TABLE_NAMES')
@@ -81,7 +81,7 @@ export interface Environment {
  *
  * @param source - The values. The default is `process.env`.
  */
-export function environment(source?: EnvironmentSource): Environment {
+export function createEnvironment(source?: EnvironmentSource): Environment {
   return new EnvironmentReader(source)
 }
 

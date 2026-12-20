@@ -4,18 +4,18 @@
  * @module
  */
 import type { Config } from './config.ts'
-import { type Environment, environment } from './environment.ts'
+import { createEnvironment, type Environment } from './environment.ts'
 
 /**
  * Returns an environment with the given values only, so a test does not depend on the real environment.
  *
  * @example
  * ```typescript
- * const appConfig = defineConfig(load, { environment: () => fakeEnvironment({ TABLE_NAME: 'test' }) })
+ * const appConfig = defineConfig(load, { environment: () => createFakeEnvironment({ TABLE_NAME: 'test' }) })
  * ```
  */
-export function fakeEnvironment(values: Readonly<Record<string, string>> = {}): Environment {
-  return environment({ ...values })
+export function createFakeEnvironment(values: Readonly<Record<string, string>> = {}): Environment {
+  return createEnvironment({ ...values })
 }
 
 /**
@@ -45,5 +45,5 @@ export function fakeConfig<T>(config: Config<T>, value: T): () => void {
  * ```
  */
 export function loadConfig<T>(load: (env: Environment) => T, values: Readonly<Record<string, string>> = {}): T {
-  return load(fakeEnvironment(values))
+  return load(createFakeEnvironment(values))
 }
