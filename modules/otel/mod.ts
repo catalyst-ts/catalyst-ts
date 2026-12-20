@@ -3,8 +3,8 @@
  *
  * - `registerOtel()`: the active span becomes the active trace context of the core, and the log records go to the
  *   Logs API.
- * - `otelHttpFilter()`: names the server span of auto-instrumentation with the route, or starts one.
- * - `otelReceiver()`: a consumer span for each message, with the sender as the parent.
+ * - `createOtelHttpFilter()`: names the server span of auto-instrumentation with the route, or starts one.
+ * - `createOtelReceiver()`: a consumer span for each message, with the sender as the parent.
  * - Metrics: `http.server.request.duration`, `messaging.process.duration` and `catalyst.health.status`.
  *
  * It works next to auto-instrumentation, not in place of it. The application sets up the OpenTelemetry SDK.

@@ -6,11 +6,11 @@ dependency: this package connects them.
 - `registerOtel()`: the active span becomes the active trace context of the core (log records, outgoing messages,
   audit records and error responses), outgoing messages carry the fields of the global propagator (with `baggage`),
   and the log records of the catalyst loggers go to the OpenTelemetry Logs API.
-- `otelHttpFilter()`: an `around` filter. With a server span from auto-instrumentation, it names that span with the
+- `createOtelHttpFilter()`: an `around` filter. With a server span from auto-instrumentation, it names that span with the
   route (`GET /orders/{id}`) and adds `http.route`. Without one (Cloudflare Workers, or Lambda without
   instrumentation), it starts a server span with the parent from the request headers, and records the status, the
   error and `http.server.request.duration`.
-- `otelReceiver()`: wraps a message receiver. Each message gets a consumer span (`process <channel>`) with the sender
+- `createOtelReceiver()`: wraps a message receiver. Each message gets a consumer span (`process <channel>`) with the sender
   as the parent, so the trace goes on across the channel. A Fault or an Error marks the span as failed, and
   `messaging.process.duration` records the result.
 - `observeHealth()`: the health of the service as the `catalyst.health.status` metric.
@@ -34,7 +34,7 @@ import { createFilterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { createHttpDispatcher, createHttpHandler } from '@catalyst-ts/http-controller'
 import { MessageResult } from '@catalyst-ts/messages-api'
-import { otelHttpFilter, otelReceiver, registerOtel } from '@catalyst-ts/otel'
+import { createOtelHttpFilter, createOtelReceiver, registerOtel } from '@catalyst-ts/otel'
 import { trace } from '@opentelemetry/api'
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 
@@ -49,11 +49,11 @@ const dispatcher = createHttpDispatcher().route('GET', '/orders/{id}', async (re
   body: { id: request.pathParameters.id },
 }))
 const chain = createFilterChain<HttpApiRequest, HttpApiResponse, unknown>()
-  .use<HttpApiRequest, HttpApiResponse>(otelHttpFilter())
+  .use<HttpApiRequest, HttpApiResponse>(createOtelHttpFilter())
   .to(async (request) => await dispatcher.dispatch(request))
 const handler = createHttpHandler({ chain, matchRoute: dispatcher.matchRoute })
 
-const receiver = otelReceiver(async () => MessageResult.success(), { system: 'aws_sqs' })
+const receiver = createOtelReceiver(async () => MessageResult.success(), { system: 'aws_sqs' })
 
 await handler({ method: 'GET', url: 'https://api.example.com/orders/o-1', headers: {} }, undefined)
 await receiver.onMessage({

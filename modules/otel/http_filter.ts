@@ -1,3 +1,5 @@
+import type { Filter, NextFn } from '@catalyst-ts/filters'
+import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import {
   type Attributes,
   context,
@@ -10,12 +12,10 @@ import {
   type TracerProvider,
   trace,
 } from '@opentelemetry/api'
-import type { Filter, NextFn } from '@catalyst-ts/filters'
-import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { INSTRUMENTATION_SCOPE } from './scope.ts'
 
 /**
- * Options of {@link otelHttpFilter}.
+ * Options of {@link createOtelHttpFilter}.
  */
 export interface OtelHttpFilterOptions {
   /** The tracer provider. The default is the global provider. */
@@ -61,7 +61,7 @@ function errorType(error: unknown): string {
  *
  * Put it first in the chain, so the span covers the other filters.
  */
-export function otelHttpFilter<Principal = unknown, Context = unknown>(
+export function createOtelHttpFilter<Principal = unknown, Context = unknown>(
   options: OtelHttpFilterOptions = {},
 ): Filter<HttpApiRequest<unknown, Principal>, HttpApiResponse, Context> {
   const tracer = (options.tracerProvider ?? trace.getTracerProvider()).getTracer(INSTRUMENTATION_SCOPE)

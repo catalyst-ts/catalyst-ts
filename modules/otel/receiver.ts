@@ -1,4 +1,13 @@
 import {
+  asMessageReceiver,
+  type BasicMessage,
+  type MessageReceiver,
+  MessageResult,
+  ProcessingStatus,
+  type ReceiverFn,
+  traceContextOf,
+} from '@catalyst-ts/messages-api'
+import {
   type Attributes,
   type Context,
   context,
@@ -12,19 +21,10 @@ import {
   type TracerProvider,
   trace,
 } from '@opentelemetry/api'
-import {
-  asMessageReceiver,
-  type BasicMessage,
-  type MessageReceiver,
-  MessageResult,
-  ProcessingStatus,
-  type ReceiverFn,
-  traceContextOf,
-} from '@catalyst-ts/messages-api'
 import { INSTRUMENTATION_SCOPE } from './scope.ts'
 
 /**
- * Options of {@link otelReceiver}.
+ * Options of {@link createOtelReceiver}.
  */
 export interface OtelReceiverOptions {
   /** The tracer provider. The default is the global provider. */
@@ -68,10 +68,10 @@ function parentOf(message: BasicMessage<unknown, unknown>): Context {
  *
  * @example
  * ```ts
- * export const handler = lambdaSqsHandler(otelReceiver(dispatcher, { system: 'aws_sqs' }))
+ * export const handler = lambdaSqsHandler(createOtelReceiver(dispatcher, { system: 'aws_sqs' }))
  * ```
  */
-export function otelReceiver<Message extends BasicMessage<unknown, unknown>>(
+export function createOtelReceiver<Message extends BasicMessage<unknown, unknown>>(
   receiver: MessageReceiver<Message> | ReceiverFn<Message>,
   options: OtelReceiverOptions = {},
 ): MessageReceiver<Message> {

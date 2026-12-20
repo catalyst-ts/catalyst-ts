@@ -10,9 +10,9 @@ import { MeterProvider, MetricReader } from '@opentelemetry/sdk-metrics'
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { observeHealth } from './health.ts'
-import { otelHttpFilter } from './http_filter.ts'
-import { otelLoggerFactoryProvider } from './logger.ts'
-import { otelReceiver } from './receiver.ts'
+import { createOtelHttpFilter } from './http_filter.ts'
+import { createOtelLoggerFactoryProvider } from './logger.ts'
+import { createOtelReceiver } from './receiver.ts'
 import { registerOtel } from './register.ts'
 
 class TestReader extends MetricReader {
@@ -63,8 +63,8 @@ afterEach(() => {
   LoggingAPI.disable()
 })
 
-describe('otelHttpFilter', () => {
-  const filter = otelHttpFilter({ tracerProvider, meterProvider })
+describe('createOtelHttpFilter', () => {
+  const filter = createOtelHttpFilter({ tracerProvider, meterProvider })
 
   it('starts a server span named with the route, with the parent from the headers', async () => {
     const response = await filter.around(request('/orders/o-1', { Traceparent: [traceparent] }), {}, async () =>
@@ -115,7 +115,7 @@ describe('otelHttpFilter', () => {
   })
 })
 
-describe('otelReceiver', () => {
+describe('createOtelReceiver', () => {
   const message = (body: number, propagation?: Record<string, string>): BasicMessage<number, unknown> => ({
     messageId: `m-${body}`,
     channel: 'orders',
@@ -126,7 +126,7 @@ describe('otelReceiver', () => {
   })
 
   it('makes a consumer span with the sender as the parent, and marks failures', async () => {
-    const receiver = otelReceiver<BasicMessage<number, unknown>>(
+    const receiver = createOtelReceiver<BasicMessage<number, unknown>>(
       async ({ body }) => {
         if (body === 2) {
           return MessageResult.fault({ code: 'Busy', message: 'busy' })
@@ -209,9 +209,9 @@ describe('registerOtel', () => {
   })
 })
 
-describe('otelLoggerFactoryProvider', () => {
+describe('createOtelLoggerFactoryProvider', () => {
   it('uses an Error message as the exception, and keeps a non-object detail', () => {
-    const logger = otelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
+    const logger = createOtelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
     logger.error(new Error('crashed'))
     logger.info('count', 3)
     const [crashed, count] = logRecords.getFinishedLogRecords()
@@ -221,7 +221,7 @@ describe('otelLoggerFactoryProvider', () => {
   })
 
   it('adds the attributes of the current event, and the details win', async () => {
-    const logger = otelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
+    const logger = createOtelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
     await runWithLogAttributes({ orderId: 'o-1', step: 'outer' }, async () => {
       await new Promise((resolve) => setTimeout(resolve, 1))
       logger.info('placed', { step: 'detail' })

@@ -18,7 +18,7 @@ import {
 } from '@opentelemetry/api'
 
 /**
- * Options of {@link otelLoggerFactoryProvider}.
+ * Options of {@link createOtelLoggerFactoryProvider}.
  */
 export interface OtelLoggerOptions {
   /** The OpenTelemetry logger provider. The default is the global provider of the Logs API. */
@@ -126,7 +126,7 @@ class OtelLogger implements Logger {
  * exception. The record has the active span; the SDK adds the resource. Set it with
  * `LoggingAPI.setGlobalFactoryProvider()`, or with {@link registerOtel}.
  */
-export function otelLoggerFactoryProvider(options: OtelLoggerOptions = {}): LoggerFactoryProvider {
+export function createOtelLoggerFactoryProvider(options: OtelLoggerOptions = {}): LoggerFactoryProvider {
   return new OtelLoggerFactoryProviderImpl(options)
 }
 
