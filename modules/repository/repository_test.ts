@@ -1,4 +1,4 @@
-import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { filterChain } from '@catalyst-ts/filters'
 import { DefaultRegistry, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -137,8 +137,8 @@ describe('HealthCheckFilter', () => {
       if (check.mock.calls.length === 2) throw new Error('check broke')
       return { status: 'DEGRADED' as const, checkedAt: '', dependencies: [] }
     })
-    const chain = new DefaultFilterChainBuilder<string, string, object>()
-      .addFilter<string, string>(
+    const chain = filterChain<string, string, object>()
+      .use<string, string>(
         new HealthCheckFilter<string, string, object>({
           check,
           intervalMs: 1000,
@@ -146,8 +146,7 @@ describe('HealthCheckFilter', () => {
           afterCheck: async (health) => void results.push(health.status),
         }),
       )
-      .setTarget(async (event) => `handled ${event}`)
-      .build()
+      .to(async (event) => `handled ${event}`)
 
     expect(await chain.execute('a', {})).toBe('handled a')
     time = 999

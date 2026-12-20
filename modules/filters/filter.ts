@@ -280,17 +280,18 @@ export type FilterChainTarget<Event, Result, Context> =
   ExecuteTarget<Event, Result, Context> | ExecuteFn<Event, Result, Context>
 
 /**
- * Builder interface for constructing a filter chain.
- * Supports type-safe addition of filters and setting the target.
+ * The steps of a filter chain that is being made, from {@link filterChain}. Each {@link FilterChainSteps.use} adds
+ * a filter and returns new steps, with the event and result types that the filter gives to the rest of the chain.
+ * {@link FilterChainSteps.to} sets the target and returns the chain. The steps do not change: a step that is kept
+ * and used again starts a new chain from that point.
  *
- * Type Parameters:
- * @template Event - The input event type for the chain
- * @template Result - The final result type of the chain
- * @template Context - The context type shared across the chain
- * @template TargetEvent - The current event type in the chain
- * @template TargetResult - The current result type in the chain
+ * @template Event - The event type of the chain
+ * @template Result - The result type of the chain
+ * @template Context - The context type, the same for all filters and the target
+ * @template TargetEvent - The event type that the next filter, or the target, gets
+ * @template TargetResult - The result type that the next filter, or the target, gives
  */
-export interface FilterChainBuilder<
+export interface FilterChainSteps<
   Event = unknown,
   Result = unknown,
   Context = unknown,
@@ -298,36 +299,24 @@ export interface FilterChainBuilder<
   TargetResult = Result,
 > {
   /**
-   * Adds a filter to the chain.
-   * The filter's types determine how the chain's type parameters are transformed.
+   * Adds a filter. The filter runs after the filters added before it.
    *
-   * @param filter - The filter to add: a {@link Filter} or a {@link FilterFn}
-   * @returns A new builder with updated type parameters
+   * @param filter - A {@link Filter} or a {@link FilterFn}
+   * @returns New steps, with the event and result types of the rest of the chain after this filter
    */
-  addFilter<EventNext = TargetEvent, ResultNext = TargetResult>(
+  use<EventNext = TargetEvent, ResultNext = TargetResult>(
     filter:
       | Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>
       | FilterFn<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
-  ): FilterChainBuilder<Event, Result, Context, EventNext, ResultNext>
+  ): FilterChainSteps<Event, Result, Context, EventNext, ResultNext>
 
   /**
-   * Sets the target for the chain.
-   * The target is the final operation that processes the transformed event.
+   * Sets the target, which runs after the last filter, and returns the chain.
    *
-   * @param target - The target function or object
-   * @returns The builder instance
+   * @param target - A target function, or an object with an `execute` method
+   * @returns The filter chain
    */
-  setTarget(
-    target: FilterChainTarget<TargetEvent, TargetResult, Context>,
-  ): FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult>
-
-  /**
-   * Builds and returns the filter chain.
-   *
-   * @returns The constructed filter chain
-   * @throws {FilterChainConfigError} If the chain configuration is invalid
-   */
-  build(): FilterChain<Event, Result, Context>
+  to(target: FilterChainTarget<TargetEvent, TargetResult, Context>): FilterChain<Event, Result, Context>
 }
 
 /**
@@ -357,25 +346,29 @@ const NO_ERROR = Symbol('no error')
  * Default implementation of FilterChain that supports type transformation.
  */
 export class DefaultFilterChain<Event, Result, Context> implements FilterChain<Event, Result, Context> {
-  private readonly filters: Filter<unknown, unknown, Context, unknown, unknown>[]
-  private readonly target?: FilterChainTarget<unknown, unknown, Context>
+  private readonly filters: readonly Filter<unknown, unknown, Context, unknown, unknown>[]
+  private readonly target: FilterChainTarget<unknown, unknown, Context>
 
+  /**
+   * @param filters - The filters, in the order in which they run. A chain can have no filters.
+   * @param target - The target
+   * @throws {FilterChainConfigError} If the target is not a function or an object with an `execute` method
+   */
   constructor(
-    filters: Filter<unknown, unknown, Context, unknown, unknown>[],
-    target?: FilterChainTarget<unknown, unknown, Context>,
+    filters: readonly Filter<unknown, unknown, Context, unknown, unknown>[],
+    target: FilterChainTarget<unknown, unknown, Context>,
   ) {
-    this.filters = filters
+    if (
+      typeof target !== 'function' &&
+      (typeof target !== 'object' || target === null || typeof target.execute !== 'function')
+    ) {
+      throw new FilterChainConfigError('The target of a filter chain must be a function or have an execute method')
+    }
+    this.filters = [...filters]
     this.target = target
   }
 
   async execute(event: Event, context: Context): Promise<Result> {
-    // Validate chain configuration
-    if (this.filters.length === 0) {
-      throw new FilterChainConfigError('No filters in chain')
-    }
-    if (this.target === undefined) {
-      throw new FilterChainConfigError('No target in chain')
-    }
     return (await this.run(0, event, context, this.target)) as Result
   }
 
@@ -426,42 +419,47 @@ export class DefaultFilterChain<Event, Result, Context> implements FilterChain<E
   }
 }
 
+function steps<Event, Result, Context, TargetEvent, TargetResult>(
+  filters: readonly Filter<unknown, unknown, Context, unknown, unknown>[],
+): FilterChainSteps<Event, Result, Context, TargetEvent, TargetResult> {
+  return {
+    use<EventNext = TargetEvent, ResultNext = TargetResult>(
+      filter:
+        | Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>
+        | FilterFn<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
+    ): FilterChainSteps<Event, Result, Context, EventNext, ResultNext> {
+      return steps([...filters, asFilter(filter) as Filter<unknown, unknown, Context, unknown, unknown>])
+    },
+    to(target: FilterChainTarget<TargetEvent, TargetResult, Context>): FilterChain<Event, Result, Context> {
+      return new DefaultFilterChain(filters, target as FilterChainTarget<unknown, unknown, Context>)
+    },
+  }
+}
+
 /**
- * Default implementation of FilterChainBuilder.
- * Provides a fluent interface for constructing filter chains with type safety.
+ * Starts a filter chain. Add the filters with `use`, in the order in which they run, and end with the target with
+ * `to`, which returns the chain. The types follow each filter: a filter that changes the event or the result type
+ * gives the new type to the filters after it and to the target.
+ *
+ * @example
+ * ```typescript
+ * const chain = filterChain<HttpApiRequest, HttpApiResponse>()
+ *   .use(new CorsFilter({ origins: ['https://shop.example.com'] }))
+ *   .use(new ErrorFilter())
+ *   .to((request) => dispatcher.dispatch(request))
+ * ```
+ *
+ * @template Event - The event type of the chain
+ * @template Result - The result type of the chain
+ * @template Context - The context type, the same for all filters and the target
+ * @returns The first step of the chain
  */
-export class DefaultFilterChainBuilder<
-  Event = unknown,
-  Result = unknown,
-  Context = unknown,
-  TargetEvent = Event,
-  TargetResult = Result,
-> implements FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult>
-{
-  private filters: Filter<unknown, unknown, Context, unknown, unknown>[] = []
-  private target?: FilterChainTarget<TargetEvent, TargetResult, Context>
-
-  addFilter<EventNext = TargetEvent, ResultNext = TargetResult>(
-    filter:
-      | Filter<TargetEvent, TargetResult, Context, EventNext, ResultNext>
-      | FilterFn<TargetEvent, TargetResult, Context, EventNext, ResultNext>,
-  ): FilterChainBuilder<Event, Result, Context, EventNext, ResultNext> {
-    this.filters.push(asFilter(filter) as Filter<unknown, unknown, Context, unknown, unknown>)
-    // The same builder continues with the types of the new filter
-    return this as unknown as FilterChainBuilder<Event, Result, Context, EventNext, ResultNext>
-  }
-
-  setTarget(
-    target: FilterChainTarget<TargetEvent, TargetResult, Context>,
-  ): FilterChainBuilder<Event, Result, Context, TargetEvent, TargetResult> {
-    this.target = target
-    return this
-  }
-
-  build(): FilterChain<Event, Result, Context> {
-    // Copy the filters so that later changes to the builder do not change chains already built
-    return new DefaultFilterChain([...this.filters], this.target as FilterChainTarget<unknown, unknown, Context>)
-  }
+export function filterChain<Event = unknown, Result = unknown, Context = unknown>(): FilterChainSteps<
+  Event,
+  Result,
+  Context
+> {
+  return steps([])
 }
 
 /**

@@ -75,10 +75,9 @@ export interface LoggingFilterOptions {
  * })
  *
  * // Use in a filter chain
- * const chain = new FilterChainBuilder()
- *   .addFilter(logger)
- *   .setTarget(target)
- *   .build()
+ * const chain = filterChain()
+ *   .use(logger)
+ *   .to(target)
  * ```
  *
  * @template Event - The input event type

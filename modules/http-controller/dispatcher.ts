@@ -107,7 +107,7 @@ function joinPath(prefix: string | undefined, pattern: string): string {
  * const dispatcher = new HttpDispatcher()
  *   .route('GET', '/orders/{id}', async (request) => ({ statusCode: 200, body: await orders.get(request.pathParameters.id) }))
  *   .addController(InvoiceController, () => new InvoiceController())
- * const handler = createFilterChain().addFilter(new ErrorFilter()).setTarget((request) => dispatcher.dispatch(request))
+ * const handler = filterChain().use(new ErrorFilter()).to((request) => dispatcher.dispatch(request))
  * ```
  */
 export class HttpDispatcher<Principal = SecurityPrincipal> {

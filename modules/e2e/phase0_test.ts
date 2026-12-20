@@ -3,7 +3,7 @@
  * Request → Response function. Everything is in memory, as in a test of an application.
  */
 import { BufferedAuditor, createAuditFilter, InMemoryAuditSink } from '@catalyst-ts/audit'
-import { DefaultFilterChainBuilder, ScopeCleanupFilter } from '@catalyst-ts/filters'
+import { filterChain, ScopeCleanupFilter } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
 import {
   addControllers,
@@ -21,8 +21,8 @@ import {
   InMemoryChannelSender,
   InMemoryTopic,
   InvalidMessageError,
-  type MessageReceiver,
   MessageDispatcher,
+  type MessageReceiver,
   MessageResult,
   type MessageSender,
   type RPCMessage,
@@ -189,10 +189,10 @@ function application() {
       const dispatcher = new HttpDispatcher()
       addControllers(dispatcher, registry, { catalog })
 
-      const chain = new DefaultFilterChainBuilder<Request, HttpApiResponse, undefined>()
-        .addFilter<Request, HttpApiResponse>(new CorsFilter({ origins: settings().allowedOrigins }))
-        .addFilter<Request, HttpApiResponse>(new HealthFilter({ check: async () => await aggregateHealth(registry) }))
-        .addFilter<Request, HttpApiResponse>(
+      const chain = filterChain<Request, HttpApiResponse, undefined>()
+        .use<Request, HttpApiResponse>(new CorsFilter({ origins: settings().allowedOrigins }))
+        .use<Request, HttpApiResponse>(new HealthFilter({ check: async () => await aggregateHealth(registry) }))
+        .use<Request, HttpApiResponse>(
           createAuditFilter<Request, HttpApiResponse, undefined>({
             auditor: new BufferedAuditor({ sink, trigger: 'http', resource: { 'service.name': 'orders' } }),
             describe: (request) => ({
@@ -205,22 +205,21 @@ function application() {
             outcome: (response) => ({ status: response.statusCode < 400 ? 'Success' : 'Error' }),
           }),
         )
-        .addFilter<Request, HttpApiResponse>(new ErrorFilter())
-        .addFilter<Request, HttpApiResponse>(
+        .use<Request, HttpApiResponse>(new ErrorFilter())
+        .use<Request, HttpApiResponse>(
           new LoginPolicyFilter<Request, HttpApiResponse, undefined>({
             policy: requireAuthenticated,
             principal: (request) => request.principal,
             reject: () => problemResponse({ title: 'Unauthorized', status: 401 }, { 'WWW-Authenticate': 'Bearer' }),
           }),
         )
-        .addFilter<Request, HttpApiResponse>(
+        .use<Request, HttpApiResponse>(
           new ScopeCleanupFilter<Request, HttpApiResponse, undefined>({
             registry,
             registryEvent: (request) => ({ eventId: request.requestId }),
           }),
         )
-        .setTarget(async (request) => await dispatcher.dispatch(request))
-        .build()
+        .to(async (request) => await dispatcher.dispatch(request))
 
       return { chain, dispatcher }
     }),

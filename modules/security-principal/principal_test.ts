@@ -1,10 +1,10 @@
-import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { filterChain } from '@catalyst-ts/filters'
 import { describe, expect, it } from 'vitest'
 
 import { LoginPolicyFilter } from './filter.ts'
 import {
-  allOf,
   AuthenticationMethod,
+  allOf,
   anyOf,
   enrichPrincipal,
   formatServiceInfo,
@@ -214,16 +214,15 @@ describe('login policies', () => {
 describe('LoginPolicyFilter', () => {
   it('stops the chain with the reject result when the policy refuses', async () => {
     type Event = { principal?: SecurityPrincipal }
-    const chain = new DefaultFilterChainBuilder<Event, string, unknown>()
-      .addFilter(
+    const chain = filterChain<Event, string, unknown>()
+      .use(
         new LoginPolicyFilter<Event, string, unknown>({
           policy: requireRoles('admin'),
           principal: (event) => event.principal,
           reject: (_event, _context, principal) => (principal === undefined ? '401' : '403'),
         }),
       )
-      .setTarget(async () => 'ok')
-      .build()
+      .to(async () => 'ok')
 
     expect(await chain.execute({ principal: user }, undefined)).toBe('ok')
     expect(await chain.execute({ principal: system }, undefined)).toBe('403')

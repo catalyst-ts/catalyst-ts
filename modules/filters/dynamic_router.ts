@@ -165,10 +165,9 @@ export interface DynamicRouterOptions<Event, Result, Context> {
  * })
  *
  * // Use in a filter chain
- * const chain = new FilterChainBuilder()
- *   .addFilter(authFilter)
- *   .setTarget(router)
- *   .build()
+ * const chain = filterChain()
+ *   .use(authFilter)
+ *   .to(router)
  *
  * // Execute with different event types
  * await chain.execute({ type: 'user', id: 123 }, context)

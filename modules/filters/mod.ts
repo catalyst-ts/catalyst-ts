@@ -11,7 +11,7 @@
  * - `phaseFilter()` for filters with `before`, `success` and `failure` handlers
  * - Type-safe filter chains with support for type transformations
  * - Error handling with recovery options, and the position of the failed filter
- * - Builder pattern for easy chain construction
+ * - `filterChain()`: add the filters with `use` and end with the target with `to`; the types follow each filter
  *
  * Basic usage:
  * ```typescript
@@ -39,11 +39,10 @@
  *   },
  * })
  *
- * const chain = new DefaultFilterChainBuilder<MyEvent, MyResult, MyContext>()
- *   .addFilter(timing)
- *   .addFilter(validate)
- *   .setTarget(async (event, context) => ({ processed: true }))
- *   .build()
+ * const chain = filterChain<MyEvent, MyResult, MyContext>()
+ *   .use(timing)
+ *   .use(validate)
+ *   .to(async (event, context) => ({ processed: true }))
  *
  * const result = await chain.execute({ data: "test" }, { userId: "123" })
  * ```
@@ -74,44 +73,11 @@
  *
  * @see {@link Filter} for the filter interface
  * @see {@link FilterChain} for the chain interface
- * @see {@link FilterChainBuilder} for the builder interface
+ * @see {@link filterChain} to make a chain
  */
-
-import type { FilterChainBuilder } from './filter.ts'
-import { DefaultFilterChainBuilder } from './filter.ts'
-
-export type {
-  ExecuteFn,
-  ExecuteTarget,
-  Filter,
-  FilterFn,
-  FilterChain,
-  FilterChainBuilder,
-  NextFn,
-  PhaseHandlers,
-  ShortCircuit,
-} from './filter.ts'
-
-export {
-  asFilter,
-  DefaultFilterChain,
-  DefaultFilterChainBuilder,
-  FilterChainConfigError,
-  FilterChainError,
-  FilterOperationError,
-  isShortCircuit,
-  phaseFilter,
-  shortCircuit,
-  TargetExecutionError,
-  unwrap,
-} from './filter.ts'
-
-export type { FilterPredicate, PredicateFilterOptions } from './predicate_filter.ts'
-export { PredicateFilter } from './predicate_filter.ts'
 
 export type { CalculateRouteFn, ContentBasedRouterOptions } from './content_based_router.ts'
 export { ContentBasedRouter, RouteCalculationError } from './content_based_router.ts'
-
 export type {
   DynamicRouterOptions,
   ResolvedTarget,
@@ -120,27 +86,37 @@ export type {
   RouterCacheOptions,
 } from './dynamic_router.ts'
 export { DynamicRouter, RouteResolutionError } from './dynamic_router.ts'
-
-export type { RegistryResolverOptions, TargetRegistry } from './registry_resolver.ts'
-export { registryResolver } from './registry_resolver.ts'
-
-export { getErrorRoute } from './route_errors.ts'
-
-export type { ScopeCleanupFilterOptions, ScopedRegistry } from './scope_cleanup_filter.ts'
-export { ScopeCleanupFilter } from './scope_cleanup_filter.ts'
-
+export type {
+  ExecuteFn,
+  ExecuteTarget,
+  Filter,
+  FilterChain,
+  FilterChainSteps,
+  FilterChainTarget,
+  FilterFn,
+  NextFn,
+  PhaseHandlers,
+  ShortCircuit,
+} from './filter.ts'
+export {
+  asFilter,
+  DefaultFilterChain,
+  FilterChainConfigError,
+  FilterChainError,
+  FilterOperationError,
+  filterChain,
+  isShortCircuit,
+  phaseFilter,
+  shortCircuit,
+  TargetExecutionError,
+  unwrap,
+} from './filter.ts'
 export type { LoggingFilterOptions } from './logging_filter.ts'
 export { LoggingFilter } from './logging_filter.ts'
-
-/**
- * Creates a new filter chain builder.
- *
- * @returns A new filter chain builder instance
- */
-export function createFilterChainBuilder<Event = unknown, Result = unknown, Context = unknown>(): FilterChainBuilder<
-  Event,
-  Result,
-  Context
-> {
-  return new DefaultFilterChainBuilder()
-}
+export type { FilterPredicate, PredicateFilterOptions } from './predicate_filter.ts'
+export { PredicateFilter } from './predicate_filter.ts'
+export type { RegistryResolverOptions, TargetRegistry } from './registry_resolver.ts'
+export { registryResolver } from './registry_resolver.ts'
+export { getErrorRoute } from './route_errors.ts'
+export type { ScopeCleanupFilterOptions, ScopedRegistry } from './scope_cleanup_filter.ts'
+export { ScopeCleanupFilter } from './scope_cleanup_filter.ts'

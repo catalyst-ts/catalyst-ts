@@ -13,7 +13,7 @@ An HTTP API is a filter chain in front of a route dispatcher. The result is a pl
 a platform adapter (Lambda, Node.js, Cloudflare Workers; see the [roadmap](docs/ROADMAP.md)) or a test calls it.
 
 ```ts
-import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { filterChain } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
 import { ErrorFilter, HttpDispatcher, HttpError } from '@catalyst-ts/http-controller'
 import { startup } from '@catalyst-ts/runtime'
@@ -26,14 +26,13 @@ const app = startup(async () => {
     }
     return { statusCode: 200, headers: {}, body: { hello: request.pathParameters.name } }
   })
-  const chain = new DefaultFilterChainBuilder<HttpApiRequest, HttpApiResponse, undefined>()
-    .addFilter(new ErrorFilter()) // errors become RFC 9457 problem details
-    .addFilter(async (request, _context, next) => {
+  const chain = filterChain<HttpApiRequest, HttpApiResponse, undefined>()
+    .use(new ErrorFilter()) // errors become RFC 9457 problem details
+    .use(async (request, _context, next) => {
       console.log(request.method, request.path)
       return await next(request)
     })
-    .setTarget(async (request) => await dispatcher.dispatch(request))
-    .build()
+    .to(async (request) => await dispatcher.dispatch(request))
   return { dispatcher, chain }
 })
 

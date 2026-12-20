@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DefaultFilterChainBuilder, type Filter, phaseFilter, shortCircuit } from './filter.ts'
+import { type Filter, filterChain, phaseFilter, shortCircuit } from './filter.ts'
 import { PredicateFilter } from './predicate_filter.ts'
 
 type Calls = string[]
@@ -15,10 +15,9 @@ function recording(calls: Calls): Filter<string, string, Calls> {
 }
 
 function chainOf(filter: Filter<string, string, Calls>) {
-  return new DefaultFilterChainBuilder<string, string, Calls>()
-    .addFilter(filter)
-    .setTarget(async (event) => `ok:${event}`)
-    .build()
+  return filterChain<string, string, Calls>()
+    .use(filter)
+    .to(async (event) => `ok:${event}`)
 }
 
 describe('PredicateFilter', () => {

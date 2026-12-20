@@ -13,7 +13,7 @@ npm install @catalyst-ts/runtime-node
 ## Example
 
 ```ts
-import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { filterChain } from '@catalyst-ts/filters'
 import type { HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { ErrorFilter, HttpDispatcher, httpHandler } from '@catalyst-ts/http-controller'
 import { LocalScheduler, serve } from '@catalyst-ts/runtime-node'
@@ -24,10 +24,9 @@ const dispatcher = new HttpDispatcher().route('GET', '/hello/{name}', async (req
   headers: {},
   body: { hello: request.pathParameters.name },
 }))
-const chain = new DefaultFilterChainBuilder<HttpApiRequest, HttpApiResponse, unknown>()
-  .addFilter<HttpApiRequest, HttpApiResponse>(new ErrorFilter())
-  .setTarget(async (request) => await dispatcher.dispatch(request))
-  .build()
+const chain = filterChain<HttpApiRequest, HttpApiResponse, unknown>()
+  .use<HttpApiRequest, HttpApiResponse>(new ErrorFilter())
+  .to(async (request) => await dispatcher.dispatch(request))
 const handler = httpHandler({ chain, matchRoute: dispatcher.matchRoute })
 
 // A scheduled task, every 5 minutes in UTC

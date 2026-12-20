@@ -1,7 +1,7 @@
 import { DefaultRegistry, type LifecycleManager, Scope } from '@catalyst-ts/registry'
 import { describe, expect, it } from 'vitest'
 
-import { DefaultFilterChainBuilder } from './filter.ts'
+import { filterChain } from './filter.ts'
 import { ScopeCleanupFilter } from './scope_cleanup_filter.ts'
 
 function trackedRegistry(): { registry: DefaultRegistry; destroyed: string[] } {
@@ -29,12 +29,11 @@ function trackedRegistry(): { registry: DefaultRegistry; destroyed: string[] } {
 describe('ScopeCleanupFilter', () => {
   it('destroys the Event-scoped instances after a success', async () => {
     const { registry, destroyed } = trackedRegistry()
-    const chain = new DefaultFilterChainBuilder<string, string, unknown>()
-      .addFilter<string, string>(
+    const chain = filterChain<string, string, unknown>()
+      .use<string, string>(
         new ScopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
       )
-      .setTarget(async (event) => await registry.locate<string>('request-state', { eventId: event }))
-      .build()
+      .to(async (event) => await registry.locate<string>('request-state', { eventId: event }))
 
     expect(await chain.execute('e1', undefined)).toBe('state of e1')
     expect(destroyed).toEqual(['state of e1'])
@@ -45,15 +44,14 @@ describe('ScopeCleanupFilter', () => {
   it('destroys the Event-scoped instances after a failure and rethrows', async () => {
     const { registry, destroyed } = trackedRegistry()
     const error = new Error('target failed')
-    const chain = new DefaultFilterChainBuilder<string, string, unknown>()
-      .addFilter<string, string>(
+    const chain = filterChain<string, string, unknown>()
+      .use<string, string>(
         new ScopeCleanupFilter<string, string, unknown>({ registry, registryEvent: (event) => ({ eventId: event }) }),
       )
-      .setTarget(async (event) => {
+      .to(async (event) => {
         await registry.locate('request-state', { eventId: event })
         throw error
       })
-      .build()
 
     await expect(chain.execute('e2', undefined)).rejects.toMatchObject({ cause: error })
     expect(destroyed).toEqual(['state of e2'])

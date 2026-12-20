@@ -36,11 +36,10 @@ export interface ScopeCleanupFilterOptions<Event, Context, RegistryEvent extends
  *
  * @example
  * ```typescript
- * const chain = new DefaultFilterChainBuilder<Request, Response, Context>()
- *   .addFilter(new ScopeCleanupFilter({ registry, registryEvent: (request) => ({ eventId: request.requestId }) }))
- *   .addFilter(errorFilter)
- *   .setTarget(controller)
- *   .build()
+ * const chain = filterChain<Request, Response, Context>()
+ *   .use(new ScopeCleanupFilter({ registry, registryEvent: (request) => ({ eventId: request.requestId }) }))
+ *   .use(errorFilter)
+ *   .to(controller)
  * ```
  *
  * @template Event - The event type of the chain

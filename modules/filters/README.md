@@ -13,14 +13,14 @@ npm install @catalyst-ts/filters
 ## Example
 
 ```ts
-import { DefaultFilterChainBuilder, phaseFilter, shortCircuit } from '@catalyst-ts/filters'
+import { filterChain, phaseFilter, shortCircuit } from '@catalyst-ts/filters'
 
 type Request = { path: string; user?: string }
 type Response = { status: number; body: string }
 
-const chain = new DefaultFilterChainBuilder<Request, Response, undefined>()
+const chain = filterChain<Request, Response, undefined>()
   // A filter function: times the rest of the chain
-  .addFilter(async (request, _context, next) => {
+  .use(async (request, _context, next) => {
     const start = performance.now()
     try {
       return await next(request)
@@ -29,14 +29,13 @@ const chain = new DefaultFilterChainBuilder<Request, Response, undefined>()
     }
   })
   // A filter in the phase form: stops the chain for anonymous users
-  .addFilter(
+  .use(
     phaseFilter<Request, Response, undefined>({
       before: async (request) =>
         request.user === undefined ? shortCircuit({ status: 401, body: 'Sign in' }) : request,
     }),
   )
-  .setTarget(async (request) => ({ status: 200, body: `Hello, ${request.user}` }))
-  .build()
+  .to(async (request) => ({ status: 200, body: `Hello, ${request.user}` }))
 
 console.log(await chain.execute({ path: '/hello', user: 'ann' }, undefined))
 ```

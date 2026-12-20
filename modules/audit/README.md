@@ -32,7 +32,7 @@ facts with `addAuditDetail()`, with no record in its arguments.
 
 ```ts
 import { addAuditDetail, BufferedAuditor, createAuditFilter, InMemoryAuditSink } from '@catalyst-ts/audit'
-import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { filterChain } from '@catalyst-ts/filters'
 
 interface Cancel {
   readonly requestId: string
@@ -47,18 +47,17 @@ async function cancelOrders(orderIds: string[]): Promise<void> {
   addAuditDetail({ cancelled: orderIds })
 }
 
-const chain = new DefaultFilterChainBuilder<Cancel, string, undefined>()
-  .addFilter<Cancel, string>(
+const chain = filterChain<Cancel, string, undefined>()
+  .use<Cancel, string>(
     createAuditFilter<Cancel, string, undefined>({
       auditor,
       describe: (request) => ({ requestId: request.requestId }),
     }),
   )
-  .setTarget(async (request) => {
+  .to(async (request) => {
     await cancelOrders(request.orderIds)
     return 'cancelled'
   })
-  .build()
 
 await chain.execute({ requestId: 'r-2', orderIds: ['o-1', 'o-2'] }, undefined)
 console.log(sink.entries[0].details)

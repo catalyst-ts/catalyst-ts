@@ -1,5 +1,5 @@
 import { activeEventScope } from '@catalyst-ts/async-context'
-import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { filterChain } from '@catalyst-ts/filters'
 import { type HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
@@ -15,14 +15,13 @@ function application(seen: unknown[]) {
     headers: {},
     body: { id: request.pathParameters.id, user: request.principal?.user },
   }))
-  const chain = new DefaultFilterChainBuilder<Request, HttpApiResponse, string>()
-    .addFilter<Request, HttpApiResponse>(async (request, context, next) => {
+  const chain = filterChain<Request, HttpApiResponse, string>()
+    .use<Request, HttpApiResponse>(async (request, context, next) => {
       seen.push(context)
       return await next(request)
     })
-    .addFilter<Request, HttpApiResponse>(new ErrorFilter())
-    .setTarget(async (request) => await dispatcher.dispatch(request))
-    .build()
+    .use<Request, HttpApiResponse>(new ErrorFilter())
+    .to(async (request) => await dispatcher.dispatch(request))
   return {
     chain,
     matchRoute: dispatcher.matchRoute,

@@ -55,7 +55,7 @@ export interface HttpApplication<Context = unknown, Principal = SecurityPrincipa
  * ```ts
  * export const handler = httpHandler(startup(async () => {
  *   const dispatcher = new HttpDispatcher().route('GET', '/hello', async () => ({ statusCode: 200, headers: {}, body: 'hi' }))
- *   const chain = new DefaultFilterChainBuilder().addFilter(new ErrorFilter()).setTarget((r) => dispatcher.dispatch(r)).build()
+ *   const chain = filterChain().use(new ErrorFilter()).to((r) => dispatcher.dispatch(r))
  *   return { chain, matchRoute: dispatcher.matchRoute }
  * }))
  * ```

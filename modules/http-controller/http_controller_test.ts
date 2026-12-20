@@ -1,8 +1,7 @@
-import { DefaultFilterChainBuilder } from '@catalyst-ts/filters'
+import { filterChain } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
 import { DefaultRegistry, Scope } from '@catalyst-ts/registry'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
-import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import {
   ComponentCatalog,
   defineComponent,
@@ -10,6 +9,7 @@ import {
   registerComponents,
   Stereotype,
 } from '@catalyst-ts/stereotypes'
+import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it, vi } from 'vitest'
 
 import { addControllers } from './controllers.ts'
@@ -235,12 +235,11 @@ describe('HttpDispatcher', () => {
 
 describe('ErrorFilter', () => {
   const chain = (error: unknown, mapError?: (error: unknown) => HttpError | undefined) =>
-    new DefaultFilterChainBuilder<Request, HttpApiResponse, undefined>()
-      .addFilter<Request, HttpApiResponse>(new ErrorFilter({ mapError }))
-      .setTarget(async () => {
+    filterChain<Request, HttpApiResponse, undefined>()
+      .use<Request, HttpApiResponse>(new ErrorFilter({ mapError }))
+      .to(async () => {
         throw error
       })
-      .build()
 
   it('sends an HttpError as problem details, with its headers and audit detail', async () => {
     const error = HttpError.methodNotAllowed(['GET'], { auditDetail: { tried: 'DELETE' } })
@@ -288,11 +287,10 @@ describe('ErrorFilter', () => {
 describe('CorsFilter', () => {
   const build = (filter: CorsFilter<SecurityPrincipal, undefined>, target = vi.fn(ok('data'))) => ({
     target,
-    chain: new DefaultFilterChainBuilder<Request, HttpApiResponse, undefined>()
-      .addFilter<Request, HttpApiResponse>(filter)
-      .addFilter<Request, HttpApiResponse>(new ErrorFilter())
-      .setTarget(async (r) => await new HttpDispatcher().route('GET', '/data', target).dispatch(r))
-      .build(),
+    chain: filterChain<Request, HttpApiResponse, undefined>()
+      .use<Request, HttpApiResponse>(filter)
+      .use<Request, HttpApiResponse>(new ErrorFilter())
+      .to(async (r) => await new HttpDispatcher().route('GET', '/data', target).dispatch(r)),
   })
   const preflight = (origin: string) =>
     request('OPTIONS', '/data', { Origin: [origin], 'Access-Control-Request-Method': ['GET'] })
@@ -338,10 +336,9 @@ describe('CorsFilter', () => {
 
 describe('HealthFilter and MetadataFilter', () => {
   const chain = (filter: HealthFilter<SecurityPrincipal, undefined> | MetadataFilter<SecurityPrincipal, undefined>) =>
-    new DefaultFilterChainBuilder<Request, HttpApiResponse, undefined>()
-      .addFilter<Request, HttpApiResponse>(filter)
-      .setTarget(async () => await new HttpDispatcher().route('GET', '/x', ok('target')).dispatch(request('GET', '/x')))
-      .build()
+    filterChain<Request, HttpApiResponse, undefined>()
+      .use<Request, HttpApiResponse>(filter)
+      .to(async () => await new HttpDispatcher().route('GET', '/x', ok('target')).dispatch(request('GET', '/x')))
 
   it('answers the health endpoint with 200 or 503', async () => {
     let status: 'OK' | 'ERROR' = 'OK'

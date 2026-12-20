@@ -12,6 +12,9 @@ version. Breaking changes start with **Breaking:**.
 
 - cache: `BaseObjectCache`, a base class for an `ObjectCache` on another store: the subclass gives `get`, `set` and
   `delete`, and the base class gives `getOrLoad`.
+- filters: `filterChain()` makes a filter chain: add the filters with `use`, and end with the target with `to`, which
+  returns the chain. The types follow each filter, as before. Each step returns new steps, so a kept step can start
+  more than one chain.
 
 ### Changed
 
@@ -19,6 +22,10 @@ version. Breaking changes start with **Breaking:**.
   removed. Use `cache.getOrLoad(key, load)`. A custom `ObjectCache` must have the method: extend `BaseObjectCache`, or
   write it. `getOrLoad` now loads each key once at a time: when concurrent calls miss the same key, they share one
   load.
+- filters: **Breaking:** `DefaultFilterChainBuilder`, `FilterChainBuilder` and `createFilterChainBuilder` are
+  removed. Replace `new DefaultFilterChainBuilder<E, R, C>().addFilter(f).setTarget(t).build()` with
+  `filterChain<E, R, C>().use(f).to(t)`. A chain can now have no filters, and `DefaultFilterChain` checks its target
+  when it is made, not at the first `execute`.
 
 ## [0.6.0] - 2026-12-20
 
