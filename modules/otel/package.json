@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/otel",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Optional bridge from catalyst to the OpenTelemetry API: active span, logs, HTTP and message spans, metrics",
   "license": "MIT",
   "type": "module",
@@ -32,11 +32,11 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/filters": "^0.4.0",
-    "@catalyst-ts/http-api": "^0.4.0",
-    "@catalyst-ts/logger-api": "^0.4.0",
-    "@catalyst-ts/messages-api": "^0.4.0",
-    "@catalyst-ts/trace-context": "^0.4.0"
+    "@catalyst-ts/filters": "^0.5.0",
+    "@catalyst-ts/http-api": "^0.5.0",
+    "@catalyst-ts/logger-api": "^0.5.0",
+    "@catalyst-ts/messages-api": "^0.5.0",
+    "@catalyst-ts/trace-context": "^0.5.0"
   },
   "peerDependencies": {
     "@opentelemetry/api": "^1.10.0"
