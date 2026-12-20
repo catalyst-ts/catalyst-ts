@@ -111,7 +111,7 @@ export interface BasicMessage<Body = unknown, Principal = SecurityPrincipal, Att
    * A text-map carrier for context propagation, for example `traceparent`, `tracestate` and `baggage`, or the fields
    * of another propagator. An OpenTelemetry propagator writes it on send and reads it on receive. A transport keeps it
    * with the message, for example as message attributes. Senders fill it from the active trace context when the
-   * message has no trace fields (see {@link withMessageTraceContext}).
+   * message has no trace fields (see {@link addTraceContextToMessage}).
    */
   readonly propagation?: Readonly<Record<string, string>>
 

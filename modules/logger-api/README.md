@@ -3,7 +3,7 @@
 A logging API based on the OpenTelemetry Log Data Model, with a no-op default provider. Libraries log through a lazy
 library logger; the application sets the provider. Each record gets the active trace context, and the attributes of
 the current event: `catalyst.event.id`, `catalyst.event.trigger` and `catalyst.event.correlation_id` (see
-`@catalyst-ts/async-context`), and the attributes of `withLogAttributes()`.
+`@catalyst-ts/async-context`), and the attributes of `runWithLogAttributes()`.
 
 ## Install
 
@@ -19,7 +19,7 @@ import {
   getLibraryLogger,
   type Logger,
   LoggingAPI,
-  withLogAttributes,
+  runWithLogAttributes,
 } from '@catalyst-ts/logger-api'
 
 // In a library: get the logger at import time
@@ -44,7 +44,7 @@ LoggingAPI.setGlobalFactoryProvider({ getLoggerFactory: () => ({ createLogger: (
 logger.info('Order placed', { orderId: 'o-1' })
 
 // Attributes for each record of a part of the work, also after await
-await withLogAttributes({ orderId: 'o-2' }, async () => {
+await runWithLogAttributes({ orderId: 'o-2' }, async () => {
   logger.info('Order placed') // has orderId
 })
 ```

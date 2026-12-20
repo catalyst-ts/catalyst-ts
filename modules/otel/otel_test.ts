@@ -1,6 +1,6 @@
 import { HttpApiRequest, HttpApiResponse, type RawHttpRequest } from '@catalyst-ts/http-api'
-import { getLibraryLogger, LoggingAPI, Severity, withLogAttributes } from '@catalyst-ts/logger-api'
-import { type BasicMessage, MessageResult, withMessageTraceContext } from '@catalyst-ts/messages-api'
+import { getLibraryLogger, LoggingAPI, runWithLogAttributes, Severity } from '@catalyst-ts/logger-api'
+import { addTraceContextToMessage, type BasicMessage, MessageResult } from '@catalyst-ts/messages-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { context, propagation, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
@@ -177,7 +177,7 @@ describe('registerOtel', () => {
       const active = TraceContextAPI.active()
       expect(active?.spanId).toBe(span.spanContext().spanId)
       const outgoing: { body: number; propagation?: Record<string, string> } = { body: 1 }
-      const sent = withMessageTraceContext(outgoing)
+      const sent = addTraceContextToMessage(outgoing)
       expect(sent.propagation?.traceparent).toContain(span.spanContext().spanId)
       expect(sent.propagation?.baggage).toBe('tenant=t1')
     })
@@ -222,7 +222,7 @@ describe('otelLoggerFactoryProvider', () => {
 
   it('adds the attributes of the current event, and the details win', async () => {
     const logger = otelLoggerFactoryProvider({ loggerProvider }).getLoggerFactory('app').createLogger()
-    await withLogAttributes({ orderId: 'o-1', step: 'outer' }, async () => {
+    await runWithLogAttributes({ orderId: 'o-1', step: 'outer' }, async () => {
       await new Promise((resolve) => setTimeout(resolve, 1))
       logger.info('placed', { step: 'detail' })
     })

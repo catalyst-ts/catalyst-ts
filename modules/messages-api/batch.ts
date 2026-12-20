@@ -122,7 +122,7 @@ export async function processBatch<Message extends BasicMessage<unknown, unknown
       return
     }
     items[index] = await runInEventScope(messageScope(message), () =>
-      TraceContextAPI.with(traceContextOf(message), () => handleOne(message)),
+      TraceContextAPI.run(traceContextOf(message), () => handleOne(message)),
     )
     if (options.ordered === true && items[index].disposition === MessageDisposition.Retry) {
       stopped = true

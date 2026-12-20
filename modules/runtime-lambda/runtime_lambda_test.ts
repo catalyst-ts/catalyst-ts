@@ -1,15 +1,6 @@
 import { Writable } from 'node:stream'
-import {
-  albEvent,
-  apiGatewayV1Event,
-  apiGatewayV2Event,
-  eventBridgeEvent,
-  scheduledRuleEvent,
-  snsEvent,
-  sqsEvent,
-} from './testing.ts'
 import type { RawHttpHandler } from '@catalyst-ts/http-api'
-import { withActiveAttributes } from '@catalyst-ts/logger-api'
+import { addActiveAttributes } from '@catalyst-ts/logger-api'
 import { type BasicMessage, MessageResult } from '@catalyst-ts/messages-api'
 import type { ScheduledEvent } from '@catalyst-ts/runtime'
 import type {
@@ -33,6 +24,15 @@ import {
   lambdaSnsHandler,
   lambdaSqsHandler,
 } from './messages.ts'
+import {
+  albEvent,
+  apiGatewayV1Event,
+  apiGatewayV2Event,
+  eventBridgeEvent,
+  scheduledRuleEvent,
+  snsEvent,
+  sqsEvent,
+} from './testing.ts'
 
 const context = { awsRequestId: 'aws-1', functionName: 'orders' } as Context
 
@@ -220,7 +220,7 @@ describe('lambdaScheduleHandler and lambdaHandler', () => {
     const ids: unknown[] = []
     const handler = lambdaScheduleHandler(async (event, invocation) => {
       runs.push([event, invocation])
-      ids.push(withActiveAttributes()?.attributes?.['catalyst.event.id'])
+      ids.push(addActiveAttributes()?.attributes?.['catalyst.event.id'])
     })
     const time = new Date('2026-12-19T10:00:00Z')
     await handler(scheduledRuleEvent('nightly', time), context)

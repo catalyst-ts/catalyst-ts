@@ -138,7 +138,7 @@ A value is set with `run()` by a runtime entry point or by an `around` filter. O
 | Event scope            | `httpHandler`, `processBatch`, `runScheduledHandler`                  | Logger (attributes), registry, audit (correlation id)    |
 | Incoming trace context | `httpHandler` (from `traceparent`), `processBatch` (from the message) | `TraceContextAPI.active()` when the provider has no span |
 | Audit record           | The audit filter                                                      | `addAuditDetail()` anywhere in the handler               |
-| Log attributes         | `withLogAttributes(attributes, fn)`                                   | The library logger and the OpenTelemetry logger          |
+| Log attributes         | `runWithLogAttributes(attributes, fn)`                                | The library logger and the OpenTelemetry logger          |
 
 The entry points are runtime-neutral, so each runtime gets the scope with no code of its own:
 
@@ -164,15 +164,15 @@ The entry points are runtime-neutral, so each runtime gets the scope with no cod
 **logger-api**
 
 - The library logger adds the attributes of the event to each record: `catalyst.event.id`, `catalyst.event.trigger`
-  and `catalyst.event.correlation_id`, and the attributes of `withLogAttributes()`. The attributes that the caller
-  gives win. `withActiveContext()` does this and adds the trace context; `withActiveAttributes()` adds only the
-  attributes. The OpenTelemetry logger calls `withActiveAttributes()` too, so the records of a logger that the
+  and `catalyst.event.correlation_id`, and the attributes of `runWithLogAttributes()`. The attributes that the caller
+  gives win. `addActiveContext()` does this and adds the trace context; `addActiveAttributes()` adds only the
+  attributes. The OpenTelemetry logger calls `addActiveAttributes()` too, so the records of a logger that the
   application uses directly have them.
-- `withLogAttributes({ orderId }, fn)` adds attributes for a part of the work. Nested calls merge.
+- `runWithLogAttributes({ orderId }, fn)` adds attributes for a part of the work. Nested calls merge.
 
 **trace-context**
 
-- `TraceContextAPI.with(traceContext, fn)` runs `fn` with the trace context of the caller. `active()` gives the context
+- `TraceContextAPI.run(traceContext, fn)` runs `fn` with the trace context of the caller. `active()` gives the context
   of the provider first, and this context when the provider has none (no OpenTelemetry, or no active span).
 - So without OpenTelemetry, logs, audit records and outgoing messages keep the trace id of the caller, also across a
   queue: the sender adds it to the message, and `processBatch` makes it active in the receiver.

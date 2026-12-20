@@ -69,7 +69,7 @@ export const TraceContextAPI = {
 
   /**
    * Returns the active trace context of the global provider. When the provider has none (or there is no provider),
-   * it returns the trace context of the caller of the current event (see {@link TraceContextAPI.with}). A provider
+   * it returns the trace context of the caller of the current event (see {@link TraceContextAPI.run}). A provider
    * that throws counts as no active context.
    *
    * @returns The active trace context, or undefined
@@ -94,7 +94,7 @@ export const TraceContextAPI = {
    * @param fn - The function
    * @returns The result of the function
    */
-  with<R>(traceContext: TraceContext | undefined, fn: () => R): R {
+  run<R>(traceContext: TraceContext | undefined, fn: () => R): R {
     return traceContext === undefined ? fn() : incoming.run(traceContext, fn)
   },
 

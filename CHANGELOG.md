@@ -60,6 +60,12 @@ version. Breaking changes start with **Breaking:**.
   options)`. It returns a `MessageSender`.
 - runtime-node: **Breaking:** `new LocalScheduler(options)` is now `localScheduler(options)`. `LocalScheduler` is an
   interface.
+- logger-api, trace-context, otel, messages-api: **Breaking:** one prefix for each kind of function (see "Names" in
+  `docs/design/api-style.md`). A function that runs a function in a scope starts with `run`: `withLogAttributes()` is
+  now `runWithLogAttributes()`, and `TraceContextAPI.with()` is now `TraceContextAPI.run()`. A function that returns a
+  copy with more facts starts with `add`: `withActiveAttributes()`, `withActiveTraceContext()` and `withActiveContext()`
+  are now `addActiveAttributes()`, `addActiveTraceContext()` and `addActiveContext()`, and `withMessageTraceContext()`
+  is now `addTraceContextToMessage()`.
 
 ## [0.6.0] - 2026-12-20
 

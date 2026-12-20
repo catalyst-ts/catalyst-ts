@@ -6,7 +6,7 @@ import type { EventMessage } from './event_message.ts'
 import { inMemoryChannel, inMemoryChannelSender } from './in_memory_channel.ts'
 import { ProcessingStatus } from './message_result.ts'
 import { inMemoryTopic } from './publisher.ts'
-import { traceContextOf, withMessageTraceContext } from './trace_propagation.ts'
+import { addTraceContextToMessage, traceContextOf } from './trace_propagation.ts'
 
 const active = { traceId: '0af7651916cd43dd8448eb211c80319c', spanId: 'b7ad6b7169203331', traceFlags: 1 }
 const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
@@ -16,23 +16,23 @@ describe('message trace propagation', () => {
 
   it('adds the active trace context and its carrier to a message without trace fields', () => {
     const plain: { body: number; traceContext?: undefined } = { body: 1 }
-    expect(withMessageTraceContext(plain)).toBe(plain)
+    expect(addTraceContextToMessage(plain)).toBe(plain)
 
     TraceContextAPI.setGlobalProvider({ active: () => active })
-    expect(withMessageTraceContext(plain)).toEqual({
+    expect(addTraceContextToMessage(plain)).toEqual({
       body: 1,
       traceContext: active,
       propagation: { traceparent },
     })
     const own = { body: 2, propagation: { b3: '1-2-1' } }
-    expect(withMessageTraceContext(own)).toBe(own)
+    expect(addTraceContextToMessage(own)).toBe(own)
   })
 
   it('uses the carrier of the provider when it gives one, for example with baggage', () => {
     const carrier = { traceparent, baggage: 'tenant=t1' }
     TraceContextAPI.setGlobalProvider({ active: () => active, carrier: () => carrier })
     const message: { body: number; traceContext?: undefined } = { body: 1 }
-    expect(withMessageTraceContext(message)).toEqual({ body: 1, traceContext: active, propagation: carrier })
+    expect(addTraceContextToMessage(message)).toEqual({ body: 1, traceContext: active, propagation: carrier })
   })
 
   it('reads the trace context from the message or from its carrier', () => {

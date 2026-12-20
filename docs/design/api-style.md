@@ -56,6 +56,26 @@ So each new package chooses again, and users must remember which style each pack
 4. **One verb for one act.** Both dispatchers add a route with `route()`.
 5. **Decorators** keep their PascalCase names (`@Component`, `@Controller`), as TypeScript decorators usually have.
 
+### Names
+
+A prefix tells what kind of function it is:
+
+| Prefix            | Kind                                                                                 | Examples                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| (a noun)          | A factory: makes a component. It can be called anywhere.                             | `errorFilter()`, `httpDispatcher()`, `inMemoryObjectCache()`                                                            |
+| `active…()`       | Reads the async context of the current event. It gives a value only inside an event. | `activeEventScope()`, `activeAuditRecord()`, `TraceContextAPI.active()`                                                 |
+| `run…(value, fn)` | Runs `fn` in a scope that holds the value, and returns the result of `fn`.           | `runInEventScope()`, `runWithAuditRecord()`, `runWithLogAttributes()`, `TraceContextAPI.run()`, `ContextVariable.run()` |
+| `add…(value)`     | Returns a copy of the value with more facts, often from the active context.          | `addActiveAttributes()`, `addActiveTraceContext()`, `addTraceContextToMessage()`                                        |
+| `value.with…(…)`  | A method of a value: returns a copy with one field changed.                          | `request.withRoute(match)`                                                                                              |
+
+We do not use the `use…` prefix of Vue composables and React hooks. There it means that the function connects to an
+implicit context (the current component) and must be called in a certain place. Our factories have no implicit
+context, and `use` is the method that adds a filter to a chain. The functions that do depend on where they are called
+are the `active…` functions.
+
+`run` is the verb of the TC39 `AsyncContext.Variable` (`variable.run(value, fn)`). OpenTelemetry uses
+`context.with(context, fn)` for the same thing; we keep `with` for value methods only.
+
 ### Why
 
 - A factory that returns an interface hides the implementation: a filter can be a closure or a class, and users do

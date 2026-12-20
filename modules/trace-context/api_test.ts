@@ -51,7 +51,7 @@ describe('TraceContextAPI', () => {
   })
 })
 
-describe('TraceContextAPI.with', () => {
+describe('TraceContextAPI.run', () => {
   const caller = { traceId: 'a'.repeat(32), spanId: 'b'.repeat(16), traceFlags: 1 }
 
   afterEach(() => {
@@ -60,7 +60,7 @@ describe('TraceContextAPI.with', () => {
 
   it('makes the trace context of the caller active without a provider, also after await', async () => {
     expect(TraceContextAPI.active()).toBeUndefined()
-    const seen = await TraceContextAPI.with(caller, async () => {
+    const seen = await TraceContextAPI.run(caller, async () => {
       await new Promise((resolve) => setTimeout(resolve, 1))
       return TraceContextAPI.active()
     })
@@ -71,15 +71,15 @@ describe('TraceContextAPI.with', () => {
   it('gives the context of the provider first', () => {
     const span = { traceId: 'c'.repeat(32), spanId: 'd'.repeat(16), traceFlags: 1 }
     TraceContextAPI.setGlobalProvider({ active: () => span })
-    expect(TraceContextAPI.with(caller, () => TraceContextAPI.active())).toEqual(span)
+    expect(TraceContextAPI.run(caller, () => TraceContextAPI.active())).toEqual(span)
   })
 
   it('gives the context of the caller when the provider has no active span', () => {
     TraceContextAPI.setGlobalProvider({ active: () => undefined })
-    expect(TraceContextAPI.with(caller, () => TraceContextAPI.active())).toEqual(caller)
+    expect(TraceContextAPI.run(caller, () => TraceContextAPI.active())).toEqual(caller)
   })
 
   it('runs the function without a context when it gets none', () => {
-    expect(TraceContextAPI.with(undefined, () => TraceContextAPI.active())).toBeUndefined()
+    expect(TraceContextAPI.run(undefined, () => TraceContextAPI.active())).toBeUndefined()
   })
 })

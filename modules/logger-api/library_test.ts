@@ -3,7 +3,7 @@ import { type TraceContext, TraceContextAPI } from '@catalyst-ts/trace-context'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type Logger, type LoggerFactoryProvider, LoggingAPI, Severity } from './api.ts'
-import { getLibraryLogger, withActiveAttributes, withLogAttributes } from './library.ts'
+import { addActiveAttributes, getLibraryLogger, runWithLogAttributes } from './library.ts'
 
 function recordingProvider(): { provider: LoggerFactoryProvider; calls: unknown[][]; created: unknown[][] } {
   const calls: unknown[][] = []
@@ -112,7 +112,7 @@ describe('the attributes of the current event', () => {
     const caller = { traceId: 'a'.repeat(32), spanId: 'b'.repeat(16), traceFlags: 1 }
 
     await runInEventScope({ eventId: 'r-1', trigger: 'http', correlationId: 'c-1' }, async () => {
-      await TraceContextAPI.with(caller, async () => {
+      await TraceContextAPI.run(caller, async () => {
         await new Promise((resolve) => setTimeout(resolve, 1))
         logger.info('in the event')
       })
@@ -137,12 +137,12 @@ describe('the attributes of the current event', () => {
     ])
   })
 
-  it('merge nested withLogAttributes, and the attributes of the caller win', async () => {
+  it('merge nested runWithLogAttributes, and the attributes of the caller win', async () => {
     const info = await runInEventScope({ eventId: 'm-1', trigger: 'message' }, async () =>
-      withLogAttributes({ orderId: 'o-1', step: 'outer' }, async () =>
-        withLogAttributes({ step: 'inner' }, async () => {
+      runWithLogAttributes({ orderId: 'o-1', step: 'outer' }, async () =>
+        runWithLogAttributes({ step: 'inner' }, async () => {
           await new Promise((resolve) => setTimeout(resolve, 1))
-          return withActiveAttributes({ attributes: { orderId: 'given' } })
+          return addActiveAttributes({ attributes: { orderId: 'given' } })
         }),
       ),
     )
@@ -155,7 +155,7 @@ describe('the attributes of the current event', () => {
   })
 
   it('work without an event scope', () => {
-    expect(withLogAttributes({ a: 1 }, () => withActiveAttributes())).toEqual({ attributes: { a: 1 } })
-    expect(withActiveAttributes()).toBeUndefined()
+    expect(runWithLogAttributes({ a: 1 }, () => addActiveAttributes())).toEqual({ attributes: { a: 1 } })
+    expect(addActiveAttributes()).toBeUndefined()
   })
 })

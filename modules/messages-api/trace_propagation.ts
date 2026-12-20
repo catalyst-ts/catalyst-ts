@@ -17,7 +17,7 @@ export interface MessageTraceFields {
  * @param message - The message or sender input
  * @returns The message with the trace fields, or the same message when there is nothing to add
  */
-export function withMessageTraceContext<Message extends MessageTraceFields>(message: Message): Message {
+export function addTraceContextToMessage<Message extends MessageTraceFields>(message: Message): Message {
   if (message.traceContext !== undefined || message.propagation !== undefined) {
     return message
   }

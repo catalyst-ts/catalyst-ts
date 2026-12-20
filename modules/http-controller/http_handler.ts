@@ -84,7 +84,7 @@ export function httpHandler<Context = unknown, Principal = SecurityPrincipal>(
     )
     const scope = { eventId: request.requestId, trigger: 'http', correlationId: request.correlationId }
     const response = await runInEventScope(scope, () =>
-      TraceContextAPI.with(request.traceContext, () => app.chain.execute(request, context)),
+      TraceContextAPI.run(request.traceContext, () => app.chain.execute(request, context)),
     )
     return { statusCode: response.statusCode, headers: response.headers, rawBody: response.rawBody }
   }

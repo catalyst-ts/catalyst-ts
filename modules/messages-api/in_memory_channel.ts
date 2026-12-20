@@ -10,7 +10,7 @@ import type {
   MessageSenderOptions,
   MessageSenderSuccessOutput,
 } from './message_sender.ts'
-import { withMessageTraceContext } from './trace_propagation.ts'
+import { addTraceContextToMessage } from './trace_propagation.ts'
 
 const logger = getLibraryLogger('@catalyst-ts/messages-api')
 
@@ -145,7 +145,7 @@ class MemoryChannel<Message extends BasicMessage<unknown, unknown> = BasicMessag
       sentAt: new Date().toISOString(),
       channel: this.name,
       principal: this.principal,
-      ...withMessageTraceContext(input),
+      ...addTraceContextToMessage(input),
     }
 
     this.messages.push(message as Message)

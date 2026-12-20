@@ -1,4 +1,5 @@
 import {
+  addTraceContextToMessage,
   type BasicMessage,
   checkSenderOptions,
   type MessageSender,
@@ -7,7 +8,6 @@ import {
   type MessageSenderInput,
   type MessageSenderOptions,
   type MessageSenderSuccessOutput,
-  withMessageTraceContext,
 } from '@catalyst-ts/messages-api'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import { traceContextToHeaders } from '@catalyst-ts/trace-context'
@@ -130,7 +130,7 @@ class WorkerQueueSenderImpl<Message extends BasicMessage<unknown, unknown> = Bas
     output: MessageSenderSuccessOutput<Message>
     request: WorkerQueueSendRequest
   } {
-    const traced = withMessageTraceContext(input)
+    const traced = addTraceContextToMessage(input)
     const propagation =
       traced.propagation ?? (traced.traceContext === undefined ? undefined : traceContextToHeaders(traced.traceContext))
     const messageId = crypto.randomUUID()

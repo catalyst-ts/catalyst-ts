@@ -9,7 +9,7 @@ import type {
   MessageSenderInput,
   MessageSenderSuccessOutput,
 } from '@catalyst-ts/messages-api'
-import { withMessageTraceContext } from '@catalyst-ts/messages-api'
+import { addTraceContextToMessage } from '@catalyst-ts/messages-api'
 import {
   lambdaEventBridgeHandler,
   lambdaHandler,
@@ -35,7 +35,7 @@ class RecordingSender implements MessageSender<PlaceOrder> {
   readonly bodies: PlaceOrder['body'][] = []
 
   async sendMessage(input: MessageSenderInput<PlaceOrder>): Promise<MessageSenderSuccessOutput<PlaceOrder>> {
-    const traced = withMessageTraceContext(input)
+    const traced = addTraceContextToMessage(input)
     const propagation =
       traced.propagation ?? (traced.traceContext === undefined ? undefined : traceContextToHeaders(traced.traceContext))
     const output: MessageSenderSuccessOutput<PlaceOrder> = {
