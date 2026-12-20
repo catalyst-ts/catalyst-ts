@@ -29,6 +29,30 @@ const ids = await registry.locate<{ next(): string }>('service/ids')
 console.log(ids.next())
 ```
 
+## Typed keys
+
+With a plain key, the caller of `locate` gives the type, and nothing checks it. A key from `defineKey` carries the type
+of the component: `locate` returns that type, and `add` checks that the provider makes it. At run time the key is the
+string, so `has`, `alias`, `list` and the decorators take it as any other key.
+
+```ts
+import { createRegistry, defineKey, Scope } from '@catalyst-ts/registry'
+
+interface Clock {
+  now(): Date
+}
+
+const CLOCK = defineKey<Clock>('service/clock')
+
+const registry = createRegistry()
+registry.add(CLOCK, Scope.Application, async () => ({ now: () => new Date() }))
+
+const clock = await registry.locate(CLOCK) // a Clock, without a type argument
+console.log(clock.now().toISOString())
+```
+
+Define the key once, next to the type, and import it where you add and locate the component.
+
 ## Event-scoped components
 
 An Event-scoped component has one instance for each event. In an event scope of `@catalyst-ts/async-context` (each

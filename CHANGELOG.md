@@ -15,6 +15,9 @@ version. Breaking changes start with **Breaking:**.
 - filters: `createFilterChain()` makes a filter chain: add the filters with `use`, and end with the target with `to`,
   which returns the chain. The types follow each filter, as before. Each step returns new steps, so a kept step can
   start more than one chain.
+- registry: typed keys. `defineKey<T>(name)` makes a `TypedKey<T>`: `locate(key)` returns `T` without a type argument,
+  and `add(key, …)` checks that the provider makes `T`. At run time the key is the string. A call with a type that
+  does not match the key is a type error.
 
 ### Changed
 

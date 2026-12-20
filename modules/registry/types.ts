@@ -4,6 +4,44 @@
  */
 export type ComponentKey = string | symbol
 
+declare const componentType: unique symbol
+
+/**
+ * A component key that carries the type of the component, made with {@link defineKey}. At run time it is the string
+ * key. With it, `locate(key)` returns the component type without a type argument, and `add(key, scope, provider)`
+ * checks that the provider makes that type.
+ *
+ * @template T - The type of the component
+ */
+export type TypedKey<T> = string & { readonly [componentType]: T }
+
+// A key without a component type. The plain forms of `add` and `locate` take it, so a call with a TypedKey that does
+// not match the type is an error, and does not fall back to the plain form.
+type UntypedKey = symbol | (string & { readonly [componentType]?: never })
+
+/**
+ * Makes a {@link TypedKey}: a key that carries the type of the component. Define the key once, next to the type, and
+ * use it to add and to locate the component.
+ *
+ * @example
+ * ```ts
+ * const ORDERS = defineKey<OrderRepository>('repository/orders')
+ *
+ * registry.add(ORDERS, Scope.Application, async () => new DynamoOrderRepository())
+ * const orders = await registry.locate(ORDERS) // OrderRepository
+ * ```
+ *
+ * @param name - The key. It must be a valid component key (see {@link isValidComponentKey}).
+ * @returns The typed key
+ * @throws TypeError when the name is not a valid component key
+ */
+export function defineKey<T>(name: string): TypedKey<T> {
+  if (!isValidComponentKey(name)) {
+    throw new TypeError(`Invalid key: '${name}'`)
+  }
+  return name as TypedKey<T>
+}
+
 /**
  * Validates whether a given key meets the registry's naming requirements.
  *
@@ -219,6 +257,17 @@ export interface LocateOptions<E extends EventContext = EventContext> {
 }
 
 /**
+ * {@link LocateOptions} with a {@link TypedKey}.
+ *
+ * @template E - The event type
+ * @template T - The type of the component
+ */
+export interface TypedLocateOptions<E extends EventContext = EventContext, T = unknown>
+  extends Omit<LocateOptions<E>, 'key'> {
+  readonly key: TypedKey<T>
+}
+
+/**
  * Core interface for the dependency injection registry.
  * Manages registration, location, and lifecycle of instances.
  *
@@ -239,8 +288,10 @@ export interface Registry<E extends EventContext = EventContext> {
    * @param scope - Lifecycle scope for instances
    * @param provider - Provider for creating instances
    */
-  add: (<T = unknown>(key: ComponentKey, scope: Scope, provider: Provider<T>) => void) &
-    (<T = unknown>(options: RegistrationOptions<T>) => void)
+  add: (<T>(key: TypedKey<T>, scope: Scope, provider: Provider<NoInfer<T>>) => void) &
+    (<T = unknown>(key: UntypedKey, scope: Scope, provider: Provider<T>) => void) &
+    (<T>(options: RegistrationOptions<NoInfer<T>> & { readonly key: TypedKey<T> }) => void) &
+    (<T = unknown>(options: RegistrationOptions<T> & { readonly key: UntypedKey }) => void)
   /**
    * Creates an alias for an existing registration.
    * @param alias - The new key to use as an alias
@@ -275,13 +326,19 @@ export interface Registry<E extends EventContext = EventContext> {
    * the event ends. When the event type of the registry has more fields, give the event. While an Application-scoped
    * component is created, the event scope is not used, so a singleton cannot keep an instance of one event.
    *
+   * With a {@link TypedKey}, the result has the type of the key. With a plain key, give the type as the type argument.
+   *
    * @template T - The type of instance to locate
    * @param key - The key to locate
    * @param event - The event. The default is the scope of the current event.
    */
-  // The (key, event) form is last, so TypeScript infers the event type from it, for example in `createRegistryResolver`
-  locate: (<T = unknown>(options: LocateOptions<E>) => Promise<T>) &
-    (<T = unknown>(key: ComponentKey, event?: E) => Promise<T>)
+  // The typed forms are first, so a call with a TypedKey takes them. The (key, event) form is last, so TypeScript
+  // infers the event type from it, for example in `createRegistryResolver`
+  locate: (<T>(key: TypedKey<T>, event?: E) => Promise<T>) &
+    (<T>(options: TypedLocateOptions<E, T> & { readonly optional: true }) => Promise<T | undefined>) &
+    (<T>(options: TypedLocateOptions<E, T>) => Promise<T>) &
+    (<T = unknown>(options: LocateOptions<E> & { readonly key: UntypedKey }) => Promise<T>) &
+    (<T = unknown>(key: UntypedKey, event?: E) => Promise<T>)
   /**
    * Destroys instances managed by the registry.
    * @param event - Optional event to scope the destruction
