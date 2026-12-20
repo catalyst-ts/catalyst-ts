@@ -31,7 +31,7 @@ import {
 } from '@catalyst-ts/messages-api'
 import { componentRegistry, defineInjections, Scope } from '@catalyst-ts/registry'
 import { aggregateHealth, connectionTemplate } from '@catalyst-ts/repository'
-import { InMemoryCrudRepository } from '@catalyst-ts/repository/testing'
+import { type InMemoryCrudRepository, inMemoryCrudRepository } from '@catalyst-ts/repository/testing'
 import { defineConfig, type Environment, startup } from '@catalyst-ts/runtime'
 import { fakeConfig, loadConfig } from '@catalyst-ts/runtime/testing'
 import { hasRoles, parsePrincipal, requireAuthenticated, type SecurityPrincipal } from '@catalyst-ts/security-principal'
@@ -149,7 +149,7 @@ function application() {
   defineMapping(OrderController, 'get', 'orders/{id}', { method: 'GET' })
   defineInjections(OrderController, { locate: { orders: 'repository/orders', commands: 'sender/order-commands' } })
 
-  const orders = new InMemoryCrudRepository<Order, string>((order) => order.id)
+  const orders = inMemoryCrudRepository<Order, string>((order) => order.id)
   const commands = new InMemoryChannel<PlaceOrder>('order-commands', service)
   const events = new InMemoryTopic<OrderEvent>('order-events', service)
   const sink = inMemoryAuditSink()

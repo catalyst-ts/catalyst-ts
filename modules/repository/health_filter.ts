@@ -15,7 +15,7 @@ export interface HealthCheckState {
 }
 
 /**
- * Options for {@link HealthCheckFilter}.
+ * Options for {@link healthCheckFilter}.
  */
 export interface HealthCheckFilterOptions {
   /** Checks the health, usually `() => aggregateHealth(registry)`. */
@@ -37,7 +37,13 @@ export interface HealthCheckFilterOptions {
  *
  * The filter runs the check before the rest of the chain, so the event waits for it. Keep the interval long.
  */
-export class HealthCheckFilter<Event, Result, Context> implements Filter<Event, Result, Context> {
+export function healthCheckFilter<Event, Result, Context>(
+  options: HealthCheckFilterOptions,
+): Filter<Event, Result, Context> {
+  return new HealthCheckFilterImpl<Event, Result, Context>(options)
+}
+
+class HealthCheckFilterImpl<Event, Result, Context> implements Filter<Event, Result, Context> {
   readonly #options: HealthCheckFilterOptions
   readonly #state: HealthCheckState
   readonly #intervalMs: number

@@ -63,7 +63,7 @@ The rows marked OTel (#26 to #32) get the core ready for OpenTelemetry. The core
 `@opentelemetry/*` packages: an optional `otel` module (Phase 1) connects them to the official libraries, with
 `@opentelemetry/api` (1.10 or later, which has the Logs API) as the only peer dependency. The `filters`, `logger-api`,
 `messages-api` and `http-api` rows changed public APIs before the first npm publish. No change is needed for span names and status (`request.route`, the message `channel`, HTTP status
-codes, Fault and Error results, `unwrap()`), for metrics (`HealthCheckFilter.afterCheck`, `aggregateHealth()`,
+codes, Fault and Error results, `unwrap()`), for metrics (the `afterCheck` option of `healthCheckFilter`, `aggregateHealth()`,
 `processBatch` results) or for wrapping (`MessageSender`, `MessageReceiver` and `Logger` are interfaces).
 
 Also done in Phase 0: `Registry.has`/`scopeOf`, the component catalog instance (#23), the

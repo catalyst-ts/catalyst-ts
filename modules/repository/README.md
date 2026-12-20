@@ -13,7 +13,7 @@ npm install @catalyst-ts/repository
 
 ```ts
 import { connectionTemplate } from '@catalyst-ts/repository'
-import { InMemoryCrudRepository } from '@catalyst-ts/repository/testing'
+import { inMemoryCrudRepository } from '@catalyst-ts/repository/testing'
 
 // The connection opens on first use, and the health check reports its state
 const database = connectionTemplate({
@@ -22,7 +22,7 @@ const database = connectionTemplate({
 })
 console.log(await database.execute((client) => client.query('select 1')))
 
-const orders = new InMemoryCrudRepository<{ id: string; item: string }, string>((order) => order.id)
+const orders = inMemoryCrudRepository<{ id: string; item: string }, string>((order) => order.id)
 await orders.save({ id: 'o-1', item: 'book' })
 console.log(await orders.findById('o-1'))
 ```

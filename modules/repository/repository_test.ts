@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { aggregateHealth } from './aggregate.ts'
 import { connectionTemplate } from './connection.ts'
 import { type HealthCheckable, isCleanable, isHealthCheckable } from './health.ts'
-import { HealthCheckFilter } from './health_filter.ts'
-import { InMemoryCrudRepository } from './testing.ts'
+import { healthCheckFilter } from './health_filter.ts'
+import { type InMemoryCrudRepository, inMemoryCrudRepository } from './testing.ts'
 
 describe('connectionTemplate', () => {
   it('opens once, shares concurrent opens, and keeps no failed open', async () => {
@@ -129,7 +129,7 @@ describe('aggregateHealth', () => {
   })
 })
 
-describe('HealthCheckFilter', () => {
+describe('healthCheckFilter', () => {
   it('checks at most once per interval and never fails the event', async () => {
     let time = 0
     const results: string[] = []
@@ -139,7 +139,7 @@ describe('HealthCheckFilter', () => {
     })
     const chain = filterChain<string, string, object>()
       .use<string, string>(
-        new HealthCheckFilter<string, string, object>({
+        healthCheckFilter<string, string, object>({
           check,
           intervalMs: 1000,
           now: () => time,
@@ -163,7 +163,7 @@ describe('HealthCheckFilter', () => {
   it('uses a shared state, and rejects a bad interval', async () => {
     let last = 5000
     const check = vi.fn(async () => ({ status: 'OK' as const, checkedAt: '', dependencies: [] }))
-    const filter = new HealthCheckFilter<string, string, object>({
+    const filter = healthCheckFilter<string, string, object>({
       check,
       now: () => 6000,
       state: {
@@ -175,7 +175,7 @@ describe('HealthCheckFilter', () => {
     })
     expect(await filter.around('x', {}, async () => 'done')).toBe('done')
     expect(check).not.toHaveBeenCalled()
-    expect(() => new HealthCheckFilter({ check, intervalMs: 0 })).toThrow("Invalid health check interval: '0'")
+    expect(() => healthCheckFilter({ check, intervalMs: 0 })).toThrow("Invalid health check interval: '0'")
   })
 })
 
@@ -186,7 +186,7 @@ describe('InMemoryCrudRepository', () => {
     total: number
   }
   const orders = (): InMemoryCrudRepository<Order, string> =>
-    new InMemoryCrudRepository<Order, string>(
+    inMemoryCrudRepository<Order, string>(
       (o) => o.id,
       [
         { id: 'o1', customer: 'ann', total: 30 },

@@ -6,16 +6,34 @@
 import type { CrudRepository, FieldFilter, FieldOrder, PageRequest, QueryRepository } from './crud.ts'
 
 /**
+ * A {@link CrudRepository} and {@link QueryRepository} in memory, from {@link inMemoryCrudRepository}.
+ *
+ * @template T - The entity type
+ * @template ID - The id type
+ */
+export type InMemoryCrudRepository<T extends object, ID> = CrudRepository<T, ID> & QueryRepository<T>
+
+/**
  * A {@link CrudRepository} and {@link QueryRepository} in memory, for tests. It keeps copies made with
  * `structuredClone`, so a test cannot change a stored entity by accident.
  *
  * @example
  * ```typescript
- * const orders = new InMemoryCrudRepository<Order, string>((order) => order.id)
+ * const orders = inMemoryCrudRepository<Order, string>((order) => order.id)
  * registry.add({ key: 'order-repository', scope: Scope.Application, factory: async () => orders, override: true })
  * ```
+ *
+ * @param idOf - Gives the id of an entity
+ * @param entities - The entities to start with
  */
-export class InMemoryCrudRepository<T extends object, ID> implements CrudRepository<T, ID>, QueryRepository<T> {
+export function inMemoryCrudRepository<T extends object, ID>(
+  idOf: (entity: T) => ID,
+  entities: readonly T[] = [],
+): InMemoryCrudRepository<T, ID> {
+  return new MemoryRepository(idOf, entities)
+}
+
+class MemoryRepository<T extends object, ID> implements CrudRepository<T, ID>, QueryRepository<T> {
   readonly #entities = new Map<ID, T>()
   readonly #idOf: (entity: T) => ID
 
