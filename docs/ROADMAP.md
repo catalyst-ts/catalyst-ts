@@ -17,7 +17,7 @@ Status: draft, December 2026.
 
 ## Where we are
 
-Phase 0 (the core) and Phase 1 (the runtime adapters) are done, and 0.6.0 is the latest release on npm. The packages
+Phase 0 (the core) and Phase 1 (the runtime adapters) are done, and 0.7.0 is the latest release on npm. The packages
 are in four declared layers (see [Package dependencies](DEPENDENCIES.md)):
 
 1. **Foundation**, cross-cutting: `async-context`, `trace-context`, `logger-api` and `principal-api`.
@@ -36,7 +36,7 @@ components with factory functions, such as `createHttpDispatcher()` and `createE
 (see the [design note](design/api-style.md)). A package depends on another one only to call its code, and matches the
 shapes of the others, such as a filter, by a local type (see the [design note](design/module-boundaries.md)).
 
-Main has breaking changes for 0.7.0 (see the [changelog](../CHANGELOG.md)): routes from `stereotypes` for
+0.7.0 has breaking changes (see the [changelog](../CHANGELOG.md)): routes from `stereotypes` for
 `dispatcher.addRoutes`, a principal that does not depend on the authentication method (with mappers for JWT, OIDC,
 SAML, API Gateway and Cloudflare, and the three ids `login`, `subject.id` and `authentication.id`), a principal that
 can be resolved async before the filters and the receiver, `security-principal` renamed `principal-api`, and the split
@@ -44,13 +44,11 @@ of `messages-api` into the model and `messages-controller`.
 
 ## Next
 
-1. Release 0.7.0. The trusted publisher of the new packages (`principal-api`, `messages-controller`) must be set up
-   first (see [RELEASING.md](RELEASING.md)).
-2. Before Phase 2: a walkthrough of two Phase 1 decisions, the queue envelope of `createWorkerQueueSender` and
+1. Before Phase 2: a walkthrough of two Phase 1 decisions, the queue envelope of `createWorkerQueueSender` and
    `fromEnv` for Worker bindings.
-3. Phase 2, starting with the MCP endpoint, then `tasks` and `json-rpc`.
-4. Issue #40 (audit guarantees) needs a decision on the approach before the work starts.
-5. The packages that wait for a name on npm: `health`, `logger`, `repository-api` and `cache-api` (see the Later list
+2. Phase 2, starting with the MCP endpoint, then `tasks` and `json-rpc`.
+3. Issue #40 (audit guarantees) needs a decision on the approach before the work starts.
+4. The packages that wait for a name on npm: `health`, `logger`, `repository-api` and `cache-api` (see the Later list
    of [module boundaries](design/module-boundaries.md#later)).
 
 ## Phase 0: finish the core (done)
@@ -195,4 +193,4 @@ in the Models layer, and the adapter depends on it.
 - README: the root README has a getting started example, and each package has a README with an example.
   `npm run check:readmes` type checks and runs them, also in CI.
 - Publishing: the release workflow publishes each version, with npm trusted publishing (see
-  [RELEASING.md](RELEASING.md)). 0.6.0 is the latest release.
+  [RELEASING.md](RELEASING.md)). 0.7.0 is the latest release.

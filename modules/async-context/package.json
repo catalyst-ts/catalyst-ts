@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/async-context",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Values for one chain of async work (AsyncContext and AsyncLocalStorage), and the scope of each event, with no dependencies",
   "license": "MIT",
   "type": "module",

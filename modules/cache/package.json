@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/cache",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Object cache interface and an in-memory cache with TTL",
   "license": "MIT",
   "type": "module",

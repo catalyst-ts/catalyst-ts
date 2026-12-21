@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/messages-controller",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Message dispatcher, batch processing with partial failures, request-reply receivers, document sequences and in-memory channels",
   "license": "MIT",
   "type": "module",
@@ -32,10 +32,10 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/async-context": "^0.6.0",
-    "@catalyst-ts/logger-api": "^0.6.0",
-    "@catalyst-ts/messages-api": "^0.6.0",
-    "@catalyst-ts/principal-api": "^0.6.0",
-    "@catalyst-ts/trace-context": "^0.6.0"
+    "@catalyst-ts/async-context": "^0.7.0",
+    "@catalyst-ts/logger-api": "^0.7.0",
+    "@catalyst-ts/messages-api": "^0.7.0",
+    "@catalyst-ts/principal-api": "^0.7.0",
+    "@catalyst-ts/trace-context": "^0.7.0"
   }
 }

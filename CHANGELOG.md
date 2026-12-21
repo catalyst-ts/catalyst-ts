@@ -8,6 +8,8 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
 ### Added
 
 - cache: `BaseObjectCache`, a base class for an `ObjectCache` on another store: the subclass gives `get`, `set` and
@@ -403,7 +405,8 @@ version. Breaking changes start with **Breaking:**.
 - `@catalyst-ts/security-principal`: security principal, identity and authentication types.
 - `@catalyst-ts/stereotypes`: component stereotype decorators and component catalog.
 
-[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.6.0...HEAD
+[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.3.0...v0.4.0

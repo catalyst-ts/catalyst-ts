@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/principal-api",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Security principal, identity and authentication types",
   "license": "MIT",
   "type": "module",
@@ -32,6 +32,6 @@
     "build": "tsc -b"
   },
   "devDependencies": {
-    "@catalyst-ts/filters": "^0.6.0"
+    "@catalyst-ts/filters": "^0.7.0"
   }
 }
