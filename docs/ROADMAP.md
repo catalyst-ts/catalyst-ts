@@ -120,6 +120,23 @@ runtime binding of durable tasks (Lambda durable functions, Cloudflare Workflows
 `json-rpc` needs `http-controller` and `messages-api`. `mcp-api` keeps its own JSON-RPC types, because MCP defines its
 own part of JSON-RPC (error codes, `_meta`), so it does not use `json-rpc`.
 
+The principal of the `mcp-api` endpoint follows the MCP authorization specification, where an HTTP MCP server is an
+OAuth 2.1 resource server:
+
+- The Streamable HTTP endpoint runs on `createHttpHandler`, so the principal comes from its `parsePrincipal`. The
+  endpoint copies `request.principal` to the MCP request; MCP has no principal hook of its own. A stdio endpoint takes
+  a `principal` option (a value, or an async function), because its credentials come from the environment.
+- A `401` has `WWW-Authenticate: Bearer resource_metadata="…"` with the URL of the RFC 9728 protected-resource
+  document. A helper makes this response for the `onRefused` of the login policy filter.
+- The token must be for this server (the audience, with RFC 8707 resource indicators). The verify step checks it,
+  before the mapper; the endpoint documentation says so.
+- A tool, resource or prompt definition declares its required scopes (`scopes: ['orders.read']`). The endpoint checks
+  them against the roles of the principal before it calls the controller, and answers `403` with
+  `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"`, so the client can ask for more scope. `tools/list`
+  (and the lists of resources and prompts) shows only what the principal may call.
+- No token passthrough: a controller does not send the token of the client to an upstream API. It uses token exchange
+  (RFC 8693), and the `actor` of the principal records the delegation.
+
 ## Phase 3: infrastructure adapters
 
 - `aws`: SQS sender, SNS publisher, EventBridge dispatcher, Kinesis audit sink, Secrets Manager / SSM, RDS proxy,
