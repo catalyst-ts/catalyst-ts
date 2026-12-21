@@ -11,7 +11,9 @@ import {
   HttpApiRequest,
   type HttpApiRequestOptions,
   type HttpRequestBody,
+  InvalidRequestBodyError,
   type RawHttpRequest,
+  UnsupportedMediaTypeError,
 } from './request.ts'
 import type { RouteMatchResult } from './request_routes.ts'
 
@@ -324,15 +326,16 @@ describe('HttpApiRequest', () => {
       // Other requests and the default registry do not see the parser
       expect(defaultBodyParsers.getParser('text/csv')).toBeUndefined()
       const other = createTestRequest({ headers: { 'Content-Type': ['text/csv'] }, body: 'a,b,c' })
-      expect(() => other.body).toThrow("No body parser registered for media type: 'text/csv'")
+      expect(() => other.body).toThrow("The media type 'text/csv' of the request body is not supported")
     })
 
-    it('should throw when parsing body without content type', () => {
+    it('should throw UnsupportedMediaTypeError (415) when parsing body without content type', () => {
       const request = createTestRequest({
         body: '{"key": "value"}',
       })
 
-      expect(() => request.body).toThrow('Unable to parse request body without a Content-Type header')
+      expect(() => request.body).toThrow(UnsupportedMediaTypeError)
+      expect(() => request.body).toThrow('The request body has no Content-Type header')
     })
 
     it('should throw when parsing body with unsupported media type', () => {
@@ -343,7 +346,21 @@ describe('HttpApiRequest', () => {
         body: 'some data',
       })
 
-      expect(() => request.body).toThrow("No body parser registered for media type: 'application/unknown'")
+      expect(() => request.body).toThrow(UnsupportedMediaTypeError)
+      expect(() => request.body).toThrow("The media type 'application/unknown' of the request body is not supported")
+    })
+
+    it('should throw InvalidRequestBodyError (400) with the cause when the parser fails', () => {
+      const request = createTestRequest({ headers: { 'Content-Type': ['application/json'] }, body: '{"key": ' })
+      let error: unknown
+      try {
+        void request.body
+      } catch (thrown: unknown) {
+        error = thrown
+      }
+      expect(error).toBeInstanceOf(InvalidRequestBodyError)
+      expect(error).toMatchObject({ statusCode: 400, mediaType: 'application/json' })
+      expect((error as Error).cause).toBeInstanceOf(SyntaxError)
     })
 
     it('should parse a JSON and a form-urlencoded body that comes as bytes', () => {
@@ -367,7 +384,7 @@ describe('HttpApiRequest', () => {
         body: new Uint8Array([0x7b, 0xff, 0x7d]),
       })
 
-      expect(() => request.body).toThrow(TypeError)
+      expect(() => request.body).toThrow(InvalidRequestBodyError)
     })
   })
 
@@ -496,8 +513,8 @@ describe('HttpApiRequest body', () => {
       throw new Error('bad')
     })
     const request = createTestRequest({ headers: json, body: '{' }, { bodyParsers })
-    expect(() => request.body).toThrow('bad')
-    expect(() => request.body).toThrow('bad')
+    expect(() => request.body).toThrow(InvalidRequestBodyError)
+    expect(() => request.body).toThrow(InvalidRequestBodyError)
     expect(calls).toBe(2)
   })
 

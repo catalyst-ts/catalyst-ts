@@ -1,7 +1,14 @@
 import { runInEventScope } from '@catalyst-ts/async-context'
 import { AuditableError, auditDetailOf } from '@catalyst-ts/audit'
 import { createFilterChain, type Filter, SchemaValidationError } from '@catalyst-ts/filters'
-import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
+import {
+  ContentTooLargeError,
+  HttpApiRequest,
+  type HttpApiResponse,
+  InvalidRequestBodyError,
+  NotAcceptableError,
+  UnsupportedMediaTypeError,
+} from '@catalyst-ts/http-api'
 import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { createRegistry, Scope } from '@catalyst-ts/registry'
 import {
@@ -348,9 +355,25 @@ describe('createErrorFilter', () => {
   })
 
   it('maps http-api errors and errors of your own', async () => {
-    expect(
-      (await chain(new NotAcceptableError(['application/json'])).execute(request('GET', '/x'), undefined)).statusCode,
-    ).toBe(406)
+    const status = async (error: Error) => (await chain(error).execute(request('GET', '/x'), undefined)).statusCode
+    expect(await status(new InvalidRequestBodyError('application/json', { cause: new SyntaxError('x') }))).toBe(400)
+    expect(await status(new NotAcceptableError(['application/json']))).toBe(406)
+    expect(await status(new ContentTooLargeError(10))).toBe(413)
+    expect(await status(new UnsupportedMediaTypeError('text/csv'))).toBe(415)
+    const notAcceptable = await chain(new NotAcceptableError(['application/json'])).execute(
+      request('GET', '/x'),
+      undefined,
+    )
+    expect(json(notAcceptable)).toMatchObject({ status: 406, supported: ['application/json'] })
+
+    // Known by the name and the status, not by the class, so a second copy of http-api works
+    const copy = Object.assign(new Error('The media type is not supported'), {
+      name: 'UnsupportedMediaTypeError',
+      statusCode: 415,
+    })
+    expect(await status(copy)).toBe(415)
+    // A name with another status is not a request error
+    expect(await status(Object.assign(new Error('x'), { name: 'ContentTooLargeError', statusCode: 500 }))).toBe(500)
     class Missing extends Error {}
     const mapped = await chain(new Missing('m'), (e) =>
       e instanceof Missing ? HttpError.notFound() : undefined,

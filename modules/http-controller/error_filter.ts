@@ -1,10 +1,4 @@
-import {
-  type AuditDetail,
-  ContentTooLargeError,
-  type HttpApiRequest,
-  type HttpApiResponse,
-  NotAcceptableError,
-} from '@catalyst-ts/http-api'
+import type { AuditDetail, HttpApiRequest, HttpApiResponse } from '@catalyst-ts/http-api'
 import { getLibraryLogger, type Logger } from '@catalyst-ts/logger-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import type { HttpFilter } from './http_filter.ts'
@@ -24,7 +18,8 @@ export interface ErrorFilterOptions {
  * Converts each error to an RFC 9457 problem details response (`application/problem+json`).
  *
  * - An {@link HttpError} gives its status, problem details and headers.
- * - `NotAcceptableError` gives 406, and `ContentTooLargeError` gives 413.
+ * - The request errors of `@catalyst-ts/http-api` give their status: `InvalidRequestBodyError` 400,
+ *   `NotAcceptableError` 406, `ContentTooLargeError` 413 and `UnsupportedMediaTypeError` 415.
  * - A `SchemaValidationError` (from `validate` of `@catalyst-ts/filters`, known by its name and its `issues`) gives
  *   422, with an `errors` member: one `{ detail, pointer }` for each issue, as in RFC 9457.
  * - Any other error gives 500 with no detail, so no internal data goes to the client. The error is logged.
@@ -94,11 +89,13 @@ class ErrorFilterImpl<Principal, Context> implements HttpFilter<Principal, Conte
     if (mapped !== undefined) {
       return mapped
     }
-    if (error instanceof NotAcceptableError) {
-      return new HttpError(406, { message: error.message, extensions: { supported: error.supported } })
-    }
-    if (error instanceof ContentTooLargeError) {
-      return new HttpError(413, { message: error.message, detail: error.message })
+    if (isRequestError(error)) {
+      const supported = (error as { supported?: unknown }).supported
+      return new HttpError(error.statusCode, {
+        message: error.message,
+        detail: error.message,
+        ...(Array.isArray(supported) ? { extensions: { supported } } : {}),
+      })
     }
     if (isSchemaValidationError(error)) {
       return new HttpError(422, {
@@ -111,6 +108,23 @@ class ErrorFilterImpl<Principal, Context> implements HttpFilter<Principal, Conte
     }
     return undefined
   }
+}
+
+/** The request errors of `@catalyst-ts/http-api`, by name, and their status. */
+const REQUEST_ERRORS: Readonly<Record<string, number>> = {
+  InvalidRequestBodyError: 400,
+  NotAcceptableError: 406,
+  ContentTooLargeError: 413,
+  UnsupportedMediaTypeError: 415,
+}
+
+/** A request error of `@catalyst-ts/http-api`, known by its name and status, so a second copy of the package works. */
+function isRequestError(error: unknown): error is Error & { readonly statusCode: number } {
+  return (
+    error instanceof Error &&
+    Object.hasOwn(REQUEST_ERRORS, error.name) &&
+    (error as { statusCode?: unknown }).statusCode === REQUEST_ERRORS[error.name]
+  )
 }
 
 /** One issue of a validation error: the shape of a Standard Schema issue. */

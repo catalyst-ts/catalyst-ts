@@ -44,14 +44,13 @@ of `messages-api` into the model and `messages-controller`.
 
 ## Next
 
-1. A body that cannot be parsed gives `400` (and `415` for a media type with no parser), not `500`.
-2. Release 0.7.0. The trusted publisher of the new packages (`principal-api`, `messages-controller`) must be set up
+1. Release 0.7.0. The trusted publisher of the new packages (`principal-api`, `messages-controller`) must be set up
    first (see [RELEASING.md](RELEASING.md)).
-3. Before Phase 2: a walkthrough of two Phase 1 decisions, the queue envelope of `createWorkerQueueSender` and
+2. Before Phase 2: a walkthrough of two Phase 1 decisions, the queue envelope of `createWorkerQueueSender` and
    `fromEnv` for Worker bindings.
-4. Phase 2, starting with the MCP endpoint, then `tasks` and `json-rpc`.
-5. Issue #40 (audit guarantees) needs a decision on the approach before the work starts.
-6. The packages that wait for a name on npm: `health`, `logger`, `repository-api` and `cache-api` (see the Later list
+3. Phase 2, starting with the MCP endpoint, then `tasks` and `json-rpc`.
+4. Issue #40 (audit guarantees) needs a decision on the approach before the work starts.
+5. The packages that wait for a name on npm: `health`, `logger`, `repository-api` and `cache-api` (see the Later list
    of [module boundaries](design/module-boundaries.md#later)).
 
 ## Phase 0: finish the core (done)

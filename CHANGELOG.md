@@ -196,6 +196,14 @@ version. Breaking changes start with **Breaking:**.
   for `createRemoteQueryMessageReceiver`, `createNotifyMessageReceiver` and `createDocumentSequenceMessageReceiver`.
   `messages-api` no longer depends on `async-context` and `logger-api`.
 
+### Fixed
+
+- http-api, http-controller: a request body that cannot be parsed gives `400 Bad Request`, and a body with no
+  Content-Type header or with a media type that has no body parser gives `415 Unsupported Media Type`, not `500`.
+  `request.body` throws the new `InvalidRequestBodyError` (with the error of the parser as its `cause`) and
+  `UnsupportedMediaTypeError`, and the error filter maps them. The error filter now knows the request errors of
+  `http-api` by their name and status, not by their class, so a second copy of `http-api` works.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added

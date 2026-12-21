@@ -88,6 +88,43 @@ export class ContentTooLargeError extends Error {
 }
 
 /**
+ * Thrown when a request has a body with no Content-Type header, or with a media type that has no body parser. Map it
+ * to `415 Unsupported Media Type`.
+ */
+export class UnsupportedMediaTypeError extends Error {
+  readonly statusCode = 415
+  /** The media type of the request, or `undefined` when the request has no Content-Type header. */
+  readonly mediaType: string | undefined
+
+  constructor(mediaType: string | undefined, options?: ErrorOptions) {
+    super(
+      mediaType === undefined
+        ? 'The request body has no Content-Type header'
+        : `The media type '${mediaType}' of the request body is not supported`,
+      options,
+    )
+    this.name = 'UnsupportedMediaTypeError'
+    this.mediaType = mediaType
+  }
+}
+
+/**
+ * Thrown when the body parser cannot parse a request body, for example JSON that is not valid. The error of the parser
+ * is the `cause`. Map it to `400 Bad Request`.
+ */
+export class InvalidRequestBodyError extends Error {
+  readonly statusCode = 400
+  /** The media type of the request body. */
+  readonly mediaType: string
+
+  constructor(mediaType: string, options?: ErrorOptions) {
+    super(`The request body is not valid '${mediaType}'`, options)
+    this.name = 'InvalidRequestBodyError'
+    this.mediaType = mediaType
+  }
+}
+
+/**
  * Returns true when the body is larger than `max` bytes. A string is measured in UTF-8 bytes, without encoding it.
  */
 function isLargerThan(body: HttpRequestBody, max: number): boolean {
@@ -440,7 +477,8 @@ export class HttpApiRequest<T = unknown, Principal = SecurityPrincipal> implemen
    * body is parsed once, on the first read, so later reads return the same object.
    *
    * @throws ContentTooLargeError when the raw body is larger than the maximum body size
-   * @throws when there is no Content-Type header, no parser for it, or the parser fails
+   * @throws UnsupportedMediaTypeError when there is no Content-Type header, or no body parser for its media type
+   * @throws InvalidRequestBodyError when the body parser fails, with the error of the parser as the cause
    */
   get body(): T | undefined {
     if (this.#parsed) {
@@ -450,7 +488,7 @@ export class HttpApiRequest<T = unknown, Principal = SecurityPrincipal> implemen
       return undefined
     }
     if (this.contentType === undefined) {
-      throw new Error('Unable to parse request body without a Content-Type header')
+      throw new UnsupportedMediaTypeError(undefined)
     }
     if (isLargerThan(this.rawBody, this.#maxBodySize)) {
       throw new ContentTooLargeError(this.#maxBodySize)
@@ -458,10 +496,14 @@ export class HttpApiRequest<T = unknown, Principal = SecurityPrincipal> implemen
 
     const parser = this.#bodyParsers.getParser<T>(this.contentType.mediaType)
     if (parser === undefined) {
-      throw new Error(`No body parser registered for media type: '${this.contentType.mediaType}'`)
+      throw new UnsupportedMediaTypeError(this.contentType.mediaType)
     }
 
-    this.#body = parser(this.rawBody, this.contentType)
+    try {
+      this.#body = parser(this.rawBody, this.contentType)
+    } catch (error: unknown) {
+      throw new InvalidRequestBodyError(this.contentType.mediaType, { cause: error })
+    }
     this.#parsed = true
     return this.#body
   }
