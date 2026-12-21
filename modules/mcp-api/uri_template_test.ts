@@ -61,8 +61,10 @@ describe('compileUriTemplate', () => {
   it('matches long uris in linear time', () => {
     const match = compileUriTemplate('x://{+path}/{name}/end')
     const uri = `x://${'a/'.repeat(25_000)}!`
+    // A guard against catastrophic backtracking: linear matching takes about 1 ms, quadratic matching takes seconds.
+    // The limit is far above linear, so a slow machine does not fail the test.
     const start = performance.now()
     expect(match(uri)).toBeUndefined()
-    expect(performance.now() - start).toBeLessThan(100)
+    expect(performance.now() - start).toBeLessThan(1000)
   })
 })

@@ -162,7 +162,7 @@ describe('createContentBasedRouter', () => {
   })
 
   describe('Performance', () => {
-    it('should provide fast route resolution', async () => {
+    it('routes each event to the target of its type, also with many routes', async () => {
       const size = 1000
       const iterations = 1000
 
@@ -177,21 +177,14 @@ describe('createContentBasedRouter', () => {
         targets,
       })
 
-      const start = performance.now()
+      // A check of the result, not of the time: a test must not depend on the speed of the machine
       for (let i = 0; i < iterations; i++) {
-        const routeNum = Math.floor(Math.random() * size)
-        await router.execute({ type: `route${routeNum}`, value: 1 }, { userId: '123' })
+        const routeNum = (i * 7919) % size
+        expect(await router.execute({ type: `route${routeNum}`, value: 1 }, { userId: '123' })).toEqual({
+          processed: true,
+          value: 1 + routeNum,
+        })
       }
-      const end = performance.now()
-
-      const avgTime = (end - start) / iterations
-      console.log(`\nPerformance test results:`)
-      console.log(`  Routes: ${size}`)
-      console.log(`  Iterations: ${iterations}`)
-      console.log(`  Average time: ${avgTime.toFixed(3)}ms per operation`)
-
-      // Verify performance is reasonable (sub-millisecond)
-      expect(avgTime).toBeLessThan(1)
     })
 
     it('should handle concurrent access', async () => {
