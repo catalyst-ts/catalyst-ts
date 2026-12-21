@@ -5,9 +5,16 @@ import { createDocumentSequenceMessageReceiver } from './receivers.ts'
 
 function message(sequenceIndex: number, sequenceLength: number): DocumentSequenceMessage {
   return {
-    body: { document: { id: String(sequenceIndex) } },
+    messageId: `m-${sequenceIndex}`,
+    channel: 'documents',
+    principal: {
+      subject: { id: 'sender', type: 'System' },
+      authentication: { id: 'sender', login: 'sender', method: 'IAM' },
+    },
+    sentAt: '2026-01-01T00:00:00.000Z',
+    body: { documentId: String(sequenceIndex), data: { id: String(sequenceIndex) } },
     attributes: { sequenceId: 'seq-1', sequenceIndex, sequenceLength },
-  } as unknown as DocumentSequenceMessage
+  }
 }
 
 describe('createDocumentSequenceMessageReceiver', () => {
