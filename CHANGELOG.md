@@ -8,6 +8,12 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+### Added
+
+- logger: a new package, a console logger for `logger-api`. `registerConsoleLogger()` writes each log record as JSON
+  (or as an object for Lambda and Workers), with the trace context, the attributes of the current event, and errors
+  with their stack and cause. Without a provider, the loggers of `logger-api` write nothing.
+
 ## [0.7.0] - 2026-12-21
 
 ### Added

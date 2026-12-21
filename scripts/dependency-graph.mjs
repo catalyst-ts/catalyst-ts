@@ -75,6 +75,7 @@ const LAYERS = [
       'runtime',
       'http-controller',
       'messages-controller',
+      'logger',
     ],
   },
   {

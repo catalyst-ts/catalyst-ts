@@ -20,6 +20,9 @@
       "path": "modules/http-controller"
     },
     {
+      "path": "modules/logger"
+    },
+    {
       "path": "modules/logger-api"
     },
     {

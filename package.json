@@ -9,6 +9,7 @@
     "modules/filters",
     "modules/http-api",
     "modules/http-controller",
+    "modules/logger",
     "modules/logger-api",
     "modules/mcp-api",
     "modules/messages-api",
