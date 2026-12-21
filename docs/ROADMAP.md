@@ -17,24 +17,42 @@ Status: draft, December 2026.
 
 ## Where we are
 
-catalyst has the core layer: `registry`, `stereotypes`, `filters`, `logger-api`, `trace-context`, `runtime`
-(startup, config, lazy tokens), `http-api`, `http-controller`, `messages-api`, `principal-api`, `cache`,
-`repository` and `audit`. A test runs an HTTP controller and message receivers end to end, in memory
-(`modules/e2e`). Phase 1 added the runtime bindings: `runtime-node`, `runtime-lambda` and `runtime-cloudflare`, and
-the optional `otel` bridge to OpenTelemetry. The same application runs unchanged on Lambda and on Workers
-(`modules/e2e`). `async-context` gives each request, message and scheduled run an event scope, so logs, audit
-records, the trace context and event-scoped components get the facts of the event with no code in the handler (see the
-[design note](design/async-context.md)). All packages make components with factory functions, such as
-`createHttpDispatcher()` and `createErrorFilter()`, which return interfaces (see the [design note](design/api-style.md)).
-A package depends on another one only to call its code, and matches the shapes of the others, such as a filter, by a
-local type (see the [design note](design/module-boundaries.md)). Phase 2 adds new controller types.
+Phase 0 (the core) and Phase 1 (the runtime adapters) are done, and 0.6.0 is the latest release on npm. The packages
+are in four declared layers (see [Package dependencies](DEPENDENCIES.md)):
 
-catalyst should have three layers:
+1. **Foundation**, cross-cutting: `async-context`, `trace-context`, `logger-api` and `principal-api`.
+2. **Models**, the protocol models, the same in both directions: `http-api`, `messages-api` and `mcp-api`. Capability
+   models (storage, repository, cache, secrets) come later as a second group (see
+   [module boundaries](design/module-boundaries.md#protocol-models-and-capability-models)).
+3. **Components**, the same on every runtime: `filters`, `registry`, `stereotypes`, `http-controller`,
+   `messages-controller`, `runtime` (startup, config, lazy tokens), `cache`, `repository` and `audit`.
+4. **Adapters**: `runtime-node`, `runtime-lambda`, `runtime-cloudflare` and the optional `otel` bridge to
+   OpenTelemetry.
 
-1. **core**: abstract controllers and services. No cloud SDKs.
-2. **event rules**: for example SQS partial-batch failure, SNS/EventBridge payloads and API Gateway parsing. These are
-   JSON types only, with no Lambda or ECS dependency.
-3. **runtime binding**: Lambda, Node.js server, Cloudflare Workers. They only connect (2) to a runtime.
+The same application runs unchanged on Lambda and on Workers (`modules/e2e`). `async-context` gives each request,
+message and scheduled run an event scope, so logs, audit records, the trace context and event-scoped components get the
+facts of the event with no code in the handler (see the [design note](design/async-context.md)). All packages make
+components with factory functions, such as `createHttpDispatcher()` and `createErrorFilter()`, which return interfaces
+(see the [design note](design/api-style.md)). A package depends on another one only to call its code, and matches the
+shapes of the others, such as a filter, by a local type (see the [design note](design/module-boundaries.md)).
+
+Main has breaking changes for 0.7.0 (see the [changelog](../CHANGELOG.md)): routes from `stereotypes` for
+`dispatcher.addRoutes`, a principal that does not depend on the authentication method (with mappers for JWT, OIDC,
+SAML, API Gateway and Cloudflare, and the three ids `login`, `subject.id` and `authentication.id`), a principal that
+can be resolved async before the filters and the receiver, `security-principal` renamed `principal-api`, and the split
+of `messages-api` into the model and `messages-controller`.
+
+## Next
+
+1. A body that cannot be parsed gives `400` (and `415` for a media type with no parser), not `500`.
+2. Release 0.7.0. The trusted publisher of the new packages (`principal-api`, `messages-controller`) must be set up
+   first (see [RELEASING.md](RELEASING.md)).
+3. Before Phase 2: a walkthrough of two Phase 1 decisions, the queue envelope of `createWorkerQueueSender` and
+   `fromEnv` for Worker bindings.
+4. Phase 2, starting with the MCP endpoint, then `tasks` and `json-rpc`.
+5. Issue #40 (audit guarantees) needs a decision on the approach before the work starts.
+6. The packages that wait for a name on npm: `health`, `logger`, `repository-api` and `cache-api` (see the Later list
+   of [module boundaries](design/module-boundaries.md#later)).
 
 ## Phase 0: finish the core (done)
 
@@ -111,16 +129,17 @@ Workflows.
 | Module     | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                | Size           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
 | `tasks`    | `ScheduledTask`, `TaskResult`, `AdHocCommand`, `@task`; `DurableTask` + `DurableExecutionContext{ step, logger }` (replay-safe steps)                                                                                                                                                                                                                                                                                                                  | S core         |
-| `mcp-api`  | interfaces done (wire types, requests, results, controller interfaces, definitions, URI templates, header values). Next: stateless Streamable-HTTP endpoint, `@mcpTool/@mcpResource/@mcpPrompt`, MCP filter chain, RFC 9728 protected-resource document, Ajv schema validator                                                                                                                                                                          | L (~1.6k left) |
+| `mcp-api`  | interfaces done (wire types, requests, results, controller interfaces, definitions, URI templates, header values). Next: the endpoint in a new `mcp-controller` (Components, like `http-controller` and `messages-controller`): stateless Streamable HTTP on `createHttpHandler`, `@mcpTool/@mcpResource/@mcpPrompt`, MCP filter chain, RFC 9728 protected-resource document, Ajv schema validator                                                     | L (~1.6k left) |
 | `json-rpc` | JSON-RPC 2.0 mapping for EIP Messaging RPC: request ↔ `RPCMessage` (`method` → `procedure`, `params` → `parameters`, `id` → `correlationId`), `RPCResultMessage`/`ExceptionMessage` → response, `exceptionType` → error code (Fault → -32603), a request without `id` gets no reply, batches. An HTTP endpoint on `http-controller` that calls an `RPCReceiver`, and a codec to carry JSON-RPC over a message channel (reply queue as `returnAddress`) | S–M            |
 
-The `mcp-api` endpoint needs only `http-api` and `http-controller`, so it can start in parallel with Phase 1. Each
-runtime binding of durable tasks (Lambda durable functions, Cloudflare Workflows, Temporal) is size M.
+The MCP endpoint goes in `mcp-controller`, so `mcp-api` stays a protocol model: `mcp-controller` depends on `mcp-api`,
+`http-api` and `http-controller`. Each runtime binding of durable tasks (Lambda durable functions, Cloudflare
+Workflows, Temporal) is size M.
 
-`json-rpc` needs `http-controller` and `messages-api`. `mcp-api` keeps its own JSON-RPC types, because MCP defines its
+`json-rpc` needs `http-controller`, `messages-api` and `messages-controller`, so it is a component. `mcp-api` keeps its own JSON-RPC types, because MCP defines its
 own part of JSON-RPC (error codes, `_meta`), so it does not use `json-rpc`.
 
-The principal of the `mcp-api` endpoint follows the MCP authorization specification, where an HTTP MCP server is an
+The principal of the MCP endpoint follows the MCP authorization specification, where an HTTP MCP server is an
 OAuth 2.1 resource server:
 
 - The Streamable HTTP endpoint runs on `createHttpHandler`, so the principal comes from its `parsePrincipal`. The
@@ -139,11 +158,16 @@ OAuth 2.1 resource server:
 
 ## Phase 3: infrastructure adapters
 
+Most of Phase 3 is capability models and the adapters that implement them for a platform (see
+[module boundaries](design/module-boundaries.md#protocol-models-and-capability-models)): the model is an `-api` package
+in the Models layer, and the adapter depends on it.
+
 - `aws`: SQS sender, SNS publisher, EventBridge dispatcher, Kinesis audit sink, Secrets Manager / SSM, RDS proxy,
   `SqsPoller`.
 - `single-table` (key model: `UnitItem`, `CollectionItem`, `KeyCodec`) + `dynamodb` adapter. An ordered key-value store, for
   example Durable Objects storage, is a natural second adapter. Do not expose AWS SDK types in the API.
-- `http-client`: fetch-based `HttpClient`, `HttpApiTemplate`, OAuth2 grants, token cache.
+- `http-client`: fetch-based `HttpClient`, `HttpApiTemplate`, OAuth2 grants, token cache. It uses the vocabulary of
+  `http-api`, not the server request `HttpApiRequest`, so the two may need to be split first.
 - `connector-postgres`, `connector-redis`.
 
 ## Phase 4: integration and long tail
@@ -171,5 +195,5 @@ OAuth 2.1 resource server:
   [GitHub issues](https://github.com/catalyst-ts/catalyst-ts/issues).
 - README: the root README has a getting started example, and each package has a README with an example.
   `npm run check:readmes` type checks and runs them, also in CI.
-- Publishing: 0.1.0 is on npm. Later versions are published by the release workflow, with npm trusted publishing
-  (see [RELEASING.md](RELEASING.md)).
+- Publishing: the release workflow publishes each version, with npm trusted publishing (see
+  [RELEASING.md](RELEASING.md)). 0.6.0 is the latest release.
