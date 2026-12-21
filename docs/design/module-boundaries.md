@@ -119,3 +119,8 @@ These need new package names on npm, so they wait:
   only a contract. The `-api` suffix is for a contract: types, interfaces, a global provider with a no-op default, and
   pure functions.
 - `repository` becomes `repository-api` when the first database adapter comes.
+- A `logger` package, with a provider for `logger-api` that writes structured JSON to the console, on every runtime.
+  Today an application without OpenTelemetry must write its own provider. The runtime adapters give a preset for their
+  runtime: the level from `AWS_LAMBDA_LOG_LEVEL` and the request id on Lambda, a record object (not a JSON string) for
+  Workers Logs, and JSON lines on stdout for Node.js. It is one implementation of the contract in `logger-api`, so the
+  API and the implementations stay apart.
