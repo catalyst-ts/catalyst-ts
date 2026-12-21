@@ -8,12 +8,15 @@ version. Breaking changes start with **Breaking:**.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-21
+
 ### Added
 
 - logger: a new package, a console logger for `logger-api`. `registerConsoleLogger()` writes each log record as a JSON
   line (Node.js), or as an object for Lambda with the JSON log format and for Workers Logs. `omitTimeAndLevel` leaves
-  out the time and the level, for a platform that adds its own. Each record has the trace context, the attributes of the current event, and errors
-  with their stack and cause. Without a provider, the loggers of `logger-api` write nothing.
+  out the time and the level, for a platform that adds its own. Each record has the trace context, the attributes of the
+  current event, and errors with their stack and cause. Without a provider, the loggers of `logger-api` write nothing.
+  The version 0.7.0 of `logger` on npm is an early build without `omitTimeAndLevel`: use 0.7.1 or later.
 
 ## [0.7.0] - 2026-12-21
 
@@ -412,7 +415,8 @@ version. Breaking changes start with **Breaking:**.
 - `@catalyst-ts/security-principal`: security principal, identity and authentication types.
 - `@catalyst-ts/stereotypes`: component stereotype decorators and component catalog.
 
-[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.7.0...HEAD
+[unreleased]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/catalyst-ts/catalyst-ts/compare/v0.4.0...v0.5.0

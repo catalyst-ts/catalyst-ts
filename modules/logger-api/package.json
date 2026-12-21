@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/logger-api",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Logging API with a no-op default provider",
   "license": "MIT",
   "type": "module",
@@ -32,7 +32,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/async-context": "^0.7.0",
-    "@catalyst-ts/trace-context": "^0.7.0"
+    "@catalyst-ts/async-context": "^0.7.1",
+    "@catalyst-ts/trace-context": "^0.7.1"
   }
 }

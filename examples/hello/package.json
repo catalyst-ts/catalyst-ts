@@ -12,13 +12,13 @@
     "deploy:worker": "npx wrangler@4 deploy"
   },
   "dependencies": {
-    "@catalyst-ts/filters": "^0.7.0",
-    "@catalyst-ts/http-api": "^0.7.0",
-    "@catalyst-ts/http-controller": "^0.7.0",
-    "@catalyst-ts/logger": "^0.7.0",
-    "@catalyst-ts/logger-api": "^0.7.0",
-    "@catalyst-ts/runtime-cloudflare": "^0.7.0",
-    "@catalyst-ts/runtime-lambda": "^0.7.0",
-    "@catalyst-ts/runtime-node": "^0.7.0"
+    "@catalyst-ts/filters": "^0.7.1",
+    "@catalyst-ts/http-api": "^0.7.1",
+    "@catalyst-ts/http-controller": "^0.7.1",
+    "@catalyst-ts/logger": "^0.7.1",
+    "@catalyst-ts/logger-api": "^0.7.1",
+    "@catalyst-ts/runtime-cloudflare": "^0.7.1",
+    "@catalyst-ts/runtime-lambda": "^0.7.1",
+    "@catalyst-ts/runtime-node": "^0.7.1"
   }
 }

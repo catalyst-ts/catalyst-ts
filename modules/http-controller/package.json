@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/http-controller",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "HTTP controllers: route dispatcher, RFC 9457 problem details, error, CORS, health and metadata filters",
   "license": "MIT",
   "type": "module",
@@ -32,16 +32,16 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/async-context": "^0.7.0",
-    "@catalyst-ts/http-api": "^0.7.0",
-    "@catalyst-ts/logger-api": "^0.7.0",
-    "@catalyst-ts/principal-api": "^0.7.0",
-    "@catalyst-ts/trace-context": "^0.7.0"
+    "@catalyst-ts/async-context": "^0.7.1",
+    "@catalyst-ts/http-api": "^0.7.1",
+    "@catalyst-ts/logger-api": "^0.7.1",
+    "@catalyst-ts/principal-api": "^0.7.1",
+    "@catalyst-ts/trace-context": "^0.7.1"
   },
   "devDependencies": {
-    "@catalyst-ts/audit": "^0.7.0",
-    "@catalyst-ts/filters": "^0.7.0",
-    "@catalyst-ts/registry": "^0.7.0",
-    "@catalyst-ts/stereotypes": "^0.7.0"
+    "@catalyst-ts/audit": "^0.7.1",
+    "@catalyst-ts/filters": "^0.7.1",
+    "@catalyst-ts/registry": "^0.7.1",
+    "@catalyst-ts/stereotypes": "^0.7.1"
   }
 }

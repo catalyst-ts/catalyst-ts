@@ -1,6 +1,6 @@
 {
   "name": "@catalyst-ts/logger",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Console logger for logger-api: JSON log records for Node.js, Lambda and Cloudflare Workers",
   "license": "MIT",
   "type": "module",
@@ -32,10 +32,10 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/logger-api": "^0.7.0"
+    "@catalyst-ts/logger-api": "^0.7.1"
   },
   "devDependencies": {
-    "@catalyst-ts/trace-context": "^0.7.0",
-    "@catalyst-ts/async-context": "^0.7.0"
+    "@catalyst-ts/trace-context": "^0.7.1",
+    "@catalyst-ts/async-context": "^0.7.1"
   }
 }

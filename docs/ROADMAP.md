@@ -17,7 +17,7 @@ Status: draft, December 2026.
 
 ## Where we are
 
-Phase 0 (the core) and Phase 1 (the runtime adapters) are done, and 0.7.0 is the latest release on npm. The packages
+Phase 0 (the core) and Phase 1 (the runtime adapters) are done, and 0.7.1 is the latest release on npm. The packages
 are in four declared layers (see [Package dependencies](DEPENDENCIES.md)):
 
 1. **Foundation**, cross-cutting: `async-context`, `trace-context`, `logger-api` and `principal-api`.
@@ -203,4 +203,4 @@ in the Models layer, and the adapter depends on it.
 - README: the root README has a getting started example, and each package has a README with an example.
   `npm run check:readmes` type checks and runs them, also in CI.
 - Publishing: the release workflow publishes each version, with npm trusted publishing (see
-  [RELEASING.md](RELEASING.md)). 0.7.0 is the latest release.
+  [RELEASING.md](RELEASING.md)). 0.7.1 is the latest release.
