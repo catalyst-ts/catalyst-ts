@@ -7,7 +7,7 @@ import {
   type PrincipalClaims,
   parseJwtPrincipal,
   type SecurityPrincipal,
-} from '@catalyst-ts/security-principal'
+} from '@catalyst-ts/principal-api'
 
 /**
  * Options for {@link parseLambdaPrincipal}. The id selectors apply to every source: a selector name is the name of a

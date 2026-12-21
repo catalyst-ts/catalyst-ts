@@ -32,6 +32,9 @@
       "path": "modules/otel"
     },
     {
+      "path": "modules/principal-api"
+    },
+    {
       "path": "modules/registry"
     },
     {
@@ -48,9 +51,6 @@
     },
     {
       "path": "modules/runtime-node"
-    },
-    {
-      "path": "modules/security-principal"
     },
     {
       "path": "modules/stereotypes"

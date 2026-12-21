@@ -30,18 +30,18 @@ import {
   RPCReceiver,
   type RPCResultMessage,
 } from '@catalyst-ts/messages-api'
-import { createRegistry, defineInjections, Scope } from '@catalyst-ts/registry'
-import { aggregateHealth, createConnectionTemplate } from '@catalyst-ts/repository'
-import { createInMemoryCrudRepository, type InMemoryCrudRepository } from '@catalyst-ts/repository/testing'
-import { defineConfig, type Environment, startup } from '@catalyst-ts/runtime'
-import { fakeConfig, loadConfig } from '@catalyst-ts/runtime/testing'
 import {
   createLoginPolicyFilter,
   hasRoles,
   parseJwtPrincipal,
   requireAuthenticated,
   type SecurityPrincipal,
-} from '@catalyst-ts/security-principal'
+} from '@catalyst-ts/principal-api'
+import { createRegistry, defineInjections, Scope } from '@catalyst-ts/registry'
+import { aggregateHealth, createConnectionTemplate } from '@catalyst-ts/repository'
+import { createInMemoryCrudRepository, type InMemoryCrudRepository } from '@catalyst-ts/repository/testing'
+import { defineConfig, type Environment, startup } from '@catalyst-ts/runtime'
+import { fakeConfig, loadConfig } from '@catalyst-ts/runtime/testing'
 import {
   catalogRoutes,
   createComponentCatalog,

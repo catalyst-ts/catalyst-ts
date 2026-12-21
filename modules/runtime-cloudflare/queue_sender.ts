@@ -9,7 +9,7 @@ import {
   type MessageSenderOptions,
   type MessageSenderSuccessOutput,
 } from '@catalyst-ts/messages-api'
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { traceContextToHeaders } from '@catalyst-ts/trace-context'
 import { queuePrincipal } from './queue.ts'
 import type { WorkerQueueEnvelope } from './queue_envelope.ts'

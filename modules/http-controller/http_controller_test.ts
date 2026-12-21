@@ -2,8 +2,8 @@ import { runInEventScope } from '@catalyst-ts/async-context'
 import { AuditableError, auditDetailOf } from '@catalyst-ts/audit'
 import { createFilterChain, type Filter, SchemaValidationError } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { createRegistry, Scope } from '@catalyst-ts/registry'
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import {
   catalogRoutes,
   createComponentCatalog,

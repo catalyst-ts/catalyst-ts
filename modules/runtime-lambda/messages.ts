@@ -8,8 +8,8 @@ import {
   processBatch,
   type ReceiverFn,
 } from '@catalyst-ts/messages-api'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { runScheduledHandler, type ScheduledHandler } from '@catalyst-ts/runtime'
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { Context, EventBridgeEvent, SNSEvent, SQSBatchResponse, SQSEvent } from 'aws-lambda'
 import { type DeadlineOptions, deadlineSignal } from './deadline.ts'
 import { awsEventSource } from './event_source.ts'

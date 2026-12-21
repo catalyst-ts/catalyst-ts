@@ -6,7 +6,7 @@ Status: implemented, not released yet. It comes in 0.7.0.
 
 Many packages imported another catalyst package only for a type or for a check by class:
 
-- `audit`, `security-principal`, `repository`, `otel` and `http-controller` imported `Filter` and `NextFn` of
+- `audit`, `principal-api`, `repository`, `otel` and `http-controller` imported `Filter` and `NextFn` of
   `filters`, which are only shapes.
 - `audit` and `http-controller` imported `unwrap` of `filters` and called it, because the chain wrapped each error in
   `FilterOperationError` or `TargetExecutionError`. Every filter that handled errors had to know about the wrapping.
@@ -16,7 +16,7 @@ Many packages imported another catalyst package only for a type or for a check b
 - `aggregateHealth` needed a whole registry.
 
 So a package that has only the HTTP model (`http-api`) installed `filters` and `logger-api` through
-`security-principal`, and `http-controller` depended on nine packages. A dependency on a package for a type is still a
+`principal-api`, and `http-controller` depended on nine packages. A dependency on a package for a type is still a
 dependency: it is installed, it ties the versions, and its types go into the `.d.ts` of the package.
 
 ## Decision
@@ -53,14 +53,14 @@ stays: it is thrown when a chain is made, not while it runs.
 
 ### The changes
 
-| Package              | Before                                        | After                                                                                                          |
-| -------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `audit`              | `Filter`, `NextFn`, `unwrap` of `filters`     | `AuditFilter`, a local shape                                                                                   |
-| `security-principal` | `Filter`, `NextFn` of `filters`               | `LoginPolicyFilter`, a local shape                                                                             |
-| `repository`         | `Filter`, `NextFn`; `Registry` of registry    | `HealthCheckFilter`; `aggregateHealth` takes `HealthRegistry` or named components                              |
-| `otel`               | `Filter`, `NextFn` of `filters`               | `OtelHttpFilter`, a local shape                                                                                |
-| `http-controller`    | `filters`, `audit`, `registry`, `stereotypes` | `HttpFilter`; the validation error and the audit detail by shape; `addRoutes` takes route definitions by shape |
-| `logger-api`         | an `./internal` subpath                       | removed: no other package used it                                                                              |
+| Package           | Before                                        | After                                                                                                          |
+| ----------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `audit`           | `Filter`, `NextFn`, `unwrap` of `filters`     | `AuditFilter`, a local shape                                                                                   |
+| `principal-api`   | `Filter`, `NextFn` of `filters`               | `LoginPolicyFilter`, a local shape                                                                             |
+| `repository`      | `Filter`, `NextFn`; `Registry` of registry    | `HealthCheckFilter`; `aggregateHealth` takes `HealthRegistry` or named components                              |
+| `otel`            | `Filter`, `NextFn` of `filters`               | `OtelHttpFilter`, a local shape                                                                                |
+| `http-controller` | `filters`, `audit`, `registry`, `stereotypes` | `HttpFilter`; the validation error and the audit detail by shape; `addRoutes` takes route definitions by shape |
+| `logger-api`      | an `./internal` subpath                       | removed: no other package used it                                                                              |
 
 ## The dependencies at run time
 
@@ -70,21 +70,21 @@ Before:
 
 ```text
 audit               async-context, filters, logger-api, trace-context
-http-controller     async-context, audit, filters, http-api, logger-api, registry, security-principal, stereotypes,
+http-controller     async-context, audit, filters, http-api, logger-api, registry, principal-api, stereotypes,
                     trace-context
 otel                filters, http-api, logger-api, messages-api, trace-context
 repository          filters, logger-api, registry
-security-principal  filters
+principal-api  filters
 ```
 
 After:
 
 ```text
 audit               async-context, logger-api, trace-context
-http-controller     async-context, http-api, logger-api, security-principal, trace-context
+http-controller     async-context, http-api, logger-api, principal-api, trace-context
 otel                http-api, logger-api, messages-api, trace-context
 repository          logger-api
-security-principal  -
+principal-api  -
 ```
 
 No catalyst package depends on `filters` at run time now. Applications import it to build their chains.

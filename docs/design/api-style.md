@@ -133,7 +133,7 @@ All are breaking, in 0.7.0. In each row, the factory takes the arguments of the 
 | runtime            | `new CachedToken(load, options)`                             | `createCachedToken(load, options)`, interface `CachedToken`                                       |
 | runtime-cloudflare | `new WorkerQueueSender(...)`                                 | `createWorkerQueueSender(...)`                                                                    |
 | runtime-node       | `new LocalScheduler(...)`                                    | `createLocalScheduler(...)`, interface `LocalScheduler`                                           |
-| security-principal | `new LoginPolicyFilter(options)`                             | `createLoginPolicyFilter(options)`                                                                |
+| principal-api      | `new LoginPolicyFilter(options)`                             | `createLoginPolicyFilter(options)`                                                                |
 | stereotypes        | `new ComponentCatalog()`                                     | `createComponentCatalog()`, interface `ComponentCatalog`                                          |
 
 The functions that were factories already get the prefix too: `createPhaseFilter()`, `createRegistryResolver()`,

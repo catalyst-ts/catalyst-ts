@@ -6,7 +6,7 @@ import {
   type RawHttpHandler,
   type RouteMatchResult,
 } from '@catalyst-ts/http-api'
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
 /**
@@ -32,7 +32,7 @@ export interface HttpApplication<Context = unknown, Principal = SecurityPrincipa
    * `@catalyst-ts/runtime-lambda`, or `parseWorkerPrincipal(context.request)` of `@catalyst-ts/runtime-cloudflare`).
    *
    * It can be async, for example to map the login to your own id with a directory (`enrichPrincipal` of
-   * `@catalyst-ts/security-principal`). It runs once for each request, in the event scope of the request and before
+   * `@catalyst-ts/principal-api`). It runs once for each request, in the event scope of the request and before
    * the filter chain, so each filter sees the final principal. Return `undefined` when there is no valid credential,
    * and let a login policy filter answer `401`: an error that it throws goes to the runtime adapter, which answers
    * `500`.

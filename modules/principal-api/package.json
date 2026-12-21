@@ -1,5 +1,5 @@
 {
-  "name": "@catalyst-ts/security-principal",
+  "name": "@catalyst-ts/principal-api",
   "version": "0.6.0",
   "description": "Security principal, identity and authentication types",
   "license": "MIT",
@@ -23,7 +23,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
-    "directory": "modules/security-principal"
+    "directory": "modules/principal-api"
   },
   "publishConfig": {
     "access": "public"

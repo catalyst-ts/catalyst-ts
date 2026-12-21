@@ -8,7 +8,7 @@ import {
   processBatch,
   type ReceiverFn,
 } from '@catalyst-ts/messages-api'
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { type FromEnv, resolveFromEnv } from './env.ts'
 import { checkEnvelope, isMarkedEnvelope } from './queue_envelope.ts'
 import type {

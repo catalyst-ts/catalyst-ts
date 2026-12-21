@@ -32,6 +32,6 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@catalyst-ts/security-principal": "^0.6.0"
+    "@catalyst-ts/principal-api": "^0.6.0"
   }
 }

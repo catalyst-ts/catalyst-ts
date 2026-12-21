@@ -1,4 +1,4 @@
-import { isSecurityPrincipal } from '@catalyst-ts/security-principal'
+import { isSecurityPrincipal } from '@catalyst-ts/principal-api'
 import { describe, expect, it } from 'vitest'
 
 import { parseAccessPrincipal, parseWorkerPrincipal } from './principal.ts'

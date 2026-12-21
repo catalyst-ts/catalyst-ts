@@ -1,4 +1,4 @@
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import type { McpClientCapabilities, McpImplementation, McpInputResponses, McpMeta, McpRequestId } from './protocol.ts'
 
 /**

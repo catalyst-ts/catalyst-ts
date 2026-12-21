@@ -10,7 +10,7 @@
   "exclude": ["*_test.ts", "dist"],
   "references": [
     {
-      "path": "../security-principal"
+      "path": "../principal-api"
     },
     {
       "path": "../trace-context"

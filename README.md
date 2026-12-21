@@ -72,7 +72,7 @@ policies.
 | [`@catalyst-ts/logger-api`](modules/logger-api)                 | Logging API with a no-op default provider                                                                                                                                                                   |
 | [`@catalyst-ts/async-context`](modules/async-context)           | Values for one chain of async work (`AsyncContext`, `AsyncLocalStorage`) and the scope of each event, for logs, audit records and event-scoped components                                                   |
 | [`@catalyst-ts/trace-context`](modules/trace-context)           | W3C Trace Context, and a provider for the active trace context (no tracing library needed)                                                                                                                  |
-| [`@catalyst-ts/security-principal`](modules/security-principal) | Security principal, identity and authentication types                                                                                                                                                       |
+| [`@catalyst-ts/principal-api`](modules/principal-api)           | Security principal, identity and authentication types                                                                                                                                                       |
 
 ## Requirements
 

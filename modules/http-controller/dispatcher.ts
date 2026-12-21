@@ -9,7 +9,7 @@ import {
   type RouteMatcher,
   type RouteMatchResult,
 } from '@catalyst-ts/http-api'
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 
 import { HttpError } from './problem.ts'
 

@@ -16,7 +16,7 @@
       "path": "../logger-api"
     },
     {
-      "path": "../security-principal"
+      "path": "../principal-api"
     },
     {
       "path": "../trace-context"

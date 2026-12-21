@@ -1,4 +1,4 @@
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import type { DocumentEnvelope } from './document_message.ts'
 import type { DocumentSequence, DocumentSequenceMessage } from './document_sequence.ts'
 import type { MessageAttributes } from './message_attributes.ts'

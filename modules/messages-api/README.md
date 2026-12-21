@@ -28,7 +28,7 @@ import {
   createMessageDispatcher,
   MessageResult,
 } from '@catalyst-ts/messages-api'
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 
 type PlaceOrder = CommandMessage<{ command: 'PlaceOrder'; parameters: { item: string } }>
 

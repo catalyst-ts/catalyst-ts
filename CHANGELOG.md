@@ -183,6 +183,10 @@ version. Breaking changes start with **Breaking:**.
   application, by default the login. The three ids are strings with no format. `isSecurityPrincipal` needs the login,
   `toLogSafePrincipal` keeps it, and `enrichPrincipal` gives the principal to `UserInfoProvider.find(id, principal)` and
   caches by issuer and subject id.
+- principal-api: **Breaking:** `@catalyst-ts/security-principal` is renamed `@catalyst-ts/principal-api`, because it is
+  a transport-neutral model with helpers, like `http-api`, `messages-api` and `mcp-api`. Change the imports to
+  `@catalyst-ts/principal-api`. The types and functions keep their names, `SecurityPrincipal` too. The entries above
+  that start with `security-principal` are about this package.
 
 ## [0.6.0] - 2026-12-20
 

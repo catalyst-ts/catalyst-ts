@@ -55,7 +55,7 @@ const LAYERS = [
   {
     name: 'Foundation',
     about: 'the context of an event, tracing, logging and the security principal: what every other package uses',
-    packages: ['async-context', 'trace-context', 'logger-api', 'security-principal'],
+    packages: ['async-context', 'trace-context', 'logger-api', 'principal-api'],
   },
   {
     name: 'Models',

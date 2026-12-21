@@ -1,4 +1,4 @@
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { describe, expect, it } from 'vitest'
 
 import type { BasicMessage } from './basic_message.ts'

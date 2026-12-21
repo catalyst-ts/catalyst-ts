@@ -1,8 +1,8 @@
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
-import type { CommandMessageAttributes } from './command_message.ts'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import type { BasicMessage } from './basic_message.ts'
-import type { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
+import type { CommandMessageAttributes } from './command_message.ts'
 import type { DocumentMessageAttributes } from './document_message.ts'
+import type { CorrelationIdentifierAttributes, ReturnAddressAttributes } from './message_attributes.ts'
 
 /**
  * An opinionated body of an RPC request, containing the procedure name and its arguments.

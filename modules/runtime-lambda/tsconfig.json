@@ -19,10 +19,10 @@
       "path": "../messages-api"
     },
     {
-      "path": "../runtime"
+      "path": "../principal-api"
     },
     {
-      "path": "../security-principal"
+      "path": "../runtime"
     }
   ]
 }

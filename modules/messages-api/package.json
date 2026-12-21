@@ -34,7 +34,7 @@
   "dependencies": {
     "@catalyst-ts/async-context": "^0.6.0",
     "@catalyst-ts/logger-api": "^0.6.0",
-    "@catalyst-ts/security-principal": "^0.6.0",
+    "@catalyst-ts/principal-api": "^0.6.0",
     "@catalyst-ts/trace-context": "^0.6.0"
   }
 }

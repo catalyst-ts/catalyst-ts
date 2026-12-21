@@ -1,4 +1,4 @@
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import type { TraceContext } from '@catalyst-ts/trace-context'
 import type {
   FormatIndicatorAttributes,

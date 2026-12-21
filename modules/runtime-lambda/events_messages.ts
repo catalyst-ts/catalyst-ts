@@ -4,8 +4,8 @@ import {
   type MessageAttributes,
   MessageDisposition,
 } from '@catalyst-ts/messages-api'
+import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import type { ScheduledEvent } from '@catalyst-ts/runtime'
-import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import type { EventBridgeEvent, SNSEvent, SNSEventRecord, SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda'
 
 /** The message attributes that carry the trace context and baggage, see `BasicMessage.propagation`. */

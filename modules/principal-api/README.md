@@ -1,4 +1,4 @@
-# @catalyst-ts/security-principal
+# @catalyst-ts/principal-api
 
 The security principal of a request or message: identity and authentication types that do not depend on the
 authentication method, mappers from verified JWT claims and SAML assertions, guards, login policies and a login policy
@@ -17,13 +17,13 @@ filter.
 ## Install
 
 ```sh
-npm install @catalyst-ts/security-principal
+npm install @catalyst-ts/principal-api
 ```
 
 ## Example
 
 ```ts
-import { hasRoles, parseJwtPrincipal, requireAuthenticated, toLogSafePrincipal } from '@catalyst-ts/security-principal'
+import { hasRoles, parseJwtPrincipal, requireAuthenticated, toLogSafePrincipal } from '@catalyst-ts/principal-api'
 
 // Claims from a verified token
 const principal = parseJwtPrincipal({ sub: 'ann', roles: ['orders.write'] }, { method: 'OIDC' })
@@ -69,7 +69,7 @@ Each mapper takes the options `login`, `subjectId` and `authenticationId`: the n
 or a function. Use them for the claims and the rules of your organization:
 
 ```ts
-import { parseJwtPrincipal } from '@catalyst-ts/security-principal'
+import { parseJwtPrincipal } from '@catalyst-ts/principal-api'
 
 const claims = { iss: 'https://login.example.org', sub: 'x1', upn: 'jdoe@EXAMPLE.ORG', employee_id: '987667612' }
 const principal = parseJwtPrincipal(claims, { login: 'upn', subjectId: 'employee_id' })

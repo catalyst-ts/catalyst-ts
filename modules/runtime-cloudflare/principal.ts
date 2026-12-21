@@ -7,7 +7,7 @@ import {
   type PrincipalClaims,
   parseJwtPrincipal,
   type SecurityPrincipal,
-} from '@catalyst-ts/security-principal'
+} from '@catalyst-ts/principal-api'
 
 type Fields = Readonly<Record<string, unknown>>
 
