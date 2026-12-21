@@ -47,7 +47,8 @@ of `messages-api` into the model and `messages-controller`.
 The goal now is the critical path to a real deployment on Node.js, AWS Lambda and Cloudflare Workers. The first
 deployment is HTTP only, with [`examples/hello`](../examples/hello) and the console logger of `logger`:
 
-1. Deploy `examples/hello` to the three runtimes, and fix what breaks.
+1. Done (December 2026): `examples/hello` runs on Node.js, on AWS Lambda behind a Function URL, and on Cloudflare
+   Workers, with its log records in CloudWatch Logs and Workers Logs.
 2. CI builds the bundles of the example (esbuild for Node.js and Lambda, `wrangler deploy --dry-run` for Workers), so a
    packaging problem is found before a deployment.
 3. Schedules in the example: a Workers cron trigger, an EventBridge rule on Lambda, the local scheduler on Node.js.
