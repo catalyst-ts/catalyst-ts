@@ -4,6 +4,13 @@ Runs a catalyst HTTP application on the Node.js `node:http` server, for local de
 machines. It limits the request body while it reads it, sends stream bodies as they come, and stops gracefully on
 `SIGTERM`. A local scheduler runs scheduled tasks in development, with cron expressions or intervals.
 
+## Purpose
+
+- **Owns:** the Node.js adapter: the `node:http` server with body limits, streaming and graceful shutdown, and a local
+  scheduler.
+- **Follows:** the Node.js APIs and the Node.js releases in support (see `docs/RUNTIMES.md`).
+- **Not here:** application code: the same HTTP handler and receivers run on the other runtime adapters.
+
 ## Install
 
 ```sh

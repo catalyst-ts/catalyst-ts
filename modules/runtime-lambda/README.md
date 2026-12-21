@@ -14,6 +14,13 @@ Lambda handlers for catalyst applications:
 
 The same HTTP handler and receivers run on Node.js (`@catalyst-ts/runtime-node`) and on Cloudflare Workers.
 
+## Purpose
+
+- **Owns:** the AWS Lambda adapter: handlers and event mappers for HTTP, SQS, SNS, EventBridge and scheduled events, and
+  the deadline of an event.
+- **Follows:** the AWS Lambda event formats and the Lambda runtime.
+- **Not here:** application code: the same HTTP handler and receivers run on the other runtime adapters.
+
 ## Install
 
 ```sh

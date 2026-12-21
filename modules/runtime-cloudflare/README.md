@@ -15,6 +15,13 @@ Run catalyst applications as Cloudflare Workers:
 The same HTTP handler and receivers run on Node.js (`@catalyst-ts/runtime-node`) and on AWS Lambda
 (`@catalyst-ts/runtime-lambda`).
 
+## Purpose
+
+- **Owns:** the Cloudflare Workers adapter: the fetch, scheduled and queue handlers, a queue sender, and handlers from
+  the bindings.
+- **Follows:** the Cloudflare Workers runtime APIs.
+- **Not here:** application code: the same HTTP handler and receivers run on the other runtime adapters.
+
 ## Install
 
 ```sh

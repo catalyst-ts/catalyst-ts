@@ -3,6 +3,13 @@
 Types and helpers for [Model Context Protocol](https://modelcontextprotocol.io) servers: tool, resource and prompt
 definitions and controllers, results, errors, URI templates and header parameters. It is transport-neutral.
 
+## Purpose
+
+- **Owns:** the types and helpers of a Model Context Protocol server: tool, resource and prompt definitions and
+  controllers, results, errors and URI templates.
+- **Follows:** the Model Context Protocol specification.
+- **Not here:** a transport or an endpoint: these come in Phase 2 (see the roadmap).
+
 ## Install
 
 ```sh

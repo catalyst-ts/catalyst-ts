@@ -10,6 +10,15 @@ The runtime entry points of catalyst (`createHttpHandler`, `processBatch` and th
 event scope. Logs, audit records, the trace context and event-scoped components read it, so a handler does not pass
 these facts down by hand.
 
+## Purpose
+
+- **Owns:** values for one chain of async work (`ContextVariable`), and the scope of each event: its id, trigger,
+  correlation id and signal, and the callbacks at its end.
+- **Follows:** the TC39 `AsyncContext` proposal and the support for it in the runtimes. The package gets smaller when
+  the runtimes have `AsyncContext` natively.
+- **Not here:** what the values mean: the trace context (`trace-context`), the log attributes (`logger-api`) and the
+  audit record (`audit`).
+
 ## Install
 
 ```sh

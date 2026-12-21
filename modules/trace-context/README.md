@@ -6,6 +6,14 @@ modules read it for logs, messages, audit records and error responses. Without a
 caller of each event (from `traceparent`, or the propagation fields of a message) is active, so the trace id goes on
 to logs and outgoing messages.
 
+## Purpose
+
+- **Owns:** the W3C Trace Context of a span, its header formats (`traceparent`, `tracestate`), and the provider of the
+  active trace context.
+- **Follows:** the W3C Trace Context standard, and OpenTelemetry, which gives the active span through the provider.
+- **Not here:** spans, sampling and exporters (the OpenTelemetry SDK, through `otel`), and how a value is kept across
+  async work (`async-context`).
+
 ## Install
 
 ```sh

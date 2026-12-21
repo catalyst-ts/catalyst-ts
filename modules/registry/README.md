@@ -3,6 +3,13 @@
 A dependency injection registry with scopes (application, event and prototype), builders, lifecycles and
 optional field decorators.
 
+## Purpose
+
+- **Owns:** dependency injection: component keys, scopes (application, event and prototype), builders, lifecycles and
+  field decorators.
+- **Follows:** no external standard. The optional field decorators follow TC39 decorators.
+- **Not here:** the metadata of classes and the component catalog (`stereotypes`).
+
 ## Install
 
 ```sh

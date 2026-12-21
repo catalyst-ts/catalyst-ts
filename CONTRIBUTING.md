@@ -74,6 +74,9 @@ options gets a design note in [`docs/design`](docs/design) before the code chang
    and a client error (4xx), is `debug` at most: the caller or the error filter decides.
 8. **Types follow the data.** Prefer inference from a key, a schema or a chain step to a type argument that the
    caller must give.
+9. **A Purpose section in each package README**: what the package owns, what it follows (the standard, proposal or
+   platform that makes it change), and what does not belong in it. A change that does not fit the purpose goes into
+   another package. `npm run check:graph` reads the `Follows` lines into `docs/DEPENDENCIES.md`.
 
 ## Recommended
 

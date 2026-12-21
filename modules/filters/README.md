@@ -11,6 +11,14 @@ puts the data in the event, also with a new event type.
 `validate(schema, value)` checks a value with a [Standard Schema](https://standardschema.dev) of any library (Zod,
 Valibot, ArkType and others), without a dependency on one, and throws `SchemaValidationError` with the issues.
 
+## Purpose
+
+- **Owns:** filter chains of `around` filters, the phase form, content-based and dynamic routers, and validation with a
+  schema.
+- **Follows:** the around (middleware) model of filters, and the Standard Schema specification for validation.
+- **Not here:** the filters of one protocol (the HTTP filters are in `http-controller`). A package that has a filter
+  declares the filter shape itself, so it does not depend on this package.
+
 ## Install
 
 ```sh

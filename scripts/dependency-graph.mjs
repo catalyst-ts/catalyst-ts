@@ -84,6 +84,22 @@ for (const name of [...names].sort((a, b) => layer(a) - layer(b) || a.localeComp
   const list = (items) => (items.length === 0 ? '–' : items.map((item) => `\`${item}\``).join(', '))
   lines.push(`| [\`${name}\`](../modules/${name}) | ${layer(name)} | ${list(deps)} | ${list(users)} |`)
 }
+
+/** The `Follows` line of the Purpose section of a package README, on one line. */
+function follows(name) {
+  const readme = readFileSync(join(root, 'modules', name, 'README.md'), 'utf8')
+  const match = /^- \*\*Follows:\*\* ([\s\S]*?)(?=\n- \*\*|\n\n)/m.exec(readme)
+  if (match === null) {
+    console.error(`modules/${name}/README.md has no '- **Follows:**' line in its Purpose section`)
+    process.exit(1)
+  }
+  return match[1].replace(/\s+/g, ' ').trim()
+}
+lines.push('', '### What each package follows', '')
+lines.push('The `Follows` line of the Purpose section of each README: what makes the package change.', '')
+for (const name of names) {
+  lines.push(`- [\`${name}\`](../modules/${name}#purpose): ${follows(name)}`)
+}
 const generated = lines.join('\n')
 
 const current = readFileSync(page, 'utf8')

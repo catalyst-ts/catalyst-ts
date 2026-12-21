@@ -14,8 +14,12 @@ shape itself (see [module boundaries](design/module-boundaries.md)). So many pac
 dependency, for example `audit` in a chain of `filters`, or the routes of `stereotypes` in the dispatcher of
 `http-controller`.
 
-`npm run docs:graph` makes the diagram and the table from the `package.json` files, and `npm run check` fails when
-this page is not up to date.
+Each package README has a Purpose section: what the package owns, what it follows, and what does not belong in it.
+The list at the end of this page has the `Follows` line of each package: the standard, proposal or platform that makes
+the package change.
+
+`npm run docs:graph` makes the diagram and the table from the `package.json` files, and the list from the READMEs.
+`npm run check` fails when this page is not up to date.
 
 <!-- dependency-graph:begin -->
 
@@ -104,5 +108,29 @@ flowchart TD
 | [`runtime-cloudflare`](../modules/runtime-cloudflare) | 4     | `http-api`, `logger-api`, `messages-api`, `runtime`, `security-principal`, `trace-context` | –                                                                                                                                               |
 | [`runtime-lambda`](../modules/runtime-lambda)         | 4     | `http-api`, `logger-api`, `messages-api`, `runtime`, `security-principal`                  | –                                                                                                                                               |
 | [`stereotypes`](../modules/stereotypes)               | 4     | `registry`                                                                                 | –                                                                                                                                               |
+
+### What each package follows
+
+The `Follows` line of the Purpose section of each README: what makes the package change.
+
+- [`async-context`](../modules/async-context#purpose): the TC39 `AsyncContext` proposal and the support for it in the runtimes. The package gets smaller when the runtimes have `AsyncContext` natively.
+- [`audit`](../modules/audit#purpose): no external standard: the audit needs of a service (who did what, when, and with what result).
+- [`cache`](../modules/cache#purpose): no external standard: the interface stays small, so that a store for another service can implement it.
+- [`filters`](../modules/filters#purpose): the around (middleware) model of filters, and the Standard Schema specification for validation.
+- [`http-api`](../modules/http-api#purpose): HTTP semantics (RFC 9110) and the related RFCs for headers and media types.
+- [`http-controller`](../modules/http-controller#purpose): RFC 9110 for the status codes, RFC 9457 for problem details, and the CORS protocol of the Fetch standard.
+- [`logger-api`](../modules/logger-api#purpose): the OpenTelemetry Log Data Model.
+- [`mcp-api`](../modules/mcp-api#purpose): the Model Context Protocol specification.
+- [`messages-api`](../modules/messages-api#purpose): Enterprise Integration Patterns, for the names and the behavior.
+- [`otel`](../modules/otel#purpose): the OpenTelemetry API and its semantic conventions.
+- [`registry`](../modules/registry#purpose): no external standard. The optional field decorators follow TC39 decorators.
+- [`repository`](../modules/repository#purpose): no external standard: a database adapter implements the interfaces.
+- [`runtime`](../modules/runtime#purpose): no external standard: what all the runtime adapters need.
+- [`runtime-cloudflare`](../modules/runtime-cloudflare#purpose): the Cloudflare Workers runtime APIs.
+- [`runtime-lambda`](../modules/runtime-lambda#purpose): the AWS Lambda event formats and the Lambda runtime.
+- [`runtime-node`](../modules/runtime-node#purpose): the Node.js APIs and the Node.js releases in support (see `docs/RUNTIMES.md`).
+- [`security-principal`](../modules/security-principal#purpose): the claims of JWT access tokens and ID tokens (RFC 7519, OAuth 2.0 and OpenID Connect).
+- [`stereotypes`](../modules/stereotypes#purpose): TC39 decorators and decorator metadata.
+- [`trace-context`](../modules/trace-context#purpose): the W3C Trace Context standard, and OpenTelemetry, which gives the active span through the provider.
 
 <!-- dependency-graph:end -->

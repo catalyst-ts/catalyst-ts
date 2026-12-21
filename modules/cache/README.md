@@ -3,6 +3,12 @@
 An object cache interface with `getOrLoad` to load a value on a cache miss (each key once at a time), a base class for
 other stores, and an in-memory cache with a TTL and a size limit.
 
+## Purpose
+
+- **Owns:** the object cache interface with `getOrLoad`, a base class for stores, and an in-memory cache.
+- **Follows:** no external standard: the interface stays small, so that a store for another service can implement it.
+- **Not here:** the client of a cache service: a store package or the application implements the interface.
+
 ## Install
 
 ```sh

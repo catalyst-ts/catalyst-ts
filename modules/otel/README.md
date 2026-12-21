@@ -18,6 +18,14 @@ dependency: this package connects them.
 It works next to auto-instrumentation (`@opentelemetry/auto-instrumentations-node`), not in place of it. Your
 application sets up the OpenTelemetry SDK; this package only uses the API.
 
+## Purpose
+
+- **Owns:** the bridge from the catalyst APIs to the official OpenTelemetry API: the trace context provider, the log
+  bridge, the HTTP filter, the receiver wrapper and the health metric.
+- **Follows:** the OpenTelemetry API and its semantic conventions.
+- **Not here:** the setup of the OpenTelemetry SDK and its exporters (the application does it). The other packages do
+  not depend on OpenTelemetry.
+
 ## Install
 
 ```sh

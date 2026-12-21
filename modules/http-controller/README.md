@@ -3,6 +3,14 @@
 An HTTP dispatcher for routes and controller classes (404, 405 with `Allow`, header versioning), RFC 9457 problem
 details, and filters for errors, CORS, health and API metadata.
 
+## Purpose
+
+- **Owns:** the HTTP dispatcher (routes, 404, 405 and versions), RFC 9457 problem details, the filters for errors, CORS,
+  health and API metadata, and the HTTP handler of an application.
+- **Follows:** RFC 9110 for the status codes, RFC 9457 for problem details, and the CORS protocol of the Fetch standard.
+- **Not here:** the request model (`http-api`), controller classes and decorators (`stereotypes`, which gives routes to
+  `addRoutes`), and the servers (the runtime adapters).
+
 ## Install
 
 ```sh

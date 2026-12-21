@@ -3,6 +3,13 @@
 Audit records, kept apart from the logs: a buffered auditor with sinks, a filter that audits each request or
 message, and `AuditableError` with an audit detail that the client does not see.
 
+## Purpose
+
+- **Owns:** audit records, kept apart from the logs: the auditor, sinks, the audit filter, and the audit detail of an
+  error.
+- **Follows:** no external standard: the audit needs of a service (who did what, when, and with what result).
+- **Not here:** the storage of the records (a sink of the application), and the logs of the application (`logger-api`).
+
 ## Install
 
 ```sh

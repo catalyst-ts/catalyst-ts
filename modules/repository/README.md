@@ -3,6 +3,14 @@
 Lazy connection templates, health checks, a health-check filter, and SQL and CRUD repository interfaces.
 `@catalyst-ts/repository/testing` has an in-memory CRUD repository.
 
+## Purpose
+
+- **Owns:** lazy connection templates, the health of connections and the health-check filter, and the SQL and CRUD
+  repository interfaces.
+- **Follows:** no external standard: a database adapter implements the interfaces.
+- **Not here:** database drivers. The health model moves to its own package later (see
+  `docs/design/module-boundaries.md`).
+
 ## Install
 
 ```sh

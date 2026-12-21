@@ -4,6 +4,14 @@ Messaging with the [Enterprise Integration Patterns](https://www.enterpriseinteg
 and document messages, senders and receivers, a dispatcher, request-reply, notify/acknowledge, RPC, batches with
 retry and dead letters, and in-memory channels and topics for tests.
 
+## Purpose
+
+- **Owns:** messaging: the message types, senders and receivers, the dispatcher, request-reply, notify/acknowledge, RPC,
+  batches with retry and dead letters, and in-memory channels for tests.
+- **Follows:** Enterprise Integration Patterns, for the names and the behavior.
+- **Not here:** the client of a broker: the runtime adapters map SQS, SNS, EventBridge and Cloudflare Queues to these
+  types.
+
 ## Install
 
 ```sh

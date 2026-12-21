@@ -3,6 +3,13 @@
 Component stereotypes (component, service, controller, repository), request mappings and a component catalog. Use
 the plain functions shown here, or the same metadata as TC39 decorators.
 
+## Purpose
+
+- **Owns:** the metadata of classes (stereotypes and mappings), the component catalog, and routes from mapped methods.
+- **Follows:** TC39 decorators and decorator metadata.
+- **Not here:** the dispatchers. Only the application depends on this package: the dispatchers take its routes by their
+  shape.
+
 ## Install
 
 ```sh

@@ -5,6 +5,14 @@ library logger; the application sets the provider. Each record gets the active t
 the current event: `catalyst.event.id`, `catalyst.event.trigger` and `catalyst.event.correlation_id` (see
 `@catalyst-ts/async-context`), and the attributes of `runWithLogAttributes()`.
 
+## Purpose
+
+- **Owns:** the logging API: the `Logger` interface, the global provider with a no-op default, library loggers, and the
+  attributes of the current event on each record.
+- **Follows:** the OpenTelemetry Log Data Model.
+- **Not here:** a log writer or a log format: the provider of the application gives them, or `otel` sends the records to
+  the OpenTelemetry Logs API.
+
 ## Install
 
 ```sh

@@ -3,6 +3,13 @@
 Runtime helpers for functions and services: a deferred once-only startup, typed configuration from the environment,
 and lazy tokens for secrets. `@catalyst-ts/runtime/testing` has test doubles.
 
+## Purpose
+
+- **Owns:** the runtime-neutral helpers of functions and services: a once-only startup, typed configuration from the
+  environment, lazy secrets, and the scheduled handler.
+- **Follows:** no external standard: what all the runtime adapters need.
+- **Not here:** the APIs of one platform (`runtime-node`, `runtime-lambda`, `runtime-cloudflare`).
+
 ## Install
 
 ```sh

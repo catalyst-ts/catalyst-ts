@@ -3,6 +3,14 @@
 The security principal of a request or message: identity and authentication types, a parser for token claims,
 guards, login policies and a login policy filter.
 
+## Purpose
+
+- **Owns:** the principal of a request or message: identity types, the parser for token claims, guards, login policies
+  and their filter, and the log-safe form.
+- **Follows:** the claims of JWT access tokens and ID tokens (RFC 7519, OAuth 2.0 and OpenID Connect).
+- **Not here:** the check of a token (its signature, issuer, audience and expiry): the API gateway or the application
+  does it before the parser.
+
 ## Install
 
 ```sh

@@ -3,6 +3,14 @@
 A runtime-neutral HTTP request and response model: header normalization, content negotiation, body parsing, a
 route matcher, W3C trace context and the principal of the request.
 
+## Purpose
+
+- **Owns:** the runtime-neutral model of an HTTP request and response: headers, content negotiation, body parsing, route
+  matching, and the principal and trace context of a request.
+- **Follows:** HTTP semantics (RFC 9110) and the related RFCs for headers and media types.
+- **Not here:** the dispatch to handlers and the error responses (`http-controller`), and the HTTP server (the runtime
+  adapters).
+
 ## Install
 
 ```sh
