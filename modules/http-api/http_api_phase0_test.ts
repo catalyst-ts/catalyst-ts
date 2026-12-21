@@ -149,3 +149,25 @@ describe('HttpApiRequest.withRoute', () => {
     expect(request.route).toBeUndefined()
   })
 })
+
+describe('HttpApiRequest.withPrincipal', () => {
+  it('copies the request with the principal, and keeps the route, the ids and the parsed body', () => {
+    const request = new HttpApiRequest<{ a: number }, { user: string }>({
+      raw: {
+        method: 'POST',
+        url: 'https://x/orders/7',
+        headers: { 'Content-Type': ['application/json'] },
+        body: '{"a":1}',
+      },
+    }).withRoute({ route: '/orders/{id}', path: '/orders/7', parameters: { id: '7' } })
+    const body = request.body
+    const signed = request.withPrincipal({ user: 'ann' })
+    expect(signed.principal).toEqual({ user: 'ann' })
+    expect(signed.route).toBe('/orders/{id}')
+    expect(signed.getPathParameter('id')).toBe('7')
+    expect(signed.requestId).toBe(request.requestId)
+    expect(signed.body).toBe(body)
+    expect(request.principal).toBeUndefined()
+    expect(signed.withPrincipal(undefined).principal).toBeUndefined()
+  })
+})

@@ -97,6 +97,10 @@ export const handler = createLambdaHttpHandler(
 )
 ```
 
+`parsePrincipal` can be async, for example to map the login to your own id with `enrichPrincipal`. For the message
+handlers (SQS, SNS, EventBridge), the `principal` option gives the principal of each message; the `resolvePrincipal`
+option can then change it, async, before the receiver gets the message.
+
 ## The deadline of an event
 
 Each handler gives the event an abort signal that aborts `deadlineMarginMs` (default 500 ms) before the Lambda

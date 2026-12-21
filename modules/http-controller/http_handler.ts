@@ -30,8 +30,17 @@ export interface HttpApplication<Context = unknown, Principal = SecurityPrincipa
    * Gives the principal of a request: from the headers (for example a verified token), or from the runtime context,
    * where a gateway put the identity that it verified (for example `parseLambdaPrincipal(context.event)` of
    * `@catalyst-ts/runtime-lambda`, or `parseWorkerPrincipal(context.request)` of `@catalyst-ts/runtime-cloudflare`).
+   *
+   * It can be async, for example to map the login to your own id with a directory (`enrichPrincipal` of
+   * `@catalyst-ts/security-principal`). It runs once for each request, in the event scope of the request and before
+   * the filter chain, so each filter sees the final principal. Return `undefined` when there is no valid credential,
+   * and let a login policy filter answer `401`: an error that it throws goes to the runtime adapter, which answers
+   * `500`.
    */
-  readonly parsePrincipal?: (headers: Record<string, string[]>, context: Context) => Principal | undefined
+  readonly parsePrincipal?: (
+    headers: Record<string, string[]>,
+    context: Context,
+  ) => Principal | undefined | PromiseLike<Principal | undefined>
 
   /**
    * The options of each request: the body parsers and the largest body to parse.
@@ -80,15 +89,7 @@ export function createHttpHandler<Context = unknown, Principal = SecurityPrincip
 
   return async (raw, context) => {
     const app = await load()
-    const request = new HttpApiRequest<unknown, Principal>(
-      {
-        raw,
-        matchRoute: app.matchRoute,
-        parsePrincipal:
-          app.parsePrincipal === undefined ? undefined : (headers) => app.parsePrincipal?.(headers, context),
-      },
-      app.requestOptions,
-    )
+    const request = new HttpApiRequest<unknown, Principal>({ raw, matchRoute: app.matchRoute }, app.requestOptions)
     const scope = {
       eventId: request.requestId,
       trigger: 'http',
@@ -96,7 +97,11 @@ export function createHttpHandler<Context = unknown, Principal = SecurityPrincip
       ...(raw.signal === undefined ? {} : { signal: raw.signal }),
     }
     const response = await runInEventScope(scope, () =>
-      TraceContextAPI.run(request.traceContext, () => app.chain.execute(request, context)),
+      TraceContextAPI.run(request.traceContext, async () => {
+        const parse = app.parsePrincipal
+        const final = parse === undefined ? request : request.withPrincipal(await parse(request.headers, context))
+        return await app.chain.execute(final, context)
+      }),
     )
     return { statusCode: response.statusCode, headers: response.headers, rawBody: response.rawBody }
   }

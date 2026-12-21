@@ -499,16 +499,31 @@ export class HttpApiRequest<T = unknown, Principal = SecurityPrincipal> implemen
    * @param match - The route match
    */
   withRoute(match: RouteMatchResult): HttpApiRequest<T, Principal> {
+    return this.#copy({ route: match.route, pathParameters: { ...match.parameters } })
+  }
+
+  /**
+   * Returns a copy of the request with a principal, for example the principal that the HTTP handler resolved before
+   * the filter chain runs. The copy keeps the body parsers and a parsed body.
+   *
+   * @param principal - The principal
+   */
+  withPrincipal(principal: Principal | undefined): HttpApiRequest<T, Principal> {
+    return this.#copy({ principal })
+  }
+
+  #copy(changes: Partial<Pick<HttpApiRequestType<T, Principal>, 'route' | 'pathParameters' | 'principal'>>) {
     const copy = new HttpApiRequest<T, Principal>(
       {
         method: this.method,
         url: this.url,
-        route: match.route,
+        route: this.route,
         path: this.path,
-        pathParameters: { ...match.parameters },
+        pathParameters: this.pathParameters,
         queryParameters: this.queryParameters,
         headers: this.headers,
         principal: this.principal,
+        ...changes,
         requestId: this.requestId,
         correlationId: this.correlationId,
         traceContext: this.traceContext,

@@ -147,16 +147,18 @@ export function createLambdaSnsHandler<Body = unknown, Principal = SecurityPrinc
  */
 export function createLambdaEventBridgeHandler<Detail = unknown, Principal = SecurityPrincipal>(
   receiver: Receiver<BasicMessage<EventBridgeMessageBody<Detail>, Principal>>,
-  options: DeadlineOptions & {
-    readonly channel?: string
-    readonly principal?: (source: string) => Principal
-    readonly deadLetters?: DeadLetterHandling
-  } = {},
+  options: DeadlineOptions &
+    Pick<ProcessBatchOptions<BasicMessage<EventBridgeMessageBody<Detail>, Principal>>, 'resolvePrincipal'> & {
+      readonly channel?: string
+      readonly principal?: (source: string) => Principal
+      readonly deadLetters?: DeadLetterHandling
+    } = {},
 ): (event: EventBridgeEvent<string, Detail>, context: Context) => Promise<void> {
   return async (event, context) => {
     const message = fromEventBridgeEvent<Detail, Principal>(event, options)
     const result = await processBatch([message], receiver, {
       signal: deadlineSignal(context, options.deadlineMarginMs),
+      ...(options.resolvePrincipal === undefined ? {} : { resolvePrincipal: options.resolvePrincipal }),
     })
     throwOnFailure(message.channel, result, [], options.deadLetters, false)
   }

@@ -71,6 +71,25 @@ describe('createHttpHandler', () => {
     expect(JSON.parse(response.rawBody as string)).toEqual({ id: 'o-1', user: 'from gateway-context' })
   })
 
+  it('awaits an async parsePrincipal in the event scope of the request, before the chain', async () => {
+    const seen: unknown[] = []
+    let scope: string | undefined
+    const handler = createHttpHandler<string, { user: string }>({
+      ...application(seen),
+      parsePrincipal: async () => {
+        scope = activeEventScope()?.eventId
+        await Promise.resolve()
+        return { user: `directory:${scope}` }
+      },
+    })
+    const response = await handler(
+      { method: 'GET', url: 'https://api.example.com/orders/o-1', headers: { 'x-request-id': ['r-1'] } },
+      'c',
+    )
+    expect(scope).toBe('r-1')
+    expect(JSON.parse(response.rawBody as string)).toEqual({ id: 'o-1', user: 'directory:r-1' })
+  })
+
   it('builds the application once, and again after a failure', async () => {
     let builds = 0
     const seen: unknown[] = []

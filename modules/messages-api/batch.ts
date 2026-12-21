@@ -52,6 +52,13 @@ export interface ProcessBatchOptions<Message extends BasicMessage<unknown, unkno
    * not processed but retried.
    */
   readonly signal?: AbortSignal
+  /**
+   * Gives the principal of each message before the receiver gets it, for example with a directory lookup or the check
+   * of a token in the attributes. It runs in the event scope of the message, and can be async. The receiver gets a
+   * copy of the message with this principal; the results keep the message as it came. When it throws, the message
+   * gets the result of {@link MessageResult.fromError}, as when the receiver throws.
+   */
+  readonly resolvePrincipal?: (message: Message) => Message['principal'] | PromiseLike<Message['principal']>
 }
 
 const SKIPPED_AFTER_FAULT: MessageResult = Object.freeze({
@@ -92,7 +99,7 @@ function messageScope(message: BasicMessage<unknown, unknown>, signal: AbortSign
  *
  * @param messages - The batch
  * @param receiver - The receiver of each message: a receiver object or a receiver function
- * @param options - Order, concurrency and the dead letter handler
+ * @param options - Order, concurrency, the dead letter handler and the principal
  * @returns The result of each message, the ids to retry and the dead letters
  */
 export async function processBatch<Message extends BasicMessage<unknown, unknown>>(
@@ -112,7 +119,9 @@ export async function processBatch<Message extends BasicMessage<unknown, unknown
   const handleOne = async (message: Message): Promise<BatchItemResult<Message>> => {
     let result: MessageResult
     try {
-      result = await target.onMessage(message)
+      const resolve = options.resolvePrincipal
+      const received = resolve === undefined ? message : ({ ...message, principal: await resolve(message) } as Message)
+      result = await target.onMessage(received)
     } catch (error: unknown) {
       result = MessageResult.fromError(error)
     }

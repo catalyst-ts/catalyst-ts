@@ -79,6 +79,9 @@ certificate; select other ids with the second argument, for example `{ subjectId
 the `Cf-Access-Jwt-Assertion` header first, with the keys of your Access team domain: a request can reach a Worker
 without Access, for example on `workers.dev`.
 
+`parsePrincipal` can be async, for example to map the login to your own id with `enrichPrincipal`. For the `queue`
+handler, the `resolvePrincipal` option can change the principal of each message, async, before the receiver gets it.
+
 ## Example
 
 ```ts

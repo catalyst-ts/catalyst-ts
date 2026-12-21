@@ -50,6 +50,12 @@ version. Breaking changes start with **Breaking:**.
   and `parseWorkerPrincipal` take them too, and `mapIds(principal, mapping)` applies them to a principal that your code
   builds. `enrichPrincipal` takes a `subjectId` option, for example to map a login to an employee number from a
   directory.
+- http-controller: the `parsePrincipal` of `createHttpHandler` can be async, for example to map a login with
+  `enrichPrincipal`. It runs once for each request, in its event scope and before the filter chain, so each filter sees
+  the final principal. `HttpApiRequest.withPrincipal(principal)` returns a copy of a request with a principal.
+- messages-api: the `resolvePrincipal` option of `processBatch` gives the principal of each message, async, in its event
+  scope, before the receiver gets it. A failure is a failed message. The message handlers of `runtime-lambda` (SQS, SNS,
+  EventBridge) and the `queue` handler of `runtime-cloudflare` take it too.
 
 ### Changed
 

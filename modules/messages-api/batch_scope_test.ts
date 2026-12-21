@@ -67,4 +67,29 @@ describe('processBatch and the event scope', () => {
     )
     expect(scopes).toEqual(['m-3'])
   })
+
+  it('resolves the principal of each message in its scope, before the receiver gets it', async () => {
+    const batch = [message('m-1'), message('m-2')]
+    const received: unknown[] = []
+    const result = await processBatch(
+      batch,
+      async (m) => {
+        received.push([m.messageId, m.principal])
+        return MessageResult.success()
+      },
+      {
+        resolvePrincipal: async (m) => {
+          if (m.messageId === 'm-2') {
+            throw new Error('directory unavailable')
+          }
+          return `${m.principal}@${activeEventScope()?.eventId}`
+        },
+      },
+    )
+    expect(received).toEqual([['m-1', 'system@m-1']])
+    // The results keep the message as it came; a failed resolve is a failed message
+    expect(result.items[0]?.message).toBe(batch[0])
+    expect(result.items[1]?.result.status).toBe('Fault')
+    expect(result.retryMessageIds).toEqual(['m-2'])
+  })
 })
