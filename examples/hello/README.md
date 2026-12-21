@@ -32,6 +32,15 @@ curl localhost:3000/hello/ann
 `dist/node/index.mjs` is one file with all its dependencies: copy it to any host with Node.js 22.18 or later. The
 server stops on SIGTERM after the open requests.
 
+To clean up: stop the server (Ctrl+C, or SIGTERM to its process), and delete the build.
+
+```sh
+kill -TERM "$(pgrep -f dist/node/index.mjs)"   # when it runs in the background
+rm -rf examples/hello/dist
+```
+
+On another host, also delete the copy of `index.mjs` and the service that starts it.
+
 ## AWS Lambda (Function URL)
 
 With a recent AWS CLI v2 (an older one does not know `--invoked-via-function-url`), in your account and region.
@@ -70,8 +79,18 @@ aws lambda update-function-code --function-name catalyst-hello --zip-file fileb:
 ```
 
 The log records are in CloudWatch Logs (`/aws/lambda/catalyst-hello`). With the JSON log format, Lambda keeps each
-record as an object in `message` and adds the request id. To remove everything:
-`aws lambda delete-function --function-name catalyst-hello`, then delete the role.
+record as an object in `message` and adds the request id.
+
+To clean up: delete the function (with its URL and its permissions), its log group, and the role.
+
+```sh
+aws lambda delete-function --function-name catalyst-hello
+aws logs delete-log-group --log-group-name /aws/lambda/catalyst-hello
+aws iam detach-role-policy --role-name catalyst-hello-lambda \
+  --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+aws iam delete-role --role-name catalyst-hello-lambda
+rm -rf examples/hello/dist
+```
 
 ## Cloudflare Workers
 
@@ -83,4 +102,14 @@ curl https://catalyst-hello.<your-subdomain>.workers.dev/hello/ann
 ```
 
 Wrangler bundles `worker.ts` itself. The log records are in Workers Logs (`observability` in
-[`wrangler.jsonc`](wrangler.jsonc)). To remove the Worker: `npx wrangler@4 delete`.
+[`wrangler.jsonc`](wrangler.jsonc)).
+
+To clean up: delete the Worker (with its `workers.dev` route), and the local files of Wrangler. The records in Workers
+Logs stay until the end of their retention period.
+
+```sh
+cd examples/hello
+npx wrangler@4 delete
+rm -rf .wrangler dist
+npx wrangler@4 logout   # if you do not need the login any more
+```
