@@ -149,6 +149,23 @@ describe('createConsoleLoggerFactoryProvider', () => {
     })
   })
 
+  it('leaves out the time and the level with omitTimeAndLevel, but keeps a time that the caller gives', () => {
+    const { console, lines } = capture()
+    const logger = createConsoleLoggerFactoryProvider({ console, format: 'object', omitTimeAndLevel: true })
+      .getLoggerFactory('app')
+      .createLogger()
+    logger.info('Started')
+    logger.info('Imported', undefined, { observedTimestamp: 0 })
+    expect(lines.map((line) => line.output)).toEqual([
+      { message: 'Started' },
+      { timestamp: '1970-01-01T00:00:00.000Z', message: 'Imported' },
+    ])
+    const json = setup({ omitTimeAndLevel: true })
+    json.logger.warn('Slow')
+    expect(json.records()).toEqual([{ message: 'Slow', scope: 'orders' }])
+    expect(json.lines[0]?.method).toBe('warn')
+  })
+
   it('registers as the global provider, so library loggers write to the console', () => {
     const { console, lines } = capture()
     registerConsoleLogger({ console })

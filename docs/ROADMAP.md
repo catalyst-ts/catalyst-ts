@@ -25,7 +25,8 @@ are in four declared layers (see [Package dependencies](DEPENDENCIES.md)):
    models (storage, repository, cache, secrets) come later as a second group (see
    [module boundaries](design/module-boundaries.md#protocol-models-and-capability-models)).
 3. **Components**, the same on every runtime: `filters`, `registry`, `stereotypes`, `http-controller`,
-   `messages-controller`, `runtime` (startup, config, lazy tokens), `cache`, `repository` and `audit`.
+   `messages-controller`, `runtime` (startup, config, lazy tokens), `cache`, `repository`, `audit` and `logger` (the
+   console logger, with JSON records for Node.js, Lambda and Workers).
 4. **Adapters**: `runtime-node`, `runtime-lambda`, `runtime-cloudflare` and the optional `otel` bridge to
    OpenTelemetry.
 
@@ -48,9 +49,10 @@ The goal now is the critical path to a real deployment on Node.js, AWS Lambda an
 deployment is HTTP only, with [`examples/hello`](../examples/hello) and the console logger of `logger`:
 
 1. Done (December 2026): `examples/hello` runs on Node.js, on AWS Lambda behind a Function URL, and on Cloudflare
-   Workers, with its log records in CloudWatch Logs and Workers Logs.
+   Workers, with its log records in CloudWatch Logs and Workers Logs (see [Deployments](RUNTIMES.md#deployments)).
 2. CI builds the bundles of the example (esbuild for Node.js and Lambda, `wrangler deploy --dry-run` for Workers), so a
-   packaging problem is found before a deployment.
+   packaging problem is found before a deployment. Decide first between Wrangler and `cf`, the new CLI that Cloudflare
+   recommends.
 3. Schedules in the example: a Workers cron trigger, an EventBridge rule on Lambda, the local scheduler on Node.js.
 4. Messages: a walkthrough of two Phase 1 decisions (the queue envelope of `createWorkerQueueSender` and `fromEnv`),
    then an SQS sender and an SNS publisher in an `aws` package, so a Lambda application can send messages.

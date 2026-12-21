@@ -10,8 +10,8 @@ the current event: `catalyst.event.id`, `catalyst.event.trigger` and `catalyst.e
 - **Owns:** the logging API: the `Logger` interface, the global provider with a no-op default, library loggers, and the
   attributes of the current event on each record.
 - **Follows:** the OpenTelemetry Log Data Model.
-- **Not here:** a log writer or a log format: the provider of the application gives them, or `otel` sends the records to
-  the OpenTelemetry Logs API.
+- **Not here:** a log writer or a log format: `@catalyst-ts/logger` writes the records to the console as JSON, `otel`
+  sends them to the OpenTelemetry Logs API, or the application gives its own provider (as in the example below).
 
 ## Install
 

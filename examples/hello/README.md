@@ -79,7 +79,8 @@ aws lambda update-function-code --function-name catalyst-hello --zip-file fileb:
 ```
 
 The log records are in CloudWatch Logs (`/aws/lambda/catalyst-hello`). With the JSON log format, Lambda keeps each
-record as an object in `message` and adds the request id.
+record as an object in `message` and adds the request id. In CloudWatch Logs Insights:
+`filter message.scope = "hello" | fields @timestamp, message.message, message.details.name, requestId`.
 
 To clean up: delete the function (with its URL and its permissions), its log group, and the role.
 
@@ -101,7 +102,8 @@ npm run deploy:worker
 curl https://catalyst-hello.<your-subdomain>.workers.dev/hello/ann
 ```
 
-Wrangler bundles `worker.ts` itself. The log records are in Workers Logs (`observability` in
+When your login has more than one account, Wrangler asks which one to use: set `CLOUDFLARE_ACCOUNT_ID` to deploy
+without the question. Wrangler bundles `worker.ts` itself. The log records are in Workers Logs (`observability` in
 [`wrangler.jsonc`](wrangler.jsonc)).
 
 To clean up: delete the Worker (with its `workers.dev` route), and the local files of Wrangler. The records in Workers

@@ -2,13 +2,13 @@
 
 ## Minimum requirements
 
-| Runtime            | Minimum                                                    | Tested                                                                   | Notes                                                                                                                                                                                                                           |
-| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js            | 22.18                                                      | CI: Node.js 22, 24 and 26. By hand: 22.18.0                              | The `engines` field of each package. Node.js 24 or later is recommended for the cost of the async context (see below). Node.js 22 is supported until its end of life (April 2027).                                              |
-| AWS Lambda         | The Node.js managed runtime, 22 or later                   | The Lambda handlers with Lambda events, in Node.js                       | `runtime-lambda`.                                                                                                                                                                                                               |
-| Cloudflare Workers | The `nodejs_compat` flag (or only `nodejs_als`, see below) | CI: the e2e Worker in workerd (Miniflare), compatibility date 2026-12-01 | `nodejs_compat` is on by default from compatibility date 2026-08-04. `runtime-cloudflare` needs it.                                                                                                                             |
-| Bun                | 1.3.11                                                     | CI: Bun 1.3.11 and the latest Bun, all the Node.js tests                 | `runtime-node` runs on Bun's `node:http`. Two differences: Bun's HTTP parser closes a request with an invalid `Host` with no answer (Node.js answers 400), and Bun's `fetch` client can wait on a closed keep-alive connection. |
-| Deno               | Not supported                                              | No                                                                       | It can work through the Node.js compatibility of Deno, but nothing tests it.                                                                                                                                                    |
+| Runtime            | Minimum                                                    | Tested                                                                                                       | Notes                                                                                                                                                                                                                           |
+| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js            | 22.18                                                      | CI: Node.js 22, 24 and 26. By hand: 22.18.0                                                                  | The `engines` field of each package. Node.js 24 or later is recommended for the cost of the async context (see below). Node.js 22 is supported until its end of life (April 2027).                                              |
+| AWS Lambda         | The Node.js managed runtime, 22 or later                   | The Lambda handlers with Lambda events, in Node.js. Deployed by hand: `examples/hello`                       | `runtime-lambda`.                                                                                                                                                                                                               |
+| Cloudflare Workers | The `nodejs_compat` flag (or only `nodejs_als`, see below) | CI: the e2e Worker in workerd (Miniflare), compatibility date 2026-12-01. Deployed by hand: `examples/hello` | `nodejs_compat` is on by default from compatibility date 2026-08-04. `runtime-cloudflare` needs it.                                                                                                                             |
+| Bun                | 1.3.11                                                     | CI: Bun 1.3.11 and the latest Bun, all the Node.js tests                                                     | `runtime-node` runs on Bun's `node:http`. Two differences: Bun's HTTP parser closes a request with an invalid `Host` with no answer (Node.js answers 400), and Bun's `fetch` client can wait on a closed keep-alive connection. |
+| Deno               | Not supported                                              | No                                                                                                           | It can work through the Node.js compatibility of Deno, but nothing tests it.                                                                                                                                                    |
 
 The async context (`@catalyst-ts/async-context`) needs `AsyncLocalStorage`, or the TC39 `AsyncContext` when a runtime
 has it. It finds `AsyncLocalStorage` with `process.getBuiltinModule('node:async_hooks')`, so it needs no import and no
@@ -32,6 +32,31 @@ the server handles them:
   the server: a new connection is refused, as on Node.js.
 
 The development of this repository needs Node.js 22.19 or later, for Miniflare.
+
+## Deployments
+
+[`examples/hello`](../examples/hello) was deployed by hand to the three runtimes in December 2026: on Node.js (the
+esbuild bundle), on AWS Lambda (`nodejs24.x`, arm64, a Function URL, the JSON log format) and on Cloudflare Workers
+(Wrangler 4, compatibility date 2026-12-01). What we learned:
+
+- **One bundle.** The Node.js and the Lambda bundles are one file of about 100 KB each. The Worker upload is 103 KiB
+  (26 KiB gzip), and the Worker starts in 6 ms.
+- **Lambda Function URLs need two permissions.** Since October 2025, a public Function URL (auth type `NONE`) needs
+  `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction`, or it answers 403. The second one needs the condition
+  `--invoked-via-function-url`, which an older AWS CLI does not know: update the CLI. Without the condition, any AWS
+  account can call the function directly.
+- **Lambda logs.** With the JSON log format, Lambda keeps a logged object as JSON in `message` and adds `timestamp`,
+  `level` and `requestId`. The `object` format of `@catalyst-ts/logger` is for this (with `omitTimeAndLevel` when you
+  do not want the time and the level twice). `catalyst.event.id` is
+  `requestContext.requestId`, which is the Lambda request id for a Function URL.
+- **Workers logs.** Workers Logs indexes the fields of a logged object and makes nested objects from names with dots
+  (`catalyst.event.id` becomes `catalyst` → `event` → `id`). `catalyst.event.id` is the Cloudflare Ray ID. The trace of
+  Cloudflare (`$metadata.traceId`) is not visible to the Worker, so a record has a `traceId` only from a `traceparent`
+  header or from `otel`.
+- **Wrangler.** With a login that has more than one account, `wrangler deploy` asks for the account: set
+  `CLOUDFLARE_ACCOUNT_ID` (or `account_id` in `wrangler.jsonc`) for a deploy without a question, for example in CI.
+  Wrangler 4.176 shows that `cf` is now the recommended CLI of Cloudflare; Wrangler still works, and the example uses
+  it until we decide.
 
 ## The cost of the async context
 

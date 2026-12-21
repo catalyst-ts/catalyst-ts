@@ -41,6 +41,11 @@ export interface ConsoleLoggerOptions {
   readonly level?: Severity | string | undefined
   /** How a record is written. The default is `json`. */
   readonly format?: ConsoleLogFormat
+  /**
+   * Leaves out `timestamp` and `level`, for a platform that adds its own (Lambda with the JSON log format, Workers
+   * Logs). A time that the caller gives (`observedTimestamp`) is kept. The default is false: each record has both.
+   */
+  readonly omitTimeAndLevel?: boolean
   /** The resource of the service, for example `{ 'service.name': 'orders' }`. It is added to each record. */
   readonly resource?: LogResource
   /** The console. The default is the global `console`. */
@@ -52,10 +57,10 @@ export interface ConsoleLoggerOptions {
  * `{ name, message, stack, cause }`.
  */
 export interface ConsoleLogRecord {
-  /** The time of the record, as an ISO 8601 string. */
-  readonly timestamp: string
-  /** The severity: `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR` or `FATAL`. */
-  readonly level: string
+  /** The time of the record, as an ISO 8601 string. Not with `omitTimeAndLevel`, unless the caller gives the time. */
+  readonly timestamp?: string
+  /** The severity: `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR` or `FATAL`. Not with `omitTimeAndLevel`. */
+  readonly level?: string
   /** The message. An `Error` gives its message, and the error goes in {@link error}. */
   readonly message: unknown
   /** The instrumentation scope of the logger, for example the package name of a library logger. */
@@ -112,6 +117,7 @@ export function createConsoleLoggerFactoryProvider(options: ConsoleLoggerOptions
   const settings: Settings = {
     level: parseLevel(options.level),
     format: options.format ?? 'json',
+    omitTimeAndLevel: options.omitTimeAndLevel ?? false,
     resource: options.resource,
     console: options.console ?? console,
   }
@@ -136,6 +142,7 @@ export function registerConsoleLogger(options: ConsoleLoggerOptions = {}): Logge
 interface Settings {
   readonly level: Severity
   readonly format: ConsoleLogFormat
+  readonly omitTimeAndLevel: boolean
   readonly resource: LogResource | undefined
   readonly console: ConsoleLike
 }
@@ -218,10 +225,13 @@ class ConsoleLogger implements Logger {
         ? undefined
         : { ...this.#attributes, ...eventInfo?.attributes }
     const context = eventInfo?.context
-    const timestamp = eventInfo?.observedTimestamp
+    const observed = eventInfo?.observedTimestamp
+    const omit = this.#settings.omitTimeAndLevel
+    const timestamp =
+      observed === undefined ? (omit ? undefined : new Date().toISOString()) : new Date(observed).toISOString()
     return {
-      timestamp: timestamp === undefined ? new Date().toISOString() : new Date(timestamp).toISOString(),
-      level: severity.text,
+      ...(timestamp === undefined ? {} : { timestamp }),
+      ...(omit ? {} : { level: severity.text }),
       message: message instanceof Error ? message.message : message,
       ...(this.#scope === undefined ? {} : { scope: this.#scope }),
       ...(context?.traceId === undefined ? {} : { traceId: context.traceId }),

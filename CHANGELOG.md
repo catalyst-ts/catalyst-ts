@@ -10,8 +10,9 @@ version. Breaking changes start with **Breaking:**.
 
 ### Added
 
-- logger: a new package, a console logger for `logger-api`. `registerConsoleLogger()` writes each log record as JSON
-  (or as an object for Lambda and Workers), with the trace context, the attributes of the current event, and errors
+- logger: a new package, a console logger for `logger-api`. `registerConsoleLogger()` writes each log record as a JSON
+  line (Node.js), or as an object for Lambda with the JSON log format and for Workers Logs. `omitTimeAndLevel` leaves
+  out the time and the level, for a platform that adds its own. Each record has the trace context, the attributes of the current event, and errors
   with their stack and cause. Without a provider, the loggers of `logger-api` write nothing.
 
 ## [0.7.0] - 2026-12-21
