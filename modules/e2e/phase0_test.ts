@@ -15,21 +15,23 @@ import {
 } from '@catalyst-ts/http-controller'
 import {
   type CommandMessage,
-  createInMemoryChannel,
-  createInMemoryChannelSender,
-  createInMemoryTopic,
-  createMessageDispatcher,
   type EventMessage,
-  type InMemoryChannel,
-  type InMemoryTopic,
   InvalidMessageError,
   type MessageReceiver,
   MessageResult,
   type MessageSender,
   type RPCMessage,
-  RPCReceiver,
   type RPCResultMessage,
 } from '@catalyst-ts/messages-api'
+import {
+  createInMemoryChannel,
+  createInMemoryChannelSender,
+  createInMemoryTopic,
+  createMessageDispatcher,
+  createRPCMessageReceiver,
+  type InMemoryChannel,
+  type InMemoryTopic,
+} from '@catalyst-ts/messages-controller'
 import {
   createLoginPolicyFilter,
   hasRoles,
@@ -402,7 +404,7 @@ describe('Phase 0 end to end', () => {
     })
 
     requests.addReceiver(
-      RPCReceiver.toMessageReceiver<StatusRequest, RPCResultMessage>(
+      createRPCMessageReceiver<StatusRequest, RPCResultMessage>(
         {
           onProcedure: async (request) => {
             const order = await app.orders.findById(request.body.parameters.id)

@@ -1,18 +1,23 @@
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
-import type { BasicMessage } from './basic_message.ts'
-import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
-import { MessageDisposition, MessageResult } from './message_result.ts'
 import type {
+  BasicMessage,
   MessageSender,
   MessageSenderBatchOutput,
   MessageSenderFaultOutput,
   MessageSenderInput,
   MessageSenderOptions,
   MessageSenderSuccessOutput,
-} from './message_sender.ts'
-import { addTraceContextToMessage } from './trace_propagation.ts'
+} from '@catalyst-ts/messages-api'
+import {
+  addTraceContextToMessage,
+  asMessageReceiver,
+  MessageDisposition,
+  type MessageReceiver,
+  MessageResult,
+  type ReceiverFn,
+} from '@catalyst-ts/messages-api'
 
-const logger = getLibraryLogger('@catalyst-ts/messages-api')
+const logger = getLibraryLogger('@catalyst-ts/messages-controller')
 
 /**
  * A message that an {@link createInMemoryChannel} could not deliver: the last result was Error, or Fault after the last

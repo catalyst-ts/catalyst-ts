@@ -1,4 +1,5 @@
-import { type BasicMessage, MessageResult, processBatch, traceContextOf } from '@catalyst-ts/messages-api'
+import { type BasicMessage, MessageResult, traceContextOf } from '@catalyst-ts/messages-api'
+import { processBatch } from '@catalyst-ts/messages-controller'
 import { describe, expect, it } from 'vitest'
 import { awsEventSource } from './event_source.ts'
 import { fromAlbEvent, fromApiGatewayV1Event, fromApiGatewayV2Event } from './events_http.ts'

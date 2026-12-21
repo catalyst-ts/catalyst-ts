@@ -1,10 +1,13 @@
+import type {
+  DocumentEnvelope,
+  DocumentSequenceMessage,
+  MessageAttributes,
+  MessageSender,
+  MessageSenderOptions,
+} from '@catalyst-ts/messages-api'
+import { DocumentSequence, type DocumentSequenceSender } from '@catalyst-ts/messages-api'
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
-import type { DocumentEnvelope } from './document_message.ts'
-import type { DocumentSequenceMessage } from './document_sequence.ts'
-import { DocumentSequence } from './document_sequence.ts'
-import { createDocumentSequenceSender, type DocumentSequenceSender } from './document_sequence_sender.ts'
-import type { MessageAttributes } from './message_attributes.ts'
-import type { MessageSender, MessageSenderOptions } from './message_sender.ts'
+import { createDocumentSequenceSender } from './document_sequence_sender.ts'
 
 interface TestDocument {
   id: string

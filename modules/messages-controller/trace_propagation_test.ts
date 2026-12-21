@@ -1,12 +1,9 @@
+import type { BasicMessage, EventMessage } from '@catalyst-ts/messages-api'
+import { addTraceContextToMessage, ProcessingStatus, traceContextOf } from '@catalyst-ts/messages-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { afterEach, describe, expect, it } from 'vitest'
-
-import type { BasicMessage } from './basic_message.ts'
-import type { EventMessage } from './event_message.ts'
 import { createInMemoryChannel, createInMemoryChannelSender } from './in_memory_channel.ts'
-import { ProcessingStatus } from './message_result.ts'
-import { createInMemoryTopic } from './publisher.ts'
-import { addTraceContextToMessage, traceContextOf } from './trace_propagation.ts'
+import { createInMemoryTopic } from './in_memory_topic.ts'
 
 const active = { traceId: '0af7651916cd43dd8448eb211c80319c', spanId: 'b7ad6b7169203331', traceFlags: 1 }
 const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'

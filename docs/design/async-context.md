@@ -144,7 +144,7 @@ The entry points are runtime-neutral, so each runtime gets the scope with no cod
 
 - `createHttpHandler` (`http-controller`): every HTTP runtime calls it. The scope is the request id and the correlation id
   of the request (`x-request-id`, `x-correlation-id`).
-- `processBatch` (`messages-api`): every queue and topic adapter calls it. Each message has its own scope: its message
+- `processBatch` (`messages-controller`): every queue and topic adapter calls it. Each message has its own scope: its message
   id, and its `correlationId` attribute when it has one. The dead letter handler runs in the same scope.
 - `runScheduledHandler` (`runtime`): the scheduled handlers of Lambda (the id is the request id of the invocation),
   Workers and the Node scheduler (a random id) call it.

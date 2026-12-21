@@ -12,6 +12,7 @@
     "modules/logger-api",
     "modules/mcp-api",
     "modules/messages-api",
+    "modules/messages-controller",
     "modules/otel",
     "modules/principal-api",
     "modules/registry",

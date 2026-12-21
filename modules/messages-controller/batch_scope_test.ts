@@ -1,10 +1,9 @@
 import { activeEventScope, activeSignal } from '@catalyst-ts/async-context'
+import type { BasicMessage } from '@catalyst-ts/messages-api'
+import { InvalidMessageError, MessageResult } from '@catalyst-ts/messages-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it } from 'vitest'
-
-import type { BasicMessage } from './basic_message.ts'
 import { processBatch } from './batch.ts'
-import { InvalidMessageError, MessageResult } from './message_result.ts'
 
 function message(id: string, extra: Partial<BasicMessage<string, string>> = {}): BasicMessage<string, string> {
   return { messageId: id, channel: 'orders', principal: 'system', sentAt: '2026-12-20T00:00:00Z', body: id, ...extra }

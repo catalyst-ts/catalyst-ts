@@ -29,6 +29,9 @@
       "path": "modules/messages-api"
     },
     {
+      "path": "modules/messages-controller"
+    },
+    {
       "path": "modules/otel"
     },
     {

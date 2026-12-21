@@ -83,7 +83,7 @@ see the final principal:
 
 - HTTP: the `parsePrincipal` of `createHttpHandler` (`@catalyst-ts/http-controller`). It can be async, so it can call
   `enrichPrincipal`. It runs once for each request, before the filter chain.
-- Messages: the `resolvePrincipal` option of `processBatch` (`@catalyst-ts/messages-api`) and of the message handlers
+- Messages: the `resolvePrincipal` option of `processBatch` (`@catalyst-ts/messages-controller`) and of the message handlers
   of the runtime adapters. It runs for each message, in its event scope, and can be async. When it fails, the message
   fails and is retried or goes to the dead letters, as when the receiver fails.
 

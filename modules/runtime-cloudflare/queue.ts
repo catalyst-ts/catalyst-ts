@@ -1,13 +1,6 @@
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
-import {
-  type BasicMessage,
-  type BatchItemResult,
-  MessageDisposition,
-  type MessageReceiver,
-  type ProcessBatchOptions,
-  processBatch,
-  type ReceiverFn,
-} from '@catalyst-ts/messages-api'
+import { type BasicMessage, MessageDisposition, type MessageReceiver, type ReceiverFn } from '@catalyst-ts/messages-api'
+import { type BatchItemResult, type ProcessBatchOptions, processBatch } from '@catalyst-ts/messages-controller'
 import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { type FromEnv, resolveFromEnv } from './env.ts'
 import { checkEnvelope, isMarkedEnvelope } from './queue_envelope.ts'

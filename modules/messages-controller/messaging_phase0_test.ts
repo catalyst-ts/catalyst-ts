@@ -1,19 +1,26 @@
+import type {
+  BasicMessage,
+  EventMessage,
+  ExceptionMessage,
+  MessageReceiver,
+  RPCMessage,
+  RPCResultMessage,
+} from '@catalyst-ts/messages-api'
+import {
+  checkSenderOptions,
+  InvalidMessageError,
+  MessageDisposition,
+  MessageResult,
+  type MessageSender,
+  type MessageSenderInput,
+  ProcessingStatus,
+} from '@catalyst-ts/messages-api'
 import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { describe, expect, it } from 'vitest'
-
-import type { BasicMessage } from './basic_message.ts'
 import { processBatch } from './batch.ts'
 import { createMessageDispatcher } from './dispatcher.ts'
-import type { EventMessage } from './event_message.ts'
-import type { ExceptionMessage } from './exception.ts'
-import type { MessageReceiver } from './message_receiver.ts'
-import { InvalidMessageError, MessageDisposition, MessageResult, ProcessingStatus } from './message_result.ts'
-import { checkSenderOptions, type MessageSender, type MessageSenderInput } from './message_sender.ts'
-import { NotifyReceiver } from './notify_receiver.ts'
-import { createInMemoryTopic } from './publisher.ts'
-import { RemoteQueryReceiver } from './remote_query_receiver.ts'
-import type { RPCMessage, RPCResultMessage } from './rpc_pattern.ts'
-import { RPCReceiver } from './rpc_receiver.ts'
+import { createInMemoryTopic } from './in_memory_topic.ts'
+import { createNotifyMessageReceiver, createRemoteQueryMessageReceiver, createRPCMessageReceiver } from './receivers.ts'
 
 const principal: SecurityPrincipal = {
   subject: { id: 'component:default/test', type: 'System' },
@@ -74,7 +81,7 @@ describe('request-reply receivers', () => {
 
   it('sends the reply with the correlation id of the request', async () => {
     const sent: Sent = []
-    const receiver = RPCReceiver.toMessageReceiver(
+    const receiver = createRPCMessageReceiver(
       {
         onProcedure: async (request) => ({
           body: { result: (request.body.parameters.a as number) + (request.body.parameters.b as number) },
@@ -91,10 +98,7 @@ describe('request-reply receivers', () => {
 
   it('uses the message id when the request has no correlation id', async () => {
     const sent: Sent = []
-    const receiver = NotifyReceiver.toMessageReceiver(
-      { onNotify: async () => ({ body: {} as any }) },
-      recordingSender(sent),
-    )
+    const receiver = createNotifyMessageReceiver({ onNotify: async () => ({ body: {} as any }) }, recordingSender(sent))
     const request = message({}, undefined, 'm-1') as any
     await receiver.onMessage(request)
     expect(sent[0].attributes).toEqual({ correlationId: 'm-1' })
@@ -103,7 +107,7 @@ describe('request-reply receivers', () => {
   it('sends an exception with the exception type: Error for an invalid request, Fault for a failure', async () => {
     const sent: Sent = []
     const failing = (error: unknown) =>
-      RemoteQueryReceiver.toMessageReceiver(
+      createRemoteQueryMessageReceiver(
         {
           onQuery: async () => {
             throw error
@@ -134,7 +138,7 @@ describe('request-reply receivers', () => {
       sentTo.push(returnAddress)
       return recordingSender([])
     }
-    const receiver = RPCReceiver.toMessageReceiver({ onProcedure: async () => ({ body: { result: 1 } }) }, replySender)
+    const receiver = createRPCMessageReceiver({ onProcedure: async () => ({ body: { result: 1 } }) }, replySender)
 
     expect((await receiver.onMessage(rpc({ correlationId: 'c', returnAddress: 'reply-queue-7' }))).status).toBe(
       'Success',
@@ -149,7 +153,7 @@ describe('request-reply receivers', () => {
   })
 
   it('gives a Fault when the reply cannot be sent', async () => {
-    const receiver = RPCReceiver.toMessageReceiver(
+    const receiver = createRPCMessageReceiver(
       { onProcedure: async () => ({ body: { result: 1 } }) },
       recordingSender([], true),
     )

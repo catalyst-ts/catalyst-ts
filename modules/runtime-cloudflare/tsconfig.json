@@ -19,6 +19,9 @@
       "path": "../messages-api"
     },
     {
+      "path": "../messages-controller"
+    },
+    {
       "path": "../principal-api"
     },
     {

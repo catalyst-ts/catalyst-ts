@@ -1,0 +1,104 @@
+import {
+  addTraceContextToMessage,
+  asMessageReceiver,
+  type EventMessage,
+  type MessageReceiver,
+  MessageResult,
+  type MessageSenderBatchOutput,
+  type MessageSenderInput,
+  type MessageSenderOptions,
+  type MessageSenderSuccessOutput,
+  type Publisher,
+  type ReceiverFn,
+} from '@catalyst-ts/messages-api'
+
+/**
+ * The result of a delivery to one subscriber of an {@link createInMemoryTopic}.
+ */
+export interface TopicDelivery<Event> {
+  readonly event: Event
+  readonly subscriber: number
+  readonly result: MessageResult
+}
+
+/**
+ * An in-memory topic for tests and development, from {@link createInMemoryTopic}.
+ *
+ * @template Event - The event message type
+ */
+export interface InMemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage> extends Publisher<Event> {
+  readonly name: string
+  readonly deliveries: TopicDelivery<Event>[]
+  /**
+   * Adds a subscriber, and returns a function that removes it.
+   */
+  subscribe(receiver: MessageReceiver<Event> | ReceiverFn<Event>): () => void
+}
+
+/**
+ * An in-memory topic for tests and development. Each published event is delivered at once to every subscriber.
+ * The results of the deliveries are kept in `deliveries`.
+ */
+export function createInMemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage>(
+  name: string,
+  principal: Event['principal'],
+): InMemoryTopic<Event> {
+  return new MemoryTopic<Event>(name, principal)
+}
+
+class MemoryTopic<Event extends EventMessage<unknown, unknown> = EventMessage> implements InMemoryTopic<Event> {
+  readonly name: string
+  readonly #principal: Event['principal']
+  readonly #subscribers: (MessageReceiver<Event> | undefined)[] = []
+  readonly deliveries: TopicDelivery<Event>[] = []
+
+  constructor(name: string, principal: Event['principal']) {
+    this.name = name
+    this.#principal = principal
+  }
+
+  /**
+   * Adds a subscriber, and returns a function that removes it.
+   */
+  subscribe(receiver: MessageReceiver<Event> | ReceiverFn<Event>): () => void {
+    const index = this.#subscribers.push(asMessageReceiver(receiver)) - 1
+    return () => {
+      this.#subscribers[index] = undefined
+    }
+  }
+
+  async publish(
+    event: MessageSenderInput<Event>,
+    _options?: MessageSenderOptions,
+  ): Promise<MessageSenderSuccessOutput<Event>> {
+    const message = {
+      messageId: crypto.randomUUID(),
+      sentAt: new Date().toISOString(),
+      channel: this.name,
+      principal: this.#principal,
+      ...addTraceContextToMessage(event),
+    } as Event
+    for (const [subscriber, receiver] of this.#subscribers.entries()) {
+      if (receiver === undefined) continue
+      let result: MessageResult
+      try {
+        result = await receiver.onMessage(message)
+      } catch (error: unknown) {
+        result = MessageResult.fromError(error)
+      }
+      this.deliveries.push({ event: message, subscriber, result })
+    }
+    return message
+  }
+
+  async publishBatch(
+    events: MessageSenderInput<Event>[],
+    options?: MessageSenderOptions,
+  ): Promise<MessageSenderBatchOutput<Event>> {
+    const results: MessageSenderSuccessOutput<Event>[] = []
+    for (const event of events) {
+      results.push(await this.publish(event, options))
+    }
+    return { results }
+  }
+}

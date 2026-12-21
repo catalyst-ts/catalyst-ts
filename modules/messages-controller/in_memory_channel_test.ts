@@ -1,9 +1,12 @@
+import type {
+  BasicMessage,
+  MessageReceiver,
+  MessageSender,
+  MessageSenderSuccessOutput,
+} from '@catalyst-ts/messages-api'
+import { ProcessingStatus } from '@catalyst-ts/messages-api'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BasicMessage } from './basic_message.ts'
 import { createInMemoryChannel, createInMemoryChannelSender, type InMemoryChannel } from './in_memory_channel.ts'
-import type { MessageReceiver } from './message_receiver.ts'
-import { ProcessingStatus } from './message_result.ts'
-import type { MessageSender, MessageSenderSuccessOutput } from './message_sender.ts'
 
 interface TestMessageBody {
   text: string

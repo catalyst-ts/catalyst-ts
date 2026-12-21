@@ -26,7 +26,7 @@ export interface MessageReceiver<Message extends BasicMessage<unknown, unknown> 
 
 /**
  * A receiver as a plain function: the same as the `onMessage` method of a {@link MessageReceiver}. Dispatchers,
- * channels, topics and `processBatch` accept it where they accept a receiver.
+ * channels, topics and `processBatch` of `@catalyst-ts/messages-controller` accept it where they accept a receiver.
  *
  * @example
  * ```typescript

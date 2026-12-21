@@ -54,18 +54,28 @@ function direct(name) {
 const LAYERS = [
   {
     name: 'Foundation',
-    about: 'the context of an event, tracing, logging and the security principal: what every other package uses',
+    about: 'cross-cutting: the context of an event, tracing, logging and the principal, which every kind of work uses',
     packages: ['async-context', 'trace-context', 'logger-api', 'principal-api'],
   },
   {
     name: 'Models',
-    about: 'the protocols and contracts: HTTP, messaging and MCP',
+    about: 'one model for each kind of interaction: HTTP, messages and MCP',
     packages: ['http-api', 'messages-api', 'mcp-api'],
   },
   {
     name: 'Components',
     about: 'the building blocks of a service, which run the same on every runtime',
-    packages: ['filters', 'registry', 'stereotypes', 'repository', 'audit', 'cache', 'runtime', 'http-controller'],
+    packages: [
+      'filters',
+      'registry',
+      'stereotypes',
+      'repository',
+      'audit',
+      'cache',
+      'runtime',
+      'http-controller',
+      'messages-controller',
+    ],
   },
   {
     name: 'Adapters',

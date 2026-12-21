@@ -76,7 +76,7 @@ registry resolver and the cache warning for `DynamicRouter` (#24, #25), error ro
 
 Notes for Phase 1:
 
-- `processBatch()` in `messages-api` gives the ids to retry and the dead letters of a batch. `runtime-lambda` maps it to
+- `processBatch()` in `messages-controller` gives the ids to retry and the dead letters of a batch. `runtime-lambda` maps it to
   the SQS `batchItemFailures` response.
 - A runtime adapter builds an `HttpApiRequest` with `matchRoute: dispatcher.matchRoute`, runs the filter chain, and
   writes the `statusCode`, `headers` and `rawBody` of the response. The e2e test shows the chain order.

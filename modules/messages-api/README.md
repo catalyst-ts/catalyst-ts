@@ -1,16 +1,17 @@
 # @catalyst-ts/messages-api
 
-Messaging with the [Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com): command, event
-and document messages, senders and receivers, a dispatcher, request-reply, notify/acknowledge, RPC, batches with
-retry and dead letters, and in-memory channels and topics for tests.
+The message model of the [Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com): command,
+event and document messages, request-reply (RPC, remote query, notify/acknowledge), message sequences, the message
+attributes, the results of a receiver, and the interfaces of senders, receivers and publishers.
 
 ## Purpose
 
-- **Owns:** messaging: the message types, senders and receivers, the dispatcher, request-reply, notify/acknowledge, RPC,
-  batches with retry and dead letters, and in-memory channels for tests.
+- **Owns:** the message model: the message types and attributes, the results of a receiver, the interfaces of
+  senders, receivers, publishers and the request-reply receivers, and the trace context of a message.
 - **Follows:** Enterprise Integration Patterns, for the names and the behavior.
-- **Not here:** the client of a broker: the runtime adapters map SQS, SNS, EventBridge and Cloudflare Queues to these
-  types.
+- **Not here:** the implementation: the dispatcher, batch processing, the request-reply receivers and the in-memory
+  channels are in `@catalyst-ts/messages-controller`. The client of a broker: the runtime adapters map SQS, SNS,
+  EventBridge and Cloudflare Queues to these types.
 
 ## Install
 
@@ -23,32 +24,25 @@ npm install @catalyst-ts/messages-api
 ```ts
 import {
   type CommandMessage,
-  createInMemoryChannel,
-  createInMemoryChannelSender,
-  createMessageDispatcher,
+  InvalidMessageError,
+  type MessageReceiver,
   MessageResult,
 } from '@catalyst-ts/messages-api'
-import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 
 type PlaceOrder = CommandMessage<{ command: 'PlaceOrder'; parameters: { item: string } }>
 
-const service: SecurityPrincipal = {
-  subject: { id: 'orders-service', type: 'System' },
-  authentication: { id: 'boot', login: 'boot', method: 'IAM' },
-}
-
-const channel = createInMemoryChannel<PlaceOrder>('order-commands', service)
-channel.addReceiver(
-  createMessageDispatcher<PlaceOrder>().route('order-commands', async (message) => {
-    console.log('placing', message.body.parameters.item)
+// A receiver gives a result: Success acknowledges the message, Fault retries it, and Error sends it to the dead letters
+export const placeOrder: MessageReceiver<PlaceOrder> = {
+  onMessage: async (message) => {
+    if (message.body.parameters.item === '') {
+      throw new InvalidMessageError('The order has no item')
+    }
     return MessageResult.success()
-  }),
-)
-
-await createInMemoryChannelSender(channel).sendMessage({
-  body: { command: 'PlaceOrder', parameters: { item: 'book' } },
-})
+  },
+}
 ```
+
+See `@catalyst-ts/messages-controller` for the dispatcher, the batch processing and the in-memory channels.
 
 ## More
 

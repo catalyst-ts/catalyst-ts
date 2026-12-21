@@ -10,12 +10,6 @@
   "exclude": ["*_test.ts", "dist"],
   "references": [
     {
-      "path": "../async-context"
-    },
-    {
-      "path": "../logger-api"
-    },
-    {
       "path": "../principal-api"
     },
     {

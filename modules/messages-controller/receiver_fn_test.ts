@@ -1,13 +1,10 @@
+import type { BasicMessage, EventMessage } from '@catalyst-ts/messages-api'
+import { asMessageReceiver, type MessageReceiver, MessageResult } from '@catalyst-ts/messages-api'
 import { describe, expect, it } from 'vitest'
-
-import type { BasicMessage } from './basic_message.ts'
 import { processBatch } from './batch.ts'
 import { createMessageDispatcher } from './dispatcher.ts'
-import type { EventMessage } from './event_message.ts'
 import { createInMemoryChannel, createInMemoryChannelSender } from './in_memory_channel.ts'
-import { asMessageReceiver, type MessageReceiver } from './message_receiver.ts'
-import { MessageResult } from './message_result.ts'
-import { createInMemoryTopic } from './publisher.ts'
+import { createInMemoryTopic } from './in_memory_topic.ts'
 
 type Message = BasicMessage<string, string>
 

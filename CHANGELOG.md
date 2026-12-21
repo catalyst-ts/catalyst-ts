@@ -187,6 +187,14 @@ version. Breaking changes start with **Breaking:**.
   a transport-neutral model with helpers, like `http-api`, `messages-api` and `mcp-api`. Change the imports to
   `@catalyst-ts/principal-api`. The types and functions keep their names, `SecurityPrincipal` too. The entries above
   that start with `security-principal` are about this package.
+- messages-api, messages-controller: **Breaking:** `messages-api` holds only the message model: the message types and
+  attributes, the results, the interfaces of senders, receivers and publishers, `DocumentSequence` and the trace context
+  of a message. The implementation is in the new package `@catalyst-ts/messages-controller`: `processBatch`,
+  `createMessageDispatcher`, `createInMemoryChannel`, `createInMemoryChannelSender`, `createInMemoryTopic` and
+  `createDocumentSequenceSender`. Import them from `@catalyst-ts/messages-controller`.
+  `RPCReceiver.toMessageReceiver(receiver, sender)` is now `createRPCMessageReceiver(receiver, sender)`, and the same
+  for `createRemoteQueryMessageReceiver`, `createNotifyMessageReceiver` and `createDocumentSequenceMessageReceiver`.
+  `messages-api` no longer depends on `async-context` and `logger-api`.
 
 ## [0.6.0] - 2026-12-20
 

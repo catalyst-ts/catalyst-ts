@@ -41,6 +41,7 @@ flowchart TD
     cache["cache"]
     filters["filters"]
     http_controller["http-controller"]
+    messages_controller["messages-controller"]
     registry["registry"]
     repository["repository"]
     runtime["runtime"]
@@ -67,18 +68,21 @@ flowchart TD
   http_controller --> logger_api
   logger_api --> trace_context
   mcp_api --> principal_api
-  messages_api --> logger_api
   messages_api --> principal_api
+  messages_api --> trace_context
+  messages_controller --> logger_api
+  messages_controller --> messages_api
   otel --> http_api
+  otel --> logger_api
   otel --> messages_api
   registry --> logger_api
   repository --> logger_api
   runtime --> async_context
   runtime_cloudflare --> http_api
-  runtime_cloudflare --> messages_api
+  runtime_cloudflare --> messages_controller
   runtime_cloudflare --> runtime
   runtime_lambda --> http_api
-  runtime_lambda --> messages_api
+  runtime_lambda --> messages_controller
   runtime_lambda --> runtime
   runtime_node --> http_api
   runtime_node --> logger_api
@@ -87,32 +91,33 @@ flowchart TD
   trace_context --> async_context
 ```
 
-1. **Foundation:** the context of an event, tracing, logging and the security principal: what every other package uses.
-2. **Models:** the protocols and contracts: HTTP, messaging and MCP.
+1. **Foundation:** cross-cutting: the context of an event, tracing, logging and the principal, which every kind of work uses.
+2. **Models:** one model for each kind of interaction: HTTP, messages and MCP.
 3. **Components:** the building blocks of a service, which run the same on every runtime.
 4. **Adapters:** the connections to a platform or to an external API.
 
-| Package                                               | Layer         | Depends on (all direct dependencies)                                                  | Used by                                                                                                                                         |
-| ----------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`async-context`](../modules/async-context)           | 1. Foundation | –                                                                                     | `audit`, `http-controller`, `logger-api`, `messages-api`, `registry`, `runtime`, `trace-context`                                                |
-| [`logger-api`](../modules/logger-api)                 | 1. Foundation | `async-context`, `trace-context`                                                      | `audit`, `filters`, `http-controller`, `messages-api`, `otel`, `registry`, `repository`, `runtime-cloudflare`, `runtime-lambda`, `runtime-node` |
-| [`principal-api`](../modules/principal-api)           | 1. Foundation | –                                                                                     | `http-api`, `http-controller`, `mcp-api`, `messages-api`, `runtime-cloudflare`, `runtime-lambda`                                                |
-| [`trace-context`](../modules/trace-context)           | 1. Foundation | `async-context`                                                                       | `audit`, `http-api`, `http-controller`, `logger-api`, `messages-api`, `otel`, `runtime-cloudflare`                                              |
-| [`http-api`](../modules/http-api)                     | 2. Models     | `principal-api`, `trace-context`                                                      | `http-controller`, `otel`, `runtime-cloudflare`, `runtime-lambda`, `runtime-node`                                                               |
-| [`mcp-api`](../modules/mcp-api)                       | 2. Models     | `principal-api`                                                                       | –                                                                                                                                               |
-| [`messages-api`](../modules/messages-api)             | 2. Models     | `async-context`, `logger-api`, `principal-api`, `trace-context`                       | `otel`, `runtime-cloudflare`, `runtime-lambda`                                                                                                  |
-| [`audit`](../modules/audit)                           | 3. Components | `async-context`, `logger-api`, `trace-context`                                        | –                                                                                                                                               |
-| [`cache`](../modules/cache)                           | 3. Components | –                                                                                     | –                                                                                                                                               |
-| [`filters`](../modules/filters)                       | 3. Components | `logger-api`                                                                          | –                                                                                                                                               |
-| [`http-controller`](../modules/http-controller)       | 3. Components | `async-context`, `http-api`, `logger-api`, `principal-api`, `trace-context`           | –                                                                                                                                               |
-| [`registry`](../modules/registry)                     | 3. Components | `async-context`, `logger-api`                                                         | `stereotypes`                                                                                                                                   |
-| [`repository`](../modules/repository)                 | 3. Components | `logger-api`                                                                          | –                                                                                                                                               |
-| [`runtime`](../modules/runtime)                       | 3. Components | `async-context`                                                                       | `runtime-cloudflare`, `runtime-lambda`, `runtime-node`                                                                                          |
-| [`stereotypes`](../modules/stereotypes)               | 3. Components | `registry`                                                                            | –                                                                                                                                               |
-| [`otel`](../modules/otel)                             | 4. Adapters   | `http-api`, `logger-api`, `messages-api`, `trace-context`                             | –                                                                                                                                               |
-| [`runtime-cloudflare`](../modules/runtime-cloudflare) | 4. Adapters   | `http-api`, `logger-api`, `messages-api`, `principal-api`, `runtime`, `trace-context` | –                                                                                                                                               |
-| [`runtime-lambda`](../modules/runtime-lambda)         | 4. Adapters   | `http-api`, `logger-api`, `messages-api`, `principal-api`, `runtime`                  | –                                                                                                                                               |
-| [`runtime-node`](../modules/runtime-node)             | 4. Adapters   | `http-api`, `logger-api`, `runtime`                                                   | –                                                                                                                                               |
+| Package                                                 | Layer         | Depends on (all direct dependencies)                                                                         | Used by                                                                                                                                                |
+| ------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`async-context`](../modules/async-context)             | 1. Foundation | –                                                                                                            | `audit`, `http-controller`, `logger-api`, `messages-controller`, `registry`, `runtime`, `trace-context`                                                |
+| [`logger-api`](../modules/logger-api)                   | 1. Foundation | `async-context`, `trace-context`                                                                             | `audit`, `filters`, `http-controller`, `messages-controller`, `otel`, `registry`, `repository`, `runtime-cloudflare`, `runtime-lambda`, `runtime-node` |
+| [`principal-api`](../modules/principal-api)             | 1. Foundation | –                                                                                                            | `http-api`, `http-controller`, `mcp-api`, `messages-api`, `messages-controller`, `runtime-cloudflare`, `runtime-lambda`                                |
+| [`trace-context`](../modules/trace-context)             | 1. Foundation | `async-context`                                                                                              | `audit`, `http-api`, `http-controller`, `logger-api`, `messages-api`, `messages-controller`, `otel`, `runtime-cloudflare`                              |
+| [`http-api`](../modules/http-api)                       | 2. Models     | `principal-api`, `trace-context`                                                                             | `http-controller`, `otel`, `runtime-cloudflare`, `runtime-lambda`, `runtime-node`                                                                      |
+| [`mcp-api`](../modules/mcp-api)                         | 2. Models     | `principal-api`                                                                                              | –                                                                                                                                                      |
+| [`messages-api`](../modules/messages-api)               | 2. Models     | `principal-api`, `trace-context`                                                                             | `messages-controller`, `otel`, `runtime-cloudflare`, `runtime-lambda`                                                                                  |
+| [`audit`](../modules/audit)                             | 3. Components | `async-context`, `logger-api`, `trace-context`                                                               | –                                                                                                                                                      |
+| [`cache`](../modules/cache)                             | 3. Components | –                                                                                                            | –                                                                                                                                                      |
+| [`filters`](../modules/filters)                         | 3. Components | `logger-api`                                                                                                 | –                                                                                                                                                      |
+| [`http-controller`](../modules/http-controller)         | 3. Components | `async-context`, `http-api`, `logger-api`, `principal-api`, `trace-context`                                  | –                                                                                                                                                      |
+| [`messages-controller`](../modules/messages-controller) | 3. Components | `async-context`, `logger-api`, `messages-api`, `principal-api`, `trace-context`                              | `runtime-cloudflare`, `runtime-lambda`                                                                                                                 |
+| [`registry`](../modules/registry)                       | 3. Components | `async-context`, `logger-api`                                                                                | `stereotypes`                                                                                                                                          |
+| [`repository`](../modules/repository)                   | 3. Components | `logger-api`                                                                                                 | –                                                                                                                                                      |
+| [`runtime`](../modules/runtime)                         | 3. Components | `async-context`                                                                                              | `runtime-cloudflare`, `runtime-lambda`, `runtime-node`                                                                                                 |
+| [`stereotypes`](../modules/stereotypes)                 | 3. Components | `registry`                                                                                                   | –                                                                                                                                                      |
+| [`otel`](../modules/otel)                               | 4. Adapters   | `http-api`, `logger-api`, `messages-api`, `trace-context`                                                    | –                                                                                                                                                      |
+| [`runtime-cloudflare`](../modules/runtime-cloudflare)   | 4. Adapters   | `http-api`, `logger-api`, `messages-api`, `messages-controller`, `principal-api`, `runtime`, `trace-context` | –                                                                                                                                                      |
+| [`runtime-lambda`](../modules/runtime-lambda)           | 4. Adapters   | `http-api`, `logger-api`, `messages-api`, `messages-controller`, `principal-api`, `runtime`                  | –                                                                                                                                                      |
+| [`runtime-node`](../modules/runtime-node)               | 4. Adapters   | `http-api`, `logger-api`, `runtime`                                                                          | –                                                                                                                                                      |
 
 ### What each package follows
 
@@ -127,6 +132,7 @@ The `Follows` line of the Purpose section of each README: what makes the package
 - [`logger-api`](../modules/logger-api#purpose): the OpenTelemetry Log Data Model.
 - [`mcp-api`](../modules/mcp-api#purpose): the Model Context Protocol specification.
 - [`messages-api`](../modules/messages-api#purpose): Enterprise Integration Patterns, for the names and the behavior.
+- [`messages-controller`](../modules/messages-controller#purpose): Enterprise Integration Patterns: Message Dispatcher, Request-Reply, Message Sequence, Invalid Message Channel.
 - [`otel`](../modules/otel#purpose): the OpenTelemetry API and its semantic conventions.
 - [`principal-api`](../modules/principal-api#purpose): a principal model that does not depend on the method. Each mapper follows its method: the JWT and OIDC claims (RFC 7519, OpenID Connect), RFC 8693 for the actor, the SAML 2.0 assertion, and the IAM caller identity and client certificates in the runtime adapters.
 - [`registry`](../modules/registry#purpose): no external standard. The optional field decorators follow TC39 decorators.

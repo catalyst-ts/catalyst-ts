@@ -3,6 +3,8 @@
  *
  * Technology-neutral messaging types that follow the patterns of Enterprise Integration Patterns (Gregor Hohpe and
  * Bobby Woolf, https://www.enterpriseintegrationpatterns.com). The names in this module use the names in the book.
+ * The implementation (the dispatcher, batch processing, the request-reply receivers and the in-memory channels) is in
+ * `@catalyst-ts/messages-controller`.
  *
  * | Enterprise Integration Pattern    | catalyst                                                           |
  * | --------------------------------- | ------------------------------------------------------------------ |
@@ -19,13 +21,11 @@
  * | Format Indicator                  | `FormatIndicatorAttributes`                                        |
  * | Claim Check                       | `ClaimCheckStore`                                                  |
  * | Event-Driven Consumer             | `MessageReceiver`                                                  |
- * | Message Dispatcher                | `createMessageDispatcher`                                                |
- * | Publish-Subscribe Channel         | `Publisher`, `createInMemoryTopic`                                       |
- * | Invalid Message Channel           | Error results, `InvalidMessageError`, `processBatch` dead letters  |
+ * | Publish-Subscribe Channel         | `Publisher`                                                        |
+ * | Invalid Message Channel           | Error results, `InvalidMessageError`                               |
  *
  * Results decide what the channel does with a message: Success and Skipped acknowledge it, Fault retries it, and
- * Error sends it to the dead letter (invalid message) channel at once. `processBatch` applies this to a batch and
- * reports the messages to retry (partial batch failure).
+ * Error sends it to the dead letter (invalid message) channel at once.
  *
  * A request of a Request-Reply type goes to one replier. The replier sends the reply, or an `ExceptionMessage`, to the
  * Return Address, with the Correlation Identifier of the request. To inform many receivers without a reply, send an
@@ -33,17 +33,14 @@
  */
 
 export * from './basic_message.ts'
-export * from './batch.ts'
 export * from './claim_check_store.ts'
 export * from './command_message.ts'
-export * from './dispatcher.ts'
 export * from './document_message.ts'
 export * from './document_sequence.ts'
 export * from './document_sequence_receiver.ts'
 export * from './document_sequence_sender.ts'
 export * from './event_message.ts'
 export * from './exception.ts'
-export * from './in_memory_channel.ts'
 export * from './message_attributes.ts'
 export * from './message_receiver.ts'
 export * from './message_result.ts'

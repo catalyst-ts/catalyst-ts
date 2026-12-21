@@ -1,9 +1,5 @@
-import {
-  type BasicMessage,
-  type BatchResult,
-  type MessageAttributes,
-  MessageDisposition,
-} from '@catalyst-ts/messages-api'
+import { type BasicMessage, type MessageAttributes, MessageDisposition } from '@catalyst-ts/messages-api'
+import type { BatchResult } from '@catalyst-ts/messages-controller'
 import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import type { ScheduledEvent } from '@catalyst-ts/runtime'
 import type { EventBridgeEvent, SNSEvent, SNSEventRecord, SQSBatchResponse, SQSEvent, SQSRecord } from 'aws-lambda'

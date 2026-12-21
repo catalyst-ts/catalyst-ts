@@ -115,9 +115,6 @@ tool name. So no controller package depends on `stereotypes`.
 These need new package names on npm, so they wait:
 
 - A `health` package, with the health model, `aggregateHealth` and the health check filter, out of `repository`.
-- `messages-api` becomes `messaging`: it holds the EIP implementation (dispatcher, channels, `processBatch`), not
-  only a contract. The `-api` suffix is for a contract: types, interfaces, a global provider with a no-op default, and
-  pure functions.
 - `repository` becomes `repository-api` when the first database adapter comes.
 - A `logger` package, with a provider for `logger-api` that writes structured JSON to the console, on every runtime.
   Today an application without OpenTelemetry must write its own provider. The runtime adapters give a preset for their

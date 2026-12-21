@@ -12,12 +12,11 @@ import { createErrorFilter, createHttpDispatcher, createHttpHandler, HttpError }
 import {
   type BasicMessage,
   type CommandMessage,
-  createMessageDispatcher,
   InvalidMessageError,
-  type MessageDispatcher,
   MessageResult,
   type MessageSender,
 } from '@catalyst-ts/messages-api'
+import { createMessageDispatcher, type MessageDispatcher } from '@catalyst-ts/messages-controller'
 import { Controller, mappedRoutes, mapping } from '@catalyst-ts/stereotypes'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 

@@ -1,0 +1,41 @@
+{
+  "name": "@catalyst-ts/messages-controller",
+  "version": "0.6.0",
+  "description": "Message dispatcher, batch processing with partial failures, request-reply receivers, document sequences and in-memory channels",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "catalyst-source": "./mod.ts",
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "*.ts",
+    "!*_test.ts"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/catalyst-ts/catalyst-ts.git",
+    "directory": "modules/messages-controller"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@catalyst-ts/async-context": "^0.6.0",
+    "@catalyst-ts/logger-api": "^0.6.0",
+    "@catalyst-ts/messages-api": "^0.6.0",
+    "@catalyst-ts/principal-api": "^0.6.0",
+    "@catalyst-ts/trace-context": "^0.6.0"
+  }
+}

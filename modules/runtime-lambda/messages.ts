@@ -1,13 +1,6 @@
 import { getLibraryLogger } from '@catalyst-ts/logger-api'
-import {
-  type BasicMessage,
-  type BatchResult,
-  MessageDisposition,
-  type MessageReceiver,
-  type ProcessBatchOptions,
-  processBatch,
-  type ReceiverFn,
-} from '@catalyst-ts/messages-api'
+import { type BasicMessage, MessageDisposition, type MessageReceiver, type ReceiverFn } from '@catalyst-ts/messages-api'
+import { type BatchResult, type ProcessBatchOptions, processBatch } from '@catalyst-ts/messages-controller'
 import type { SecurityPrincipal } from '@catalyst-ts/principal-api'
 import { runScheduledHandler, type ScheduledHandler } from '@catalyst-ts/runtime'
 import type { Context, EventBridgeEvent, SNSEvent, SQSBatchResponse, SQSEvent } from 'aws-lambda'

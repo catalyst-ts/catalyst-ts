@@ -1,10 +1,15 @@
 import { type EventScope, runInEventScope } from '@catalyst-ts/async-context'
+import type { BasicMessage } from '@catalyst-ts/messages-api'
+import {
+  asMessageReceiver,
+  MessageDisposition,
+  type MessageReceiver,
+  MessageResult,
+  ProcessingStatus,
+  type ReceiverFn,
+  traceContextOf,
+} from '@catalyst-ts/messages-api'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
-
-import type { BasicMessage } from './basic_message.ts'
-import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
-import { MessageDisposition, MessageResult, ProcessingStatus } from './message_result.ts'
-import { traceContextOf } from './trace_propagation.ts'
 
 /**
  * The result of one message of a batch.

@@ -1,8 +1,7 @@
+import type { DocumentSequenceMessage } from '@catalyst-ts/messages-api'
+import { ProcessingStatus } from '@catalyst-ts/messages-api'
 import { describe, expect, it } from 'vitest'
-
-import { DocumentSequenceReceiver } from './document_sequence_receiver.ts'
-import type { DocumentSequenceMessage } from './document_sequence.ts'
-import { ProcessingStatus } from './message_result.ts'
+import { createDocumentSequenceMessageReceiver } from './receivers.ts'
 
 function message(sequenceIndex: number, sequenceLength: number): DocumentSequenceMessage {
   return {
@@ -11,10 +10,10 @@ function message(sequenceIndex: number, sequenceLength: number): DocumentSequenc
   } as unknown as DocumentSequenceMessage
 }
 
-describe('DocumentSequenceReceiver.toMessageReceiver', () => {
+describe('createDocumentSequenceMessageReceiver', () => {
   it('should call onSequenceStart on the first message and onSequenceEnd on the last message', async () => {
     const calls: string[] = []
-    const receiver = DocumentSequenceReceiver.toMessageReceiver({
+    const receiver = createDocumentSequenceMessageReceiver({
       onSequenceStart: async () => {
         calls.push('start')
       },
@@ -36,7 +35,7 @@ describe('DocumentSequenceReceiver.toMessageReceiver', () => {
 
   it('should call both start and end for a sequence of one message', async () => {
     const calls: string[] = []
-    const receiver = DocumentSequenceReceiver.toMessageReceiver({
+    const receiver = createDocumentSequenceMessageReceiver({
       onSequenceStart: async () => {
         calls.push('start')
       },

@@ -1,6 +1,5 @@
-import type { BasicMessage } from './basic_message.ts'
-import { asMessageReceiver, type MessageReceiver, type ReceiverFn } from './message_receiver.ts'
-import { MessageResult } from './message_result.ts'
+import type { BasicMessage } from '@catalyst-ts/messages-api'
+import { asMessageReceiver, type MessageReceiver, MessageResult, type ReceiverFn } from '@catalyst-ts/messages-api'
 
 /**
  * Options for {@link createMessageDispatcher}.
