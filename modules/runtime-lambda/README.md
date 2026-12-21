@@ -69,7 +69,9 @@ console.log(await handler(sqsEvent('order-commands', [{ body: { orderId: 'o-1' }
 
 `parseLambdaPrincipal(event)` gives the principal that API Gateway or a Function URL verified: the claims of a JWT or
 Cognito authorizer, a Lambda authorizer, an IAM caller (SigV4), or a client certificate (mutual TLS). It does no check
-of its own. Give it to `createHttpHandler` as `parsePrincipal`, which gets the Lambda event in its context:
+of its own. The login is the `sub` of the token, the IAM ARN or the certificate subject DN; select other ids with the
+`login`, `subjectId` and `authenticationId` options. Give it to `createHttpHandler` as `parsePrincipal`, which gets the
+Lambda event in its context:
 
 ```ts
 import { createHttpDispatcher, createHttpHandler } from '@catalyst-ts/http-controller'

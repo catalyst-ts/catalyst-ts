@@ -17,7 +17,7 @@ import { RPCReceiver } from './rpc_receiver.ts'
 
 const principal: SecurityPrincipal = {
   subject: { id: 'component:default/test', type: 'System' },
-  authentication: { id: 'test', method: 'IAM' },
+  authentication: { id: 'test', login: 'test', method: 'IAM' },
 }
 
 function message<Body>(

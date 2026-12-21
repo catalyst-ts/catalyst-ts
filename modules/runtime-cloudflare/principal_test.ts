@@ -25,6 +25,7 @@ describe('parseWorkerPrincipal', () => {
       subject: { id: 'CN=orders.internal', type: 'System' },
       authentication: {
         id: 'ab12',
+        login: 'CN=orders.internal',
         method: 'mTLS',
         issuer: 'CN=Example CA',
         issuedAt: new Date('2026-01-01T00:00:00Z'),
@@ -39,6 +40,8 @@ describe('parseWorkerPrincipal', () => {
       },
     })
     expect(isSecurityPrincipal(principal)).toBe(true)
+    const mapped = parseWorkerPrincipal(withCertificate(verified), { authenticationId: 'serialNumber' })
+    expect(mapped?.authentication.id).toBe('0102')
   })
 
   it('gives undefined without a certificate, or for a certificate that did not pass the check', () => {

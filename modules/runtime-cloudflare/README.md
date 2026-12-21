@@ -72,7 +72,8 @@ A message with an Error result, or a body that `parseBody` rejects, cannot succe
 
 `parseWorkerPrincipal(request)` gives the principal of a client certificate that Cloudflare verified (mutual TLS,
 from `request.cf.tlsClientAuth`). Give it to `createHttpHandler` as `parsePrincipal`, which gets the request in its
-context: `parsePrincipal: (_headers, { request }) => parseWorkerPrincipal(request)`.
+context: `parsePrincipal: (_headers, { request }) => parseWorkerPrincipal(request)`. The login is the subject DN of the
+certificate; select other ids with the second argument, for example `{ subjectId: 'fingerprintSHA256' }`.
 
 `parseAccessPrincipal(claims)` builds the principal of a Cloudflare Access token, a user or a service token. Verify
 the `Cf-Access-Jwt-Assertion` header first, with the keys of your Access team domain: a request can reach a Worker

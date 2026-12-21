@@ -55,12 +55,13 @@ export type IdentityDetails = Record<string, unknown>
  */
 export interface Identity<Details = IdentityDetails> {
   /**
-   * Unique identifier for this identity within its type context. Should be immutable and suitable
-   * for logging/auditing. See Authentication.id for a description of the distinction between
-   * these two fields.
+   * The id of this identity in your application, for example an employee number for a user, or the catalog name of a
+   * service. It is a string, and this package gives it no format. The mappers set it to the login of the
+   * authentication; select another claim with the `subjectId` option of a mapper (see `IdMapping`), or map the
+   * login to your own id with `enrichPrincipal`. Use it for access decisions, logs and audit records.
    *
-   * @example "987667612" - Employee ID for users
-   * @example "payment-service" - Service name for microservices
+   * @example "987667612" - An employee number
+   * @example "component:orders/order-api" - The catalog name of a service
    */
   readonly id: string
 
@@ -97,23 +98,23 @@ export type AuthenticationDetails = Record<string, unknown>
  */
 export interface Authentication<Details = AuthenticationDetails> {
   /**
-   * Unique credential identifier, representing the identity's authentication context.
-   * In some cases the same person could have multiple login accounts (authorization),
-   * but they both refer to the same person (subject). An example would be where a
-   * person has:
-   *  - Subject.id: employee id
-   *  - Authentication.id: login username
-   *
-   * So the distinction is that the Subject.id represents the unique identifier for
-   * a person within the organization and the Authentication.id represents the id
-   * associated with the specific authentication method.
-   *
-   * Common values:
-   * - IAM: "arn:aws:iam::123456789012:role/Admin"
-   * - OIDC: "client-id-123456"
-   * - Basic: "johndoe"
+   * The id of this authentication: the session or the credential, for example the `jti` or `sid` of a token, the
+   * `SessionIndex` of a SAML assertion, an access key id, or the serial number of a certificate. Use it to revoke a
+   * session or to find the audit records of one session. When the method has no such id, it is the login. It is a
+   * string, and this package gives it no format.
    */
   readonly id: string
+
+  /**
+   * The id that the issuer gave to the identity that logged in, for example the `sub` of a token, the `NameID` of a SAML
+   * assertion, the ARN of an IAM caller, or the subject DN of a client certificate. The login is unique only for one
+   * issuer: the login and the `issuer` together (`login@issuer`) identify who logged in. One subject can have
+   * more than one login. It is a string, and this package gives it no format.
+   *
+   * @example "jdoe@EXAMPLE.ORG" - A Kerberos principal name
+   * @example "spiffe://prod.example.org/ns/orders/sa/order-api" - A SPIFFE ID of a service
+   */
+  readonly login: string
 
   /**
    * The protocol or mechanism used to verify the identity.
@@ -123,8 +124,8 @@ export interface Authentication<Details = AuthenticationDetails> {
 
   /**
    * The party that verified the identity: the `iss` of a token, the issuer of a SAML assertion, the issuer of a client
-   * certificate, or the AWS account of an IAM caller. The subject id is unique only for one issuer, so with more than
-   * one issuer, compare the issuer and the subject id together.
+   * certificate, or the AWS account of an IAM caller. The login is unique only for one issuer, so with more than one
+   * issuer, compare the issuer and the login together.
    */
   readonly issuer?: string
 

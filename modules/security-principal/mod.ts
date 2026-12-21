@@ -1,6 +1,7 @@
 export * from './enrich.ts'
 export * from './filter.ts'
 export * from './guards.ts'
+export * from './ids.ts'
 export * from './log_safe.ts'
 export * from './parse.ts'
 export * from './policy.ts'

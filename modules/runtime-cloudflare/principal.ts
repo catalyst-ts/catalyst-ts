@@ -1,6 +1,8 @@
 import {
   AuthenticationMethod,
   IdentityType,
+  type IdMapping,
+  mapIds,
   type ParseJwtPrincipalOptions,
   type PrincipalClaims,
   parseJwtPrincipal,
@@ -19,7 +21,9 @@ const date = (value: unknown): Date | undefined => {
 
 /**
  * Gives the principal of a client certificate that Cloudflare verified (mutual TLS), from `request.cf.tlsClientAuth`.
- * The subject DN of the certificate is a System subject, and the issuer is the issuer DN. A request without a
+ * The login is the subject DN of the certificate, a System subject, and the issuer is the issuer DN. The authentication
+ * id is the SHA-256 fingerprint. Select other ids with `ids`: a selector name is a field of the principal claims
+ * (`subjectDN`, `issuerDN`, `serialNumber` or `fingerprintSHA256`). A request without a
  * certificate, or with a certificate that did not pass the check, gives `undefined`: block such requests with a WAF
  * rule, as the Cloudflare mTLS documentation says.
  *
@@ -32,9 +36,10 @@ const date = (value: unknown): Date | undefined => {
  * ```
  *
  * @param request - The request of the `fetch` handler
+ * @param ids - The id selectors
  * @returns The principal, or `undefined` when there is no verified client certificate
  */
-export function parseWorkerPrincipal(request: Request): SecurityPrincipal | undefined {
+export function parseWorkerPrincipal(request: Request, ids?: IdMapping): SecurityPrincipal | undefined {
   const auth = fields(fields((request as { cf?: unknown }).cf)?.tlsClientAuth)
   if (auth === undefined || auth.certPresented !== '1' || auth.certVerified !== 'SUCCESS' || auth.certRevoked === '1') {
     return undefined
@@ -56,10 +61,11 @@ export function parseWorkerPrincipal(request: Request): SecurityPrincipal | unde
       fingerprintSHA256: fingerprint,
     }).filter(([, value]) => value !== undefined),
   )
-  return {
+  const principal: SecurityPrincipal = {
     subject: { id: subject, type: IdentityType.System },
     authentication: {
       id: fingerprint ?? serial ?? subject,
+      login: subject,
       method: AuthenticationMethod.mTLS,
       ...(issuer === undefined ? {} : { issuer }),
       ...(issuedAt === undefined ? {} : { issuedAt }),
@@ -68,6 +74,7 @@ export function parseWorkerPrincipal(request: Request): SecurityPrincipal | unde
     roles: [],
     claims,
   }
+  return mapIds(principal, ids)
 }
 
 /**
@@ -76,8 +83,10 @@ export function parseWorkerPrincipal(request: Request): SecurityPrincipal | unde
  * `aud` first, because a request can reach a Worker without Access, for example on `workers.dev`.
  *
  * - A user token has a `sub`: the subject is a User, through `parseJwtPrincipal`, with the `email` as a detail.
- * - A service token has an empty `sub` and a `common_name` (the client id of the service token): the subject is a
- *   System with that id.
+ * - A service token has an empty `sub` and a `common_name` (the client id of the service token): the login is that id,
+ *   and the subject is a System.
+ *
+ * The id selectors of the options apply to the claims of both.
  *
  * @example
  * ```ts
@@ -86,7 +95,7 @@ export function parseWorkerPrincipal(request: Request): SecurityPrincipal | unde
  * ```
  *
  * @param claims - The verified claims of the Access token
- * @param options - The role claims, the system rule and the copied claims
+ * @param options - The ids, the role claims, the system rule and the copied claims
  * @returns The principal
  * @throws {Error} The claims have neither a `sub` nor a `common_name`
  */

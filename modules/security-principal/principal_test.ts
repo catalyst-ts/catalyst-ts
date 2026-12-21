@@ -17,6 +17,7 @@ import {
   isSecurityPrincipal,
   isSystem,
   isUser,
+  mapIds,
   parseJwtPrincipal,
   parseSamlPrincipal,
   parseServiceInfo,
@@ -33,6 +34,7 @@ const user: SecurityPrincipal = {
   subject: { id: 'alice', type: IdentityType.User, details: { email: 'alice@example.com' } },
   authentication: {
     id: 'token-1',
+    login: 'alice',
     method: AuthenticationMethod.OIDC,
     issuedAt: new Date('2026-01-01T00:00:00Z'),
     expiresAt: new Date('2026-01-01T01:00:00Z'),
@@ -48,7 +50,7 @@ const impersonated: SecurityPrincipal = {
 
 const system: SecurityPrincipal = {
   subject: { id: 'component:orders/order-api', type: IdentityType.System },
-  authentication: { id: 'role', method: AuthenticationMethod.IAM },
+  authentication: { id: 'role', login: 'role', method: AuthenticationMethod.IAM },
 }
 
 describe('guards', () => {
@@ -100,16 +102,21 @@ describe('ServiceInfo', () => {
 })
 
 describe('toLogSafePrincipal', () => {
-  it('keeps ids, types, method, times and roles only', () => {
+  it('keeps ids, types, login, method, times and roles only', () => {
     expect(toLogSafePrincipal(impersonated)).toEqual({
       subject: { id: 'alice', type: 'User' },
       actor: { id: 'support-bob', type: 'User' },
-      authentication: { method: 'OIDC', issuedAt: '2026-01-01T00:00:00.000Z', expiresAt: '2026-01-01T01:00:00.000Z' },
+      authentication: {
+        method: 'OIDC',
+        login: 'alice',
+        issuedAt: '2026-01-01T00:00:00.000Z',
+        expiresAt: '2026-01-01T01:00:00.000Z',
+      },
       roles: ['admin', 'reader'],
     })
     expect(toLogSafePrincipal(system)).toEqual({
       subject: { id: 'component:orders/order-api', type: 'System' },
-      authentication: { method: 'IAM' },
+      authentication: { method: 'IAM', login: 'role' },
     })
     expect(toLogSafePrincipal(undefined)).toBeUndefined()
     expect(JSON.stringify(toLogSafePrincipal(user))).not.toContain('alice@example.com')
@@ -135,6 +142,7 @@ describe('parseJwtPrincipal', () => {
       subject: { id: 'alice', type: 'User' },
       authentication: {
         id: 'id-1',
+        login: 'alice',
         method: 'OIDC',
         issuer: 'https://login.example.com',
         issuedAt: new Date('2026-01-01T00:00:00Z'),
@@ -167,8 +175,30 @@ describe('parseJwtPrincipal', () => {
     expect(isDelegated(principal)).toBe(true)
   })
 
-  it('needs a subject', () => {
+  it('needs a login', () => {
     expect(() => parseJwtPrincipal({ email: 'a@example.com' })).toThrow("Invalid claims: missing 'sub'")
+    expect(() => parseJwtPrincipal({ sub: 'a' }, { login: 'upn' })).toThrow("Invalid claims: missing 'upn'")
+    expect(() => parseJwtPrincipal({ sub: 'a' }, { login: () => undefined })).toThrow('Invalid claims: no login')
+  })
+
+  it('selects the ids with the claims and the rules of the organization', () => {
+    const claims = { iss: 'https://login.example.org', sub: 'x1', upn: 'jdoe@EXAMPLE.ORG', employee_id: '987667612' }
+    const principal = parseJwtPrincipal(claims, { login: 'upn', subjectId: 'employee_id' })
+    expect(principal.subject.id).toBe('987667612')
+    expect(principal.authentication).toMatchObject({ id: 'jdoe@EXAMPLE.ORG', login: 'jdoe@EXAMPLE.ORG' })
+
+    // A function, for a rule that no single claim gives
+    const realm = parseJwtPrincipal(claims, {
+      login: (c) => `${String(c.sub)}@${new URL(String(c.iss)).host}`,
+      authenticationId: () => 'session-9',
+    })
+    expect(realm.subject.id).toBe('x1@login.example.org')
+    expect(realm.authentication).toMatchObject({ id: 'session-9', login: 'x1@login.example.org' })
+
+    // A claim that is empty or not a string gives no id; a list gives its first value
+    expect(parseJwtPrincipal({ sub: 'a', alt: '' }, { subjectId: 'alt' }).subject.id).toBe('a')
+    expect(parseJwtPrincipal({ sub: 'a', alt: 7 }, { subjectId: 'alt' }).subject.id).toBe('a')
+    expect(parseJwtPrincipal({ sub: 'a', ids: ['b', 'c'] }, { subjectId: 'ids' }).subject.id).toBe('b')
   })
 })
 
@@ -190,6 +220,7 @@ describe('parseSamlPrincipal', () => {
       subject: { id: 'ann@example.com', type: 'User' },
       authentication: {
         id: 'session-1',
+        login: 'ann@example.com',
         method: 'SAML',
         issuer: 'https://idp.example.com',
         issuedAt: new Date('2026-01-01T00:00:00Z'),
@@ -210,21 +241,55 @@ describe('parseSamlPrincipal', () => {
     expect(principal.authentication.id).toBe('bob')
     expect(() => parseSamlPrincipal({ nameId: '' })).toThrow("Invalid SAML assertion: missing 'NameID'")
   })
+
+  it('selects the ids from the attributes, or with a function of the assertion', () => {
+    const assertion = { nameId: 'transient-1', attributes: { uid: ['jdoe'], employeeNumber: '987667612' } }
+    const principal = parseSamlPrincipal(assertion, { login: 'uid', subjectId: 'employeeNumber' })
+    expect(principal.subject.id).toBe('987667612')
+    expect(principal.authentication).toMatchObject({ id: 'jdoe', login: 'jdoe' })
+    expect(parseSamlPrincipal(assertion, { subjectId: (a) => a.nameId.toUpperCase() }).subject.id).toBe('TRANSIENT-1')
+    expect(() => parseSamlPrincipal(assertion, { login: 'mail' })).toThrow("Invalid SAML assertion: missing 'mail'")
+  })
+})
+
+describe('mapIds', () => {
+  it('selects ids from the claims of a principal, and the defaults follow the login', () => {
+    const principal: SecurityPrincipal = {
+      subject: { id: 'arn:aws:iam::1:role/orders', type: 'System' },
+      authentication: { id: 'arn:aws:iam::1:role/orders', login: 'arn:aws:iam::1:role/orders', method: 'IAM' },
+      claims: { roleName: 'orders', catalog: 'component:shop/orders' },
+    }
+    expect(mapIds(principal, undefined)).toBe(principal)
+    expect(mapIds(principal, {})).toBe(principal)
+    const login = mapIds(principal, { login: 'roleName' })
+    expect(login.subject.id).toBe('orders')
+    expect(login.authentication).toMatchObject({ id: 'orders', login: 'orders' })
+    const subject = mapIds(principal, { subjectId: 'catalog' })
+    expect(subject.subject.id).toBe('component:shop/orders')
+    expect(subject.authentication.login).toBe('arn:aws:iam::1:role/orders')
+    expect(mapIds(principal, { subjectId: (claims) => String(claims.roleName) }, principal.claims).subject.id).toBe(
+      'orders',
+    )
+  })
 })
 
 describe('AuthenticationMethod', () => {
   it('is open: a principal can have a method that this package does not know', () => {
     const principal: SecurityPrincipal = {
       subject: { id: 'spiffe://example.org/orders', type: 'System' },
-      authentication: { id: 'svid-1', method: 'SPIFFE' },
+      authentication: { id: 'svid-1', login: 'spiffe://example.org/orders', method: 'SPIFFE' },
     }
     expect(isSecurityPrincipal(principal)).toBe(true)
-    expect(isSecurityPrincipal({ ...principal, authentication: { id: 'x', method: '' } })).toBe(false)
+    expect(isSecurityPrincipal({ ...principal, authentication: { id: 'x', login: 'x', method: '' } })).toBe(false)
+    expect(isSecurityPrincipal({ ...principal, authentication: { id: 'x', method: 'mTLS' } })).toBe(false)
     expect(
-      toLogSafePrincipal({ ...principal, authentication: { id: 'x', method: 'mTLS', issuer: 'CN=CA' } })
-        ?.authentication,
+      toLogSafePrincipal({
+        ...principal,
+        authentication: { id: 'x', login: 'CN=orders', method: 'mTLS', issuer: 'CN=CA' },
+      })?.authentication,
     ).toEqual({
       method: 'mTLS',
+      login: 'CN=orders',
       issuer: 'CN=CA',
     })
   })
@@ -239,17 +304,30 @@ describe('enrichPrincipal', () => {
     }
     let finds = 0
     const provider = {
-      find: async (id: string) => {
+      find: async (id: string, principal: SecurityPrincipal) => {
         finds++
-        return id === 'alice' ? { email: 'other@example.com', name: 'Alice' } : undefined
+        expect(principal.subject.id).toBe(id)
+        return id === 'alice' ? { email: 'other@example.com', name: 'Alice', employeeId: '987667612' } : undefined
       },
     }
 
     const enriched = await enrichPrincipal(user, provider, { cache })
-    expect(enriched.subject.details).toEqual({ email: 'alice@example.com', name: 'Alice' })
+    expect(enriched.subject.details).toEqual({ email: 'alice@example.com', name: 'Alice', employeeId: '987667612' })
+    expect(enriched.subject.id).toBe('alice')
     expect(user.subject.details).toEqual({ email: 'alice@example.com' })
     await enrichPrincipal(user, provider, { cache })
     expect(finds).toBe(1)
+
+    // The subject id that the details give, for example an employee number for a login
+    const mapped = await enrichPrincipal(user, provider, { cache, subjectId: (details) => String(details.employeeId) })
+    expect(mapped.subject.id).toBe('987667612')
+    expect(mapped.authentication.login).toBe('alice')
+    expect(finds).toBe(1)
+
+    // The same subject id from another issuer is another user
+    const other = { ...user, authentication: { ...user.authentication, issuer: 'https://other.example.com' } }
+    await enrichPrincipal(other, provider, { cache })
+    expect(finds).toBe(2)
 
     expect(await enrichPrincipal(system, provider)).toBe(system)
     const unknown = { ...user, subject: { id: 'nobody', type: IdentityType.User } }

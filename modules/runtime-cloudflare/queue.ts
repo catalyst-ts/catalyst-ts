@@ -76,7 +76,7 @@ export interface WorkerQueueOptions<Env = unknown, Body = unknown, Principal = S
 
 /** The principal of a queue: a system identity that the account's access control authenticates (`IAM`). */
 export function queuePrincipal(queue: string): SecurityPrincipal {
-  return { subject: { id: queue, type: 'System' }, authentication: { id: queue, method: 'IAM' } }
+  return { subject: { id: queue, type: 'System' }, authentication: { id: queue, login: queue, method: 'IAM' } }
 }
 
 /**

@@ -45,6 +45,11 @@ version. Breaking changes start with **Breaking:**.
   verified, and `parseAccessPrincipal(claims)` the principal of a verified Cloudflare Access token.
 - http-controller: the `parsePrincipal` of `createHttpHandler` also gets the runtime context, so it can read an
   identity that a gateway verified: `(headers, context) => …`.
+- security-principal: the mappers select the ids with the options `login`, `subjectId` and `authenticationId`: the name
+  of a claim (or a SAML attribute), or a function, for the claims and rules of your organization. `parseLambdaPrincipal`
+  and `parseWorkerPrincipal` take them too, and `mapIds(principal, mapping)` applies them to a principal that your code
+  builds. `enrichPrincipal` takes a `subjectId` option, for example to map a login to an employee number from a
+  directory.
 
 ### Changed
 
@@ -166,6 +171,12 @@ version. Breaking changes start with **Breaking:**.
 - security-principal: **Breaking:** `AuthenticationMethod` is open: a known method or any other name, so
   `isSecurityPrincipal` accepts any non-empty method. `mTLS` and `ApiKey` are new known methods, and
   `KnownAuthenticationMethod` is the list of the known ones. `toLogSafePrincipal` keeps the issuer.
+- security-principal: **Breaking:** `Authentication` has a required `login`: the id that the issuer gave to who logged
+  in (`sub`, the SAML `NameID`, an IAM ARN, a certificate subject DN). `authentication.id` is now the id of the session
+  or the credential (`jti`, `sid`, `SessionIndex`, an access key, a serial number), and `subject.id` is the id in your
+  application, by default the login. The three ids are strings with no format. `isSecurityPrincipal` needs the login,
+  `toLogSafePrincipal` keeps it, and `enrichPrincipal` gives the principal to `UserInfoProvider.find(id, principal)` and
+  caches by issuer and subject id.
 
 ## [0.6.0] - 2026-12-20
 

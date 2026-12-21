@@ -1,6 +1,8 @@
 import {
   AuthenticationMethod,
   IdentityType,
+  type IdMapping,
+  mapIds,
   type ParseJwtPrincipalOptions,
   type PrincipalClaims,
   parseJwtPrincipal,
@@ -8,9 +10,13 @@ import {
 } from '@catalyst-ts/security-principal'
 
 /**
- * Options for {@link parseLambdaPrincipal}.
+ * Options for {@link parseLambdaPrincipal}. The id selectors apply to every source: a selector name is the name of a
+ * claim of the token, or of a field of the claims that the principal gets for the other sources (for example
+ * `userArn`, `accountId` or `subjectDN`).
  */
-export interface LambdaPrincipalOptions extends Pick<ParseJwtPrincipalOptions, 'isSystem' | 'claims'> {
+export interface LambdaPrincipalOptions
+  extends Pick<ParseJwtPrincipalOptions, 'isSystem' | 'claims'>,
+    IdMapping<PrincipalClaims> {
   /**
    * The claims of a JWT or Cognito authorizer that hold roles. The default is `roles`, `groups`, `scope`, `scp` and
    * `cognito:groups`.
@@ -32,17 +38,19 @@ const text = (value: unknown): string | undefined => (typeof value === 'string' 
 const fields = (value: unknown): Fields | undefined => (isFields(value) ? value : undefined)
 
 function fromJwt(claims: Fields, scopes: unknown, options: LambdaPrincipalOptions): SecurityPrincipal | undefined {
-  if (text(claims.sub) === undefined) {
-    return undefined
-  }
   const all: PrincipalClaims =
     claims.scope === undefined && Array.isArray(scopes) ? { ...claims, scope: scopes.join(' ') } : { ...claims }
-  return parseJwtPrincipal(all, {
-    method: AuthenticationMethod.JWT,
-    roleClaims: options.roleClaims ?? DEFAULT_ROLE_CLAIMS,
-    ...(options.isSystem === undefined ? {} : { isSystem: options.isSystem }),
-    ...(options.claims === undefined ? {} : { claims: options.claims }),
-  })
+  const { lambdaAuthorizer: _, ...jwtOptions } = options
+  try {
+    return parseJwtPrincipal(all, {
+      ...jwtOptions,
+      method: AuthenticationMethod.JWT,
+      roleClaims: options.roleClaims ?? DEFAULT_ROLE_CLAIMS,
+    })
+  } catch {
+    // The claims have no login
+    return undefined
+  }
 }
 
 /** An IAM caller, signed with SigV4: from `authorizer.iam` (HTTP API, Function URL) or `identity` (REST API). */
@@ -63,12 +71,13 @@ function fromIam(caller: Fields): SecurityPrincipal | undefined {
       cognitoIdentityId: cognitoId,
     }).filter(([, value]) => value !== undefined),
   )
+  // A Cognito identity pool user calls with IAM credentials: the user is the subject
+  const login = cognitoId ?? arn
   return {
-    // A Cognito identity pool user calls with IAM credentials: the user is the subject
-    subject:
-      cognitoId === undefined ? { id: arn, type: IdentityType.System } : { id: cognitoId, type: IdentityType.User },
+    subject: { id: login, type: cognitoId === undefined ? IdentityType.System : IdentityType.User },
     authentication: {
-      id: text(caller.accessKey) ?? arn,
+      id: text(caller.accessKey) ?? login,
+      login,
       method: AuthenticationMethod.IAM,
       ...(accountId === undefined ? {} : { issuer: accountId }),
     },
@@ -92,6 +101,7 @@ function fromClientCertificate(certificate: Fields): SecurityPrincipal | undefin
     subject: { id: subject, type: IdentityType.System },
     authentication: {
       id: serialNumber ?? subject,
+      login: subject,
       method: AuthenticationMethod.mTLS,
       ...(issuer === undefined ? {} : { issuer }),
       ...(notBefore === undefined ? {} : { issuedAt: new Date(notBefore) }),
@@ -113,9 +123,12 @@ function fromClientCertificate(certificate: Fields): SecurityPrincipal | undefin
  *
  * 1. A JWT authorizer (HTTP API) or a Cognito user pool authorizer (REST API): the claims, through `parseJwtPrincipal`.
  * 2. A Lambda authorizer: through the `lambdaAuthorizer` option, or the `principalId` of a REST API authorizer.
- * 3. IAM authorization (SigV4): the caller ARN is a System subject, or the Cognito identity is a User subject. The
- *    issuer is the AWS account.
- * 4. Mutual TLS: the subject DN of the client certificate is a System subject. The issuer is the issuer DN.
+ * 3. IAM authorization (SigV4): the login is the caller ARN, a System subject, or the Cognito identity, a User
+ *    subject. The issuer is the AWS account, and the authentication id is the access key id.
+ * 4. Mutual TLS: the login is the subject DN of the client certificate, a System subject. The issuer is the issuer DN,
+ *    and the authentication id is the serial number.
+ *
+ * The subject id is the login. Select other ids with the `login`, `subjectId` and `authenticationId` options.
  *
  * An ALB event, or an event without any of these, gives `undefined`. An ALB with OIDC authentication sends a token
  * in the `x-amzn-oidc-data` header: verify it, then use `parseJwtPrincipal`.
@@ -132,7 +145,7 @@ function fromClientCertificate(certificate: Fields): SecurityPrincipal | undefin
  * ```
  *
  * @param event - The HTTP event (API Gateway REST API or HTTP API, Function URL, or ALB)
- * @param options - The role claims, the system rule, and the mapping of a Lambda authorizer
+ * @param options - The ids, the role claims, the system rule, and the mapping of a Lambda authorizer
  * @returns The principal, or `undefined` when the event has no verified identity
  */
 export function parseLambdaPrincipal(
@@ -157,18 +170,20 @@ export function parseLambdaPrincipal(
   const lambda = fields(authorizer?.lambda) ?? (authorizer?.principalId === undefined ? undefined : authorizer)
   if (lambda !== undefined) {
     if (options.lambdaAuthorizer !== undefined) {
-      return options.lambdaAuthorizer(lambda)
+      const principal = options.lambdaAuthorizer(lambda)
+      return principal === undefined ? undefined : mapIds(principal, options, lambda)
     }
     const principalId = text(lambda.principalId)
     if (principalId !== undefined) {
       // integrationLatency is a field of API Gateway, not of the authorizer
       const { principalId: _, integrationLatency: __, ...claims } = lambda
-      return {
+      const principal: SecurityPrincipal = {
         subject: { id: principalId, type: IdentityType.User },
-        authentication: { id: principalId, method: 'LambdaAuthorizer' },
+        authentication: { id: principalId, login: principalId, method: 'LambdaAuthorizer' },
         roles: [],
         claims,
       }
+      return mapIds(principal, options, lambda)
     }
   }
 
@@ -176,10 +191,11 @@ export function parseLambdaPrincipal(
   const iam = fields(authorizer?.iam) ?? identity
   const fromCaller = iam === undefined ? undefined : fromIam(iam)
   if (fromCaller !== undefined) {
-    return fromCaller
+    return mapIds(fromCaller, options)
   }
 
   // 4. Mutual TLS
   const certificate = fields(fields(requestContext.authentication)?.clientCert) ?? fields(identity?.clientCert)
-  return certificate === undefined ? undefined : fromClientCertificate(certificate)
+  const fromCertificate = certificate === undefined ? undefined : fromClientCertificate(certificate)
+  return fromCertificate === undefined ? undefined : mapIds(fromCertificate, options)
 }

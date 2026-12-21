@@ -59,7 +59,10 @@ describe('fromQueueMessage', () => {
     expect(fromQueueMessage(message('m1', { n: 1 }), 'orders')).toEqual({
       messageId: 'm1',
       channel: 'orders',
-      principal: { subject: { id: 'orders', type: 'System' }, authentication: { id: 'orders', method: 'IAM' } },
+      principal: {
+        subject: { id: 'orders', type: 'System' },
+        authentication: { id: 'orders', login: 'orders', method: 'IAM' },
+      },
       sentAt: '2026-12-19T10:00:00.000Z',
       body: { n: 1 },
     })

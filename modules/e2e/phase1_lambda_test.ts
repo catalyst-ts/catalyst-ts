@@ -41,7 +41,10 @@ class RecordingSender implements MessageSender<PlaceOrder> {
     const output: MessageSenderSuccessOutput<PlaceOrder> = {
       messageId: crypto.randomUUID(),
       channel: COMMANDS,
-      principal: { subject: { id: 'orders', type: 'System' }, authentication: { id: 'orders', method: 'IAM' } },
+      principal: {
+        subject: { id: 'orders', type: 'System' },
+        authentication: { id: 'orders', login: 'orders', method: 'IAM' },
+      },
       sentAt: new Date().toISOString(),
       ...(traced.attributes === undefined ? {} : { attributes: traced.attributes }),
       ...(propagation === undefined ? {} : { propagation }),

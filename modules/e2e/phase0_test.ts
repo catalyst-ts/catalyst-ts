@@ -74,7 +74,7 @@ const settings = defineConfig(loadSettings)
 
 const service: SecurityPrincipal = {
   subject: { id: 'orders-service', type: 'System' },
-  authentication: { id: 'boot', method: 'IAM' },
+  authentication: { id: 'boot', login: 'boot', method: 'IAM' },
 }
 
 /** An HTTP controller: accepts orders and sends a command; reads orders from the repository. */

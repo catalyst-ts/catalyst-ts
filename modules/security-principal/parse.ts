@@ -1,3 +1,4 @@
+import { type IdMapping, selectId } from './ids.ts'
 import {
   type AuthenticationMethod,
   type Identity,
@@ -10,7 +11,7 @@ import {
 /**
  * Options for {@link parseJwtPrincipal}.
  */
-export interface ParseJwtPrincipalOptions {
+export interface ParseJwtPrincipalOptions extends IdMapping<PrincipalClaims> {
   /** The authentication method. The default is JWT. */
   readonly method?: AuthenticationMethod
   /**
@@ -68,29 +69,38 @@ function roles(claims: PrincipalClaims, names: readonly string[]): string[] {
  * token. This function does not verify the token: verify the signature, issuer, audience and expiry first, or let a
  * gateway do it.
  *
- * - The subject is `sub`. It is a System identity when `isSystem` is true, otherwise a User identity.
+ * - The login is `sub`, and the issuer is `iss`. OIDC makes `sub` unique only for one issuer.
+ * - The subject id is the login. The subject is a System identity when `isSystem` is true, otherwise a User identity.
+ * - The authentication id is `jti`, or `sid`, or the login. `iat` and `exp` give the times.
  * - The actor is the RFC 8693 `act` claim, when there is one: the party that acts on behalf of the subject.
- * - The issuer is `iss`. OIDC makes `sub` unique only for one issuer.
- * - The authentication id is `jti`, or `sid`, or `sub`. `iat` and `exp` give the times.
  * - The roles come from the role claims.
  *
  * @example
  * ```typescript
  * const claims = await verifyJwt(token)
  * const principal = parseJwtPrincipal(claims, { method: AuthenticationMethod.OIDC })
+ * // Your own claims: the login is the user principal name, and the subject is the employee number
+ * const employee = parseJwtPrincipal(claims, { login: 'upn', subjectId: 'employee_id' })
  * ```
  *
  * @param claims - The verified claims
- * @param options - The method, role claims, system rule and copied claims
+ * @param options - The ids, method, role claims, system rule and copied claims
  * @returns The principal
+ * @throws {Error} The claims have no login
  */
 export function parseJwtPrincipal(claims: PrincipalClaims, options: ParseJwtPrincipalOptions = {}): SecurityPrincipal {
-  const sub = stringClaim(claims, 'sub')
-  if (sub === undefined) {
-    throw new Error("Invalid claims: missing 'sub'")
+  const loginSelector = options.login ?? 'sub'
+  const login = selectId(loginSelector, claims, claims)
+  if (login === undefined) {
+    throw new Error(
+      typeof loginSelector === 'string' ? `Invalid claims: missing '${loginSelector}'` : 'Invalid claims: no login',
+    )
   }
   const system = (options.isSystem ?? defaultIsSystem)(claims)
-  const subject: Identity = { id: sub, type: system ? IdentityType.System : IdentityType.User }
+  const subject: Identity = {
+    id: selectId(options.subjectId, claims, claims) ?? login,
+    type: system ? IdentityType.System : IdentityType.User,
+  }
 
   let actor: Identity | undefined
   const act = claims.act
@@ -117,7 +127,12 @@ export function parseJwtPrincipal(claims: PrincipalClaims, options: ParseJwtPrin
     subject,
     ...(actor === undefined ? {} : { actor }),
     authentication: {
-      id: stringClaim(claims, 'jti') ?? stringClaim(claims, 'sid') ?? sub,
+      id:
+        selectId(options.authenticationId, claims, claims) ??
+        stringClaim(claims, 'jti') ??
+        stringClaim(claims, 'sid') ??
+        login,
+      login,
       method: options.method ?? Method.JWT,
       ...(issuer === undefined ? {} : { issuer }),
       issuedAt: dateClaim(claims, 'iat'),

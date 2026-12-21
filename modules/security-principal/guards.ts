@@ -15,7 +15,7 @@ export function isIdentity(value: unknown): value is Identity {
 
 /**
  * Returns true when the value has the form of a {@link SecurityPrincipal}: a subject, an optional actor and an
- * authentication with a method.
+ * authentication with an id, a login and a method.
  */
 export function isSecurityPrincipal(value: unknown): value is SecurityPrincipal {
   if (!isRecord(value) || !isIdentity(value.subject)) {
@@ -25,7 +25,7 @@ export function isSecurityPrincipal(value: unknown): value is SecurityPrincipal 
     return false
   }
   const authentication = value.authentication
-  if (!isRecord(authentication) || typeof authentication.id !== 'string') {
+  if (!isRecord(authentication) || typeof authentication.id !== 'string' || typeof authentication.login !== 'string') {
     return false
   }
   // The list of methods is open: any name is a method

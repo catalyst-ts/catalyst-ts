@@ -1,15 +1,16 @@
 import type { AuthenticationMethod, IdentityType, SecurityPrincipal } from './types.ts'
 
 /**
- * The parts of a principal that are safe to write to a log: the ids and types of the identities, the authentication
- * method and times, and the roles. Details, claims and the authentication id are left out, because they can hold
- * personal data or token ids.
+ * The parts of a principal that are safe to write to a log: the ids and types of the identities, the login, the
+ * authentication method and times, and the roles. Details, claims and the authentication id are left out, because
+ * they can hold personal data or token ids.
  */
 export interface LogSafePrincipal {
   readonly subject: { readonly id: string; readonly type: IdentityType }
   readonly actor?: { readonly id: string; readonly type: IdentityType }
   readonly authentication: {
     readonly method: AuthenticationMethod
+    readonly login: string
     readonly issuer?: string
     readonly issuedAt?: string
     readonly expiresAt?: string
@@ -37,6 +38,7 @@ export function toLogSafePrincipal(principal: SecurityPrincipal | undefined): Lo
     ...(actor === undefined ? {} : { actor: { id: actor.id, type: actor.type } }),
     authentication: {
       method: authentication.method,
+      login: authentication.login,
       ...(authentication.issuer === undefined ? {} : { issuer: authentication.issuer }),
       ...(authentication.issuedAt === undefined ? {} : { issuedAt: authentication.issuedAt.toISOString() }),
       ...(authentication.expiresAt === undefined ? {} : { expiresAt: authentication.expiresAt.toISOString() }),

@@ -1,6 +1,7 @@
 /**
- * The identity of a service, written as `<kind>:<namespace>/<name>`, for example `component:orders/order-api`. This
- * is the entity reference format of software catalogs such as Backstage. Use it as the id of a System identity.
+ * The name of a service, written as `<kind>:<namespace>/<name>`, for example `component:orders/order-api`. This is the
+ * entity reference format of software catalogs such as Backstage. It is one format for the subject id of a System
+ * identity, if you want one: the subject id is a string, and this package gives it no format.
  */
 export interface ServiceInfo {
   /** The kind of service, for example `component`, `api` or `resource`. */

@@ -43,7 +43,7 @@ export function resourceName(arn: string): string {
 }
 
 function systemPrincipal(arn: string): SecurityPrincipal {
-  return { subject: { id: arn, type: 'System' }, authentication: { id: arn, method: 'IAM' } }
+  return { subject: { id: arn, type: 'System' }, authentication: { id: arn, login: arn, method: 'IAM' } }
 }
 
 function split(values: Record<string, string>): {

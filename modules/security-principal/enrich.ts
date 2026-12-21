@@ -1,12 +1,17 @@
 import type { IdentityDetails, SecurityPrincipal } from './types.ts'
 
 /**
- * Finds the details of a user, for example the name and email from a directory.
+ * Finds the details of a user, for example the name, the email and the employee number from a directory.
  *
  * @template Details - The details type
  */
 export interface UserInfoProvider<Details extends IdentityDetails = IdentityDetails> {
-  find(id: string): Promise<Details | undefined>
+  /**
+   * @param id - The subject id
+   * @param principal - The principal, for its login and issuer
+   * @returns The details, or `undefined` when the user is not found
+   */
+  find(id: string, principal: SecurityPrincipal): Promise<Details | undefined>
 }
 
 /**
@@ -23,19 +28,24 @@ export interface UserInfoCache<Details> {
  * Options for {@link enrichPrincipal}.
  */
 export interface EnrichPrincipalOptions<Details> {
-  /** Caches the details by subject id. */
+  /** Caches the details by issuer and subject id. */
   readonly cache?: UserInfoCache<Details>
+  /**
+   * Gives the subject id from the details, for example the employee number that the directory found for a login. The
+   * default keeps the subject id.
+   */
+  readonly subjectId?: (details: Details) => string | undefined
 }
 
 /**
- * Returns a copy of the principal with the user details added to the subject details. The subject must be a user;
- * other principals are returned as they are. When the provider finds no details, the principal is returned as it
- * is. Details that the subject already has are kept.
+ * Returns a copy of the principal with the user details added to the subject details, and, with the `subjectId` option,
+ * the subject id that the details give. The subject must be a user; other principals are returned as they are. When the
+ * provider finds no details, the principal is returned as it is. Details that the subject already has are kept.
  *
  * @example
  * ```typescript
  * const cache = createInMemoryObjectCache<UserDetails>({ ttlMs: 15 * 60_000 })
- * const principal = await enrichPrincipal(request.principal, directory, { cache })
+ * const principal = await enrichPrincipal(request.principal, directory, { cache, subjectId: (user) => user.employeeId })
  * ```
  *
  * @param principal - The principal
@@ -52,15 +62,24 @@ export async function enrichPrincipal<Details extends IdentityDetails>(
     return principal
   }
   const id = principal.subject.id
-  let details = await options.cache?.get(id)
+  // A subject id is unique only for one issuer
+  const key = JSON.stringify([principal.authentication.issuer ?? null, id])
+  let details = await options.cache?.get(key)
   if (details === undefined) {
-    details = await provider.find(id)
+    details = await provider.find(id, principal)
     if (details !== undefined) {
-      await options.cache?.set(id, details)
+      await options.cache?.set(key, details)
     }
   }
   if (details === undefined) {
     return principal
   }
-  return { ...principal, subject: { ...principal.subject, details: { ...details, ...principal.subject.details } } }
+  return {
+    ...principal,
+    subject: {
+      ...principal.subject,
+      id: options.subjectId?.(details) || id,
+      details: { ...details, ...principal.subject.details },
+    },
+  }
 }

@@ -49,9 +49,36 @@ Authentication has three steps, and this package does only the last one:
 | Basic, API key, others                | Build the principal in your code                        |
 
 The list of methods is open: `authentication.method` is a known method (`JWT`, `OIDC`, `SAML`, `IAM`, `mTLS`,
-`ApiKey`, `Basic` and others) or any other name. `authentication.issuer` is the party that verified the identity: a
-subject id is unique only for one issuer, so with more than one issuer, compare the issuer and the subject id
-together.
+`ApiKey`, `Basic` and others) or any other name.
+
+## The ids
+
+A principal has three ids. Each one is a string, and this package gives it no format:
+
+| Id                     | What it is                                   | Default of the mappers                             |
+| ---------------------- | -------------------------------------------- | -------------------------------------------------- |
+| `authentication.login` | The id that the issuer gave to who logged in | `sub`, the SAML `NameID`, the IAM ARN, the cert DN |
+| `subject.id`           | The id of the identity in your application   | The login                                          |
+| `authentication.id`    | The id of the session or the credential      | `jti` or `sid`, `SessionIndex`, access key, serial |
+
+`authentication.issuer` is the party that verified the identity. A login is unique only for one issuer, so the login
+and the issuer together (`login@issuer`) identify who logged in. One subject can have more than one login, for example
+a person with a Kerberos login and a SAML login, or a service with a SPIFFE ID and an IAM role.
+
+Each mapper takes the options `login`, `subjectId` and `authenticationId`: the name of a claim (or a SAML attribute),
+or a function. Use them for the claims and the rules of your organization:
+
+```ts
+import { parseJwtPrincipal } from '@catalyst-ts/security-principal'
+
+const claims = { iss: 'https://login.example.org', sub: 'x1', upn: 'jdoe@EXAMPLE.ORG', employee_id: '987667612' }
+const principal = parseJwtPrincipal(claims, { login: 'upn', subjectId: 'employee_id' })
+// principal.authentication.login is 'jdoe@EXAMPLE.ORG', and principal.subject.id is '987667612'
+```
+
+When a directory maps the login to your own id, use `enrichPrincipal` with its `subjectId` option. For the subject id
+of a service, `serviceInfo` gives one format, the catalog entity reference `kind:namespace/name`; it is a choice, not a
+rule.
 
 ## More
 

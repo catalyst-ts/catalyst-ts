@@ -34,7 +34,7 @@ type PlaceOrder = CommandMessage<{ command: 'PlaceOrder'; parameters: { item: st
 
 const service: SecurityPrincipal = {
   subject: { id: 'orders-service', type: 'System' },
-  authentication: { id: 'boot', method: 'IAM' },
+  authentication: { id: 'boot', login: 'boot', method: 'IAM' },
 }
 
 const channel = createInMemoryChannel<PlaceOrder>('order-commands', service)
