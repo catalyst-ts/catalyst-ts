@@ -34,7 +34,8 @@ server stops on SIGTERM after the open requests.
 
 ## AWS Lambda (Function URL)
 
-With the AWS CLI, in your account and region. The first time, make a role for the function:
+With a recent AWS CLI v2 (an older one does not know `--invoked-via-function-url`), in your account and region.
+The first time, make a role for the function:
 
 ```sh
 aws iam create-role --role-name catalyst-hello-lambda --assume-role-policy-document \
@@ -59,7 +60,9 @@ aws lambda add-permission --function-name catalyst-hello --statement-id url-invo
 curl "$(aws lambda get-function-url-config --function-name catalyst-hello --query FunctionUrl --output text)hello/ann"
 ```
 
-The URL is public: anyone with it can call the function. To update the code later:
+Since October 2025, a Function URL needs both permissions: without the second one, the URL gives 403. The condition
+`--invoked-via-function-url` lets the public call the function only through its URL. The URL is public: anyone with
+it can call the function. To update the code later:
 
 ```sh
 npm run build -w examples/hello && npm run zip:lambda -w examples/hello
