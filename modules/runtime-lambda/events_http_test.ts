@@ -1,5 +1,6 @@
 import type { ALBEvent, APIGatewayProxyEvent, APIGatewayProxyEventV2 } from 'aws-lambda'
 import { describe, expect, it } from 'vitest'
+import { awsEventSource } from './event_source.ts'
 import {
   fromAlbEvent,
   fromApiGatewayV1Event,
@@ -8,7 +9,6 @@ import {
   toApiGatewayV1Result,
   toApiGatewayV2Result,
 } from './events_http.ts'
-import { awsEventSource } from './event_source.ts'
 
 const v1Event = (overrides: Partial<APIGatewayProxyEvent> = {}): APIGatewayProxyEvent => ({
   resource: '/orders/{id}',

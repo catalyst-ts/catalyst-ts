@@ -1,6 +1,7 @@
 import { type BasicMessage, MessageResult, processBatch, traceContextOf } from '@catalyst-ts/messages-api'
 import { describe, expect, it } from 'vitest'
-import { fromApiGatewayV1Event, fromApiGatewayV2Event, fromAlbEvent } from './events_http.ts'
+import { awsEventSource } from './event_source.ts'
+import { fromAlbEvent, fromApiGatewayV1Event, fromApiGatewayV2Event } from './events_http.ts'
 import {
   fromEventBridgeEvent,
   fromSnsEvent,
@@ -9,7 +10,6 @@ import {
   toScheduledEvent,
   toSqsBatchResponse,
 } from './events_messages.ts'
-import { awsEventSource } from './event_source.ts'
 import {
   albEvent,
   apiGatewayV1Event,

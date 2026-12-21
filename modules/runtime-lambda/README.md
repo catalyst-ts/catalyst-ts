@@ -65,6 +65,36 @@ console.log(await handler(apiGatewayV2Event({ path: '/orders/o-1' }), context))
 console.log(await handler(sqsEvent('order-commands', [{ body: { orderId: 'o-1' } }]), context))
 ```
 
+## The principal
+
+`parseLambdaPrincipal(event)` gives the principal that API Gateway or a Function URL verified: the claims of a JWT or
+Cognito authorizer, a Lambda authorizer, an IAM caller (SigV4), or a client certificate (mutual TLS). It does no check
+of its own. Give it to `createHttpHandler` as `parsePrincipal`, which gets the Lambda event in its context:
+
+```ts
+import { createHttpDispatcher, createHttpHandler } from '@catalyst-ts/http-controller'
+import {
+  createLambdaHttpHandler,
+  type LambdaHttpEvent,
+  type LambdaInvocation,
+  parseLambdaPrincipal,
+} from '@catalyst-ts/runtime-lambda'
+
+const dispatcher = createHttpDispatcher().route('GET', '/me', async (request) => ({
+  statusCode: 200,
+  headers: {},
+  body: { subject: request.principal?.subject.id, method: request.principal?.authentication.method },
+}))
+
+export const handler = createLambdaHttpHandler(
+  createHttpHandler<LambdaInvocation<LambdaHttpEvent>>({
+    chain: { execute: (request) => dispatcher.dispatch(request) },
+    matchRoute: dispatcher.matchRoute,
+    parsePrincipal: (_headers, { event }) => parseLambdaPrincipal(event),
+  }),
+)
+```
+
 ## The deadline of an event
 
 Each handler gives the event an abort signal that aborts `deadlineMarginMs` (default 500 ms) before the Lambda

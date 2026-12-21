@@ -1,7 +1,6 @@
-import { AuthenticationMethod, type Identity, IdentityType, type SecurityPrincipal } from './types.ts'
+import { type Identity, IdentityType, type SecurityPrincipal } from './types.ts'
 
 const IDENTITY_TYPES: readonly string[] = Object.values(IdentityType)
-const AUTHENTICATION_METHODS: readonly string[] = Object.values(AuthenticationMethod)
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -16,7 +15,7 @@ export function isIdentity(value: unknown): value is Identity {
 
 /**
  * Returns true when the value has the form of a {@link SecurityPrincipal}: a subject, an optional actor and an
- * authentication with a known method.
+ * authentication with a method.
  */
 export function isSecurityPrincipal(value: unknown): value is SecurityPrincipal {
   if (!isRecord(value) || !isIdentity(value.subject)) {
@@ -29,7 +28,8 @@ export function isSecurityPrincipal(value: unknown): value is SecurityPrincipal 
   if (!isRecord(authentication) || typeof authentication.id !== 'string') {
     return false
   }
-  if (!AUTHENTICATION_METHODS.includes(authentication.method as string)) {
+  // The list of methods is open: any name is a method
+  if (typeof authentication.method !== 'string' || authentication.method === '') {
     return false
   }
   return value.roles === undefined || (Array.isArray(value.roles) && value.roles.every((r) => typeof r === 'string'))

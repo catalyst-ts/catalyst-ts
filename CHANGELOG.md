@@ -37,6 +37,14 @@ version. Breaking changes start with **Breaking:**.
   compatibility flag `enable_request_signal`.
 - logger-api: a warning when the runtime has no async context (neither `AsyncContext` nor `AsyncLocalStorage`, for
   example Cloudflare Workers without `nodejs_compat`). Without it, the event scope was lost without a message.
+- security-principal: `parseSamlPrincipal(assertion)` builds a principal from a verified SAML 2.0 assertion: the
+  `NameID`, the issuer, the session times and the role attributes.
+- runtime-lambda: `parseLambdaPrincipal(event)` gives the principal that API Gateway or a Function URL verified: a
+  JWT or Cognito authorizer, a Lambda authorizer, an IAM caller (SigV4) or a client certificate (mutual TLS).
+- runtime-cloudflare: `parseWorkerPrincipal(request)` gives the principal of a client certificate that Cloudflare
+  verified, and `parseAccessPrincipal(claims)` the principal of a verified Cloudflare Access token.
+- http-controller: the `parsePrincipal` of `createHttpHandler` also gets the runtime context, so it can read an
+  identity that a gateway verified: `(headers, context) => …`.
 
 ### Changed
 
@@ -151,6 +159,13 @@ version. Breaking changes start with **Breaking:**.
   `debug` (was `info`), a component creation timeout is `debug` (was `warn`: the caller gets the
   `CreationTimeoutError`), and a Worker request that cannot be read is `debug` (was `warn`: the client gets 400).
   CONTRIBUTING has the rule for log levels in library code.
+- security-principal: **Breaking:** `parsePrincipal` is now `parseJwtPrincipal`, and `ParsePrincipalOptions` is
+  `ParseJwtPrincipalOptions`. It sets the new `authentication.issuer` from `iss` (OIDC makes `sub` unique only for one
+  issuer), and reads `iat` and `exp` also as number strings. The `gty: client-credentials` rule of one identity provider
+  is no longer in the default system rule: give it as `isSystem` when you need it.
+- security-principal: **Breaking:** `AuthenticationMethod` is open: a known method or any other name, so
+  `isSecurityPrincipal` accepts any non-empty method. `mTLS` and `ApiKey` are new known methods, and
+  `KnownAuthenticationMethod` is the list of the known ones. `toLogSafePrincipal` keeps the issuer.
 
 ## [0.6.0] - 2026-12-20
 

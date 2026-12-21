@@ -68,6 +68,16 @@ A message with an Error result, or a body that `parseBody` rejects, cannot succe
 | `'ack'`               | Removed. The log has the only record.                                                                        |
 | `(env) => env.MY_DLQ` | Sent to that queue binding at once, then removed: no retries are wasted. When the send fails, it is retried. |
 
+## The principal
+
+`parseWorkerPrincipal(request)` gives the principal of a client certificate that Cloudflare verified (mutual TLS,
+from `request.cf.tlsClientAuth`). Give it to `createHttpHandler` as `parsePrincipal`, which gets the request in its
+context: `parsePrincipal: (_headers, { request }) => parseWorkerPrincipal(request)`.
+
+`parseAccessPrincipal(claims)` builds the principal of a Cloudflare Access token, a user or a service token. Verify
+the `Cf-Access-Jwt-Assertion` header first, with the keys of your Access team domain: a request can reach a Worker
+without Access, for example on `workers.dev`.
+
 ## Example
 
 ```ts

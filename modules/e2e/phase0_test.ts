@@ -38,7 +38,7 @@ import { fakeConfig, loadConfig } from '@catalyst-ts/runtime/testing'
 import {
   createLoginPolicyFilter,
   hasRoles,
-  parsePrincipal,
+  parseJwtPrincipal,
   requireAuthenticated,
   type SecurityPrincipal,
 } from '@catalyst-ts/security-principal'
@@ -251,7 +251,7 @@ function httpFunction(app: ReturnType<typeof application>) {
       parsePrincipal: (headers) => {
         const token = headers.Authorization?.[0]?.replace(/^Bearer /, '')
         const claims = token === undefined ? undefined : TOKENS[token]
-        return claims === undefined ? undefined : parsePrincipal(claims, { method: 'OIDC' })
+        return claims === undefined ? undefined : parseJwtPrincipal(claims, { method: 'OIDC' })
       },
     })
     const response = await chain.execute(request, undefined)

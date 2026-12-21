@@ -10,6 +10,7 @@ export interface LogSafePrincipal {
   readonly actor?: { readonly id: string; readonly type: IdentityType }
   readonly authentication: {
     readonly method: AuthenticationMethod
+    readonly issuer?: string
     readonly issuedAt?: string
     readonly expiresAt?: string
   }
@@ -36,6 +37,7 @@ export function toLogSafePrincipal(principal: SecurityPrincipal | undefined): Lo
     ...(actor === undefined ? {} : { actor: { id: actor.id, type: actor.type } }),
     authentication: {
       method: authentication.method,
+      ...(authentication.issuer === undefined ? {} : { issuer: authentication.issuer }),
       ...(authentication.issuedAt === undefined ? {} : { issuedAt: authentication.issuedAt.toISOString() }),
       ...(authentication.expiresAt === undefined ? {} : { expiresAt: authentication.expiresAt.toISOString() }),
     },

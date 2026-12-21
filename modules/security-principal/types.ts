@@ -15,24 +15,31 @@ export const IdentityType = {
 } as const satisfies Record<string, IdentityType>
 
 /**
- * Supported authentication methods for verifying identity.
- * Each method implies different credential types and verification processes.
+ * The authentication methods that the catalyst mappers give. Each method has its own credentials and its own check.
  */
-export type AuthenticationMethod = 'Anonymous' | 'Basic' | 'IAM' | 'JWT' | 'OIDC' | 'OTP' | 'SAML'
+export type KnownAuthenticationMethod =
+  'Anonymous' | 'ApiKey' | 'Basic' | 'IAM' | 'JWT' | 'mTLS' | 'OIDC' | 'OTP' | 'SAML'
 
 /**
- * Supported authentication methods for verifying identity.
- * Each method implies different credential types and verification processes.
+ * The method that verified an identity: a {@link KnownAuthenticationMethod}, or any other name, such as `SPIFFE`, for a
+ * method that this package does not know. The list is open, so a new method needs no change to this package.
+ */
+export type AuthenticationMethod = KnownAuthenticationMethod | (string & {})
+
+/**
+ * The authentication methods that the catalyst mappers give. See {@link AuthenticationMethod}.
  */
 export const AuthenticationMethod = {
   Anonymous: 'Anonymous',
+  ApiKey: 'ApiKey',
   Basic: 'Basic',
   IAM: 'IAM',
   JWT: 'JWT',
+  mTLS: 'mTLS',
   OIDC: 'OIDC',
   OTP: 'OTP',
   SAML: 'SAML',
-} as const satisfies Record<string, AuthenticationMethod>
+} as const satisfies Record<string, KnownAuthenticationMethod>
 
 /**
  * Extensible type for storing non-security-critical identity attributes.
@@ -113,6 +120,13 @@ export interface Authentication<Details = AuthenticationDetails> {
    * Determines how the system validates credentials and sessions.
    */
   readonly method: AuthenticationMethod
+
+  /**
+   * The party that verified the identity: the `iss` of a token, the issuer of a SAML assertion, the issuer of a client
+   * certificate, or the AWS account of an IAM caller. The subject id is unique only for one issuer, so with more than
+   * one issuer, compare the issuer and the subject id together.
+   */
+  readonly issuer?: string
 
   /**
    * When this authentication was established.

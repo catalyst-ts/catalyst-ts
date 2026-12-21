@@ -57,6 +57,20 @@ describe('createHttpHandler', () => {
     expect(seen).toEqual(['lambda-context'])
   })
 
+  it('gives the runtime context to parsePrincipal, for an identity that a gateway verified', async () => {
+    const seen: unknown[] = []
+    const app = application(seen)
+    const handler = createHttpHandler<string, { user: string }>({
+      ...app,
+      parsePrincipal: (_headers, context) => ({ user: `from ${context}` }),
+    })
+    const response = await handler(
+      { method: 'GET', url: 'https://api.example.com/orders/o-1', headers: {} },
+      'gateway-context',
+    )
+    expect(JSON.parse(response.rawBody as string)).toEqual({ id: 'o-1', user: 'from gateway-context' })
+  })
+
   it('builds the application once, and again after a failure', async () => {
     let builds = 0
     const seen: unknown[] = []

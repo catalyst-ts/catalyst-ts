@@ -1,8 +1,8 @@
 import {
   type BasicMessage,
   type BatchResult,
-  MessageDisposition,
   type MessageAttributes,
+  MessageDisposition,
 } from '@catalyst-ts/messages-api'
 import type { ScheduledEvent } from '@catalyst-ts/runtime'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'

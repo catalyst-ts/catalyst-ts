@@ -12,6 +12,7 @@
  */
 export { type FromEnv, fromEnv } from './env.ts'
 export * from './fetch.ts'
+export * from './principal.ts'
 export * from './queue.ts'
 export type { WorkerQueueEnvelope } from './queue_envelope.ts'
 export * from './queue_sender.ts'

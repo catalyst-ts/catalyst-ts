@@ -27,9 +27,11 @@ export interface HttpApplication<Context = unknown, Principal = SecurityPrincipa
   readonly matchRoute?: (path: string) => RouteMatchResult | undefined
 
   /**
-   * Parses the principal from the request headers, for example from a verified token.
+   * Gives the principal of a request: from the headers (for example a verified token), or from the runtime context,
+   * where a gateway put the identity that it verified (for example `parseLambdaPrincipal(context.event)` of
+   * `@catalyst-ts/runtime-lambda`, or `parseWorkerPrincipal(context.request)` of `@catalyst-ts/runtime-cloudflare`).
    */
-  readonly parsePrincipal?: (headers: Record<string, string[]>) => Principal | undefined
+  readonly parsePrincipal?: (headers: Record<string, string[]>, context: Context) => Principal | undefined
 
   /**
    * The options of each request: the body parsers and the largest body to parse.
@@ -79,7 +81,12 @@ export function createHttpHandler<Context = unknown, Principal = SecurityPrincip
   return async (raw, context) => {
     const app = await load()
     const request = new HttpApiRequest<unknown, Principal>(
-      { raw, matchRoute: app.matchRoute, parsePrincipal: app.parsePrincipal },
+      {
+        raw,
+        matchRoute: app.matchRoute,
+        parsePrincipal:
+          app.parsePrincipal === undefined ? undefined : (headers) => app.parsePrincipal?.(headers, context),
+      },
       app.requestOptions,
     )
     const scope = {

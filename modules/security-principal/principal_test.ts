@@ -17,7 +17,8 @@ import {
   isSecurityPrincipal,
   isSystem,
   isUser,
-  parsePrincipal,
+  parseJwtPrincipal,
+  parseSamlPrincipal,
   parseServiceInfo,
   requireAnyRole,
   requireAuthenticated,
@@ -57,7 +58,7 @@ describe('guards', () => {
     expect(isSecurityPrincipal(user)).toBe(true)
     expect(isSecurityPrincipal(impersonated)).toBe(true)
     expect(isSecurityPrincipal({ ...user, actor: { id: 1 } })).toBe(false)
-    expect(isSecurityPrincipal({ ...user, authentication: { id: 'x', method: 'Magic' } })).toBe(false)
+    expect(isSecurityPrincipal({ ...user, authentication: { id: 'x', method: 1 } })).toBe(false)
     expect(isSecurityPrincipal({ ...user, roles: [1] })).toBe(false)
     expect(isSecurityPrincipal('alice')).toBe(false)
   })
@@ -115,10 +116,11 @@ describe('toLogSafePrincipal', () => {
   })
 })
 
-describe('parsePrincipal', () => {
+describe('parseJwtPrincipal', () => {
   it('builds a user principal from token claims', () => {
-    const principal = parsePrincipal(
+    const principal = parseJwtPrincipal(
       {
+        iss: 'https://login.example.com',
         sub: 'alice',
         azp: 'web-app',
         jti: 'id-1',
@@ -134,6 +136,7 @@ describe('parsePrincipal', () => {
       authentication: {
         id: 'id-1',
         method: 'OIDC',
+        issuer: 'https://login.example.com',
         issuedAt: new Date('2026-01-01T00:00:00Z'),
         expiresAt: new Date('2026-01-01T01:00:00Z'),
       },
@@ -144,13 +147,16 @@ describe('parsePrincipal', () => {
   })
 
   it('makes a system principal for the client credentials grant', () => {
-    expect(parsePrincipal({ sub: 'batch-job', client_id: 'batch-job' }).subject.type).toBe('System')
-    expect(parsePrincipal({ sub: 'x', gty: 'client-credentials' }).subject.type).toBe('System')
-    expect(parsePrincipal({ sub: 'x' }, { isSystem: () => true }).subject.type).toBe('System')
+    expect(parseJwtPrincipal({ sub: 'batch-job', client_id: 'batch-job' }).subject.type).toBe('System')
+    // A rule of one identity provider is an option, not the default
+    expect(parseJwtPrincipal({ sub: 'x', gty: 'client-credentials' }).subject.type).toBe('User')
+    const gty = (claims: Record<string, unknown>) => claims.gty === 'client-credentials'
+    expect(parseJwtPrincipal({ sub: 'x', gty: 'client-credentials' }, { isSystem: gty }).subject.type).toBe('System')
+    expect(parseJwtPrincipal({ sub: 'x' }, { isSystem: () => true }).subject.type).toBe('System')
   })
 
   it('reads the actor from the act claim, and copies only the chosen claims', () => {
-    const principal = parsePrincipal(
+    const principal = parseJwtPrincipal(
       { sub: 'alice', azp: 'support-tool', act: { sub: 'support-tool' }, email: 'a@example.com', secret: 's' },
       { claims: ['email'], roleClaims: [] },
     )
@@ -162,7 +168,65 @@ describe('parsePrincipal', () => {
   })
 
   it('needs a subject', () => {
-    expect(() => parsePrincipal({ email: 'a@example.com' })).toThrow("Invalid claims: missing 'sub'")
+    expect(() => parseJwtPrincipal({ email: 'a@example.com' })).toThrow("Invalid claims: missing 'sub'")
+  })
+})
+
+describe('parseSamlPrincipal', () => {
+  it('builds a user principal from a verified assertion', () => {
+    const principal = parseSamlPrincipal({
+      issuer: 'https://idp.example.com',
+      nameId: 'ann@example.com',
+      sessionIndex: 'session-1',
+      authnInstant: '2026-01-01T00:00:00Z',
+      sessionNotOnOrAfter: new Date('2026-01-01T08:00:00Z'),
+      attributes: {
+        'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': ['orders.read', 'orders.write'],
+        groups: 'staff',
+        department: 'Sales',
+      },
+    })
+    expect(principal).toEqual({
+      subject: { id: 'ann@example.com', type: 'User' },
+      authentication: {
+        id: 'session-1',
+        method: 'SAML',
+        issuer: 'https://idp.example.com',
+        issuedAt: new Date('2026-01-01T00:00:00Z'),
+        expiresAt: new Date('2026-01-01T08:00:00Z'),
+      },
+      roles: ['staff', 'orders.read', 'orders.write'],
+      claims: expect.objectContaining({ department: 'Sales' }),
+    })
+    expect(isSecurityPrincipal(principal)).toBe(true)
+  })
+
+  it('takes the role attributes as an option, and needs a NameID', () => {
+    const principal = parseSamlPrincipal(
+      { nameId: 'bob', attributes: { memberOf: ['a', 'b'], Role: 'c' } },
+      { roleAttributes: ['memberOf'] },
+    )
+    expect(principal.roles).toEqual(['a', 'b'])
+    expect(principal.authentication.id).toBe('bob')
+    expect(() => parseSamlPrincipal({ nameId: '' })).toThrow("Invalid SAML assertion: missing 'NameID'")
+  })
+})
+
+describe('AuthenticationMethod', () => {
+  it('is open: a principal can have a method that this package does not know', () => {
+    const principal: SecurityPrincipal = {
+      subject: { id: 'spiffe://example.org/orders', type: 'System' },
+      authentication: { id: 'svid-1', method: 'SPIFFE' },
+    }
+    expect(isSecurityPrincipal(principal)).toBe(true)
+    expect(isSecurityPrincipal({ ...principal, authentication: { id: 'x', method: '' } })).toBe(false)
+    expect(
+      toLogSafePrincipal({ ...principal, authentication: { id: 'x', method: 'mTLS', issuer: 'CN=CA' } })
+        ?.authentication,
+    ).toEqual({
+      method: 'mTLS',
+      issuer: 'CN=CA',
+    })
   })
 })
 

@@ -134,7 +134,7 @@ The `Follows` line of the Purpose section of each README: what makes the package
 - [`runtime-cloudflare`](../modules/runtime-cloudflare#purpose): the Cloudflare Workers runtime APIs.
 - [`runtime-lambda`](../modules/runtime-lambda#purpose): the AWS Lambda event formats and the Lambda runtime.
 - [`runtime-node`](../modules/runtime-node#purpose): the Node.js APIs and the Node.js releases in support (see `docs/RUNTIMES.md`).
-- [`security-principal`](../modules/security-principal#purpose): the claims of JWT access tokens and ID tokens (RFC 7519, OAuth 2.0 and OpenID Connect).
+- [`security-principal`](../modules/security-principal#purpose): a principal model that does not depend on the method. Each mapper follows its method: the JWT and OIDC claims (RFC 7519, OpenID Connect), RFC 8693 for the actor, the SAML 2.0 assertion, and the IAM caller identity and client certificates in the runtime adapters.
 - [`stereotypes`](../modules/stereotypes#purpose): TC39 decorators and decorator metadata.
 - [`trace-context`](../modules/trace-context#purpose): the W3C Trace Context standard, and OpenTelemetry, which gives the active span through the provider.
 
