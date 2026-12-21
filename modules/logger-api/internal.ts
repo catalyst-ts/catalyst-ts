@@ -75,3 +75,19 @@ export const _diag = {
   error,
   fatal,
 }
+
+/**
+ * Warns once when the runtime has no async context (neither `AsyncContext` nor `AsyncLocalStorage`). Then the event
+ * scope is lost without an error: log records have no event attributes, and Event-scoped components are not destroyed
+ * at the end of an event. The library logger calls it when it is imported.
+ *
+ * @param supported - `asyncContextSupported` of `@catalyst-ts/async-context`
+ */
+export function _warnWithoutAsyncContext(supported: boolean): void {
+  if (!supported) {
+    _diag.warn(
+      'This runtime has no async context (AsyncContext or AsyncLocalStorage): the event scope, the log attributes ' +
+        'and Event-scoped components do not work. On Cloudflare Workers, set the nodejs_compat compatibility flag.',
+    )
+  }
+}

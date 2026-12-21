@@ -1,4 +1,4 @@
-import { activeEventScope, sharedContextVariable } from '@catalyst-ts/async-context'
+import { activeEventScope, asyncContextSupported, sharedContextVariable } from '@catalyst-ts/async-context'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
 import type {
@@ -10,6 +10,9 @@ import type {
   Severity,
 } from './api.ts'
 import { LoggingAPI } from './api.ts'
+import { _warnWithoutAsyncContext } from './internal.ts'
+
+_warnWithoutAsyncContext(asyncContextSupported)
 
 /**
  * Options for a library logger.

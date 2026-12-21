@@ -35,6 +35,8 @@ version. Breaking changes start with **Breaking:**.
 - runtime-node: the signal of a request aborts when the client goes before the response is complete (not on Bun 1.3).
 - runtime-cloudflare: the signal of a request is `request.signal`, which aborts when the client goes, with the
   compatibility flag `enable_request_signal`.
+- logger-api: a warning when the runtime has no async context (neither `AsyncContext` nor `AsyncLocalStorage`, for
+  example Cloudflare Workers without `nodejs_compat`). Without it, the event scope was lost without a message.
 
 ### Changed
 

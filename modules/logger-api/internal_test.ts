@@ -1,6 +1,21 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { _parseLevel } from './internal.ts'
+import { _diag, _parseLevel, _warnWithoutAsyncContext } from './internal.ts'
+
+describe('_warnWithoutAsyncContext', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('warns only when the runtime has no async context', () => {
+    const warn = vi.spyOn(_diag, 'warn').mockImplementation(() => {})
+    _warnWithoutAsyncContext(true)
+    expect(warn).not.toHaveBeenCalled()
+    _warnWithoutAsyncContext(false)
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0]?.[0]).toContain('nodejs_compat')
+  })
+})
 
 describe('_parseLevel', () => {
   it('should order the levels from TRACE to OFF', () => {
