@@ -18,7 +18,7 @@ import {
   MessageResult,
   type MessageSender,
 } from '@catalyst-ts/messages-api'
-import { Controller, mapping } from '@catalyst-ts/stereotypes'
+import { Controller, mappedRoutes, mapping } from '@catalyst-ts/stereotypes'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 
 export interface Order {
@@ -102,7 +102,7 @@ export interface Application {
 /** Makes the application from its ports. */
 export function createApp(ports: Ports): Application {
   const controller = new OrderController(ports)
-  const dispatcher = createHttpDispatcher().addController(OrderController, () => controller)
+  const dispatcher = createHttpDispatcher().addRoutes(mappedRoutes(OrderController, () => controller))
   const chain = createFilterChain<Request, HttpApiResponse, unknown>()
     .use(createErrorFilter())
     .to(async (request) => await dispatcher.dispatch(request))

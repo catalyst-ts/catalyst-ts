@@ -30,6 +30,36 @@ const service = await registry.locate<GreetingService>('service/greeting')
 console.log(service.greet('Ann'))
 ```
 
+## Routes from classes
+
+`mappedRoutes` gives a route for each mapped method of a class, and `catalogRoutes` gives the routes of the
+`@Controller` classes in a registry. A route is `{ pattern, metadata, handler }`, and a dispatcher takes it by that
+shape, so the dispatcher packages do not depend on this package:
+
+```ts
+import { createHttpDispatcher } from '@catalyst-ts/http-controller'
+import {
+  createComponentCatalog,
+  defineComponent,
+  defineMapping,
+  mappedRoutes,
+  Stereotype,
+} from '@catalyst-ts/stereotypes'
+
+class OrderController {
+  async get() {
+    return { statusCode: 200, body: { id: '1' } }
+  }
+}
+
+const catalog = createComponentCatalog()
+defineComponent(OrderController, { stereotype: Stereotype.Controller, metadata: { path: 'v1' }, catalog })
+defineMapping(OrderController, 'get', 'orders/{id}', { method: 'GET' })
+
+const dispatcher = createHttpDispatcher().addRoutes(mappedRoutes(OrderController, () => new OrderController()))
+console.log(dispatcher.routes().map((route) => `${route.method} ${route.pattern}`))
+```
+
 ## More
 
 This package is part of [catalyst-ts](https://github.com/catalyst-ts/catalyst-ts), runtime-neutral TypeScript

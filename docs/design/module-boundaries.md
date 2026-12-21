@@ -11,7 +11,9 @@ Many packages imported another catalyst package only for a type or for a check b
 - `audit` and `http-controller` imported `unwrap` of `filters` and called it, because the chain wrapped each error in
   `FilterOperationError` or `TargetExecutionError`. Every filter that handled errors had to know about the wrapping.
 - `HttpError` extended `AuditableError`, so every HTTP application installed `audit`.
-- `addControllers` and `aggregateHealth` needed a whole registry.
+- `http-controller` depended on `stereotypes` to read the mappings of controller classes, so every HTTP application
+  installed and loaded the decorator layer, also with function routes only.
+- `aggregateHealth` needed a whole registry.
 
 So a package that has only the HTTP model (`http-api`) installed `filters` and `logger-api` through
 `security-principal`, and `http-controller` depended on nine packages. A dependency on a package for a type is still a
@@ -51,14 +53,14 @@ stays: it is thrown when a chain is made, not while it runs.
 
 ### The changes
 
-| Package              | Before                                        | After                                                                                                         |
-| -------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `audit`              | `Filter`, `NextFn`, `unwrap` of `filters`     | `AuditFilter`, a local shape                                                                                  |
-| `security-principal` | `Filter`, `NextFn` of `filters`               | `LoginPolicyFilter`, a local shape                                                                            |
-| `repository`         | `Filter`, `NextFn`; `Registry` of registry    | `HealthCheckFilter`; `aggregateHealth` takes `HealthRegistry` or named components                             |
-| `otel`               | `Filter`, `NextFn` of `filters`               | `OtelHttpFilter`, a local shape                                                                               |
-| `http-controller`    | `filters`, `audit`, `registry`, `stereotypes` | `HttpFilter`; the validation error and the audit detail by shape; `addControllers` takes `ControllerRegistry` |
-| `logger-api`         | an `./internal` subpath                       | removed: no other package used it                                                                             |
+| Package              | Before                                        | After                                                                                                          |
+| -------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `audit`              | `Filter`, `NextFn`, `unwrap` of `filters`     | `AuditFilter`, a local shape                                                                                   |
+| `security-principal` | `Filter`, `NextFn` of `filters`               | `LoginPolicyFilter`, a local shape                                                                             |
+| `repository`         | `Filter`, `NextFn`; `Registry` of registry    | `HealthCheckFilter`; `aggregateHealth` takes `HealthRegistry` or named components                              |
+| `otel`               | `Filter`, `NextFn` of `filters`               | `OtelHttpFilter`, a local shape                                                                                |
+| `http-controller`    | `filters`, `audit`, `registry`, `stereotypes` | `HttpFilter`; the validation error and the audit detail by shape; `addRoutes` takes route definitions by shape |
+| `logger-api`         | an `./internal` subpath                       | removed: no other package used it                                                                              |
 
 ## The dependencies at run time
 
@@ -77,13 +79,27 @@ After:
 
 ```text
 audit               async-context, logger-api, trace-context
-http-controller     async-context, http-api, logger-api, security-principal, stereotypes, trace-context
+http-controller     async-context, http-api, logger-api, security-principal, trace-context
 otel                http-api, logger-api, messages-api, trace-context
 repository          logger-api
 security-principal  -
 ```
 
 No catalyst package depends on `filters` at run time now. Applications import it to build their chains.
+
+### Classes become routes in `stereotypes`
+
+`stereotypes` is the layer for classes and decorators, so only the application depends on it. `mappedRoutes` and
+`catalogRoutes` turn mapped methods into generic routes, `{ pattern, metadata, handler }`, and know no dispatcher. The
+HTTP dispatcher declares the shape that it takes (`HttpRouteDefinition`), and reads `method`, `version` and `path`
+from the metadata:
+
+```ts
+const dispatcher = createHttpDispatcher().addRoutes(mappedRoutes(OrderController, () => orders))
+```
+
+The controller types of Phase 2 (message receivers, MCP tools) take the same routes: the pattern is a channel or a
+tool name. So no controller package depends on `stereotypes`.
 
 ## Costs
 

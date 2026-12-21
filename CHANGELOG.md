@@ -128,8 +128,14 @@ version. Breaking changes start with **Breaking:**.
   check `getAuditDetail()` (or `auditDetailOf(error)`) instead. The package no longer depends on `@catalyst-ts/audit`.
 - logger-api: **Breaking:** the `@catalyst-ts/logger-api/internal` subpath is removed. It was for the package itself,
   and no other package used it.
-- http-controller: `addControllers` takes the registry by its shape (`ControllerRegistry`, a `locate` method), so
-  `@catalyst-ts/registry` is no longer a direct dependency.
+- http-controller and stereotypes: **Breaking:** controller classes become routes in `@catalyst-ts/stereotypes`, and
+  `http-controller` no longer depends on `stereotypes` or `registry`. `mappedRoutes(Class, instance)` and
+  `catalogRoutes(registry, options)` of `stereotypes` give generic routes (`{ pattern, metadata, handler }`), and
+  `dispatcher.addRoutes(routes, { path })` takes them by their shape (`HttpRouteDefinition`). Change
+  `dispatcher.addController(Class, instance)` to `dispatcher.addRoutes(mappedRoutes(Class, instance))`, and
+  `addControllers(dispatcher, registry, options)` to `dispatcher.addRoutes(catalogRoutes(registry, options))`. Without
+  the `event` option, `catalogRoutes` locates the instances in the active event scope, which the runtime adapters open
+  for each request.
 - logger-api and runtime: no `node:process` import. The diagnostics of `logger-api` read `CATALYST_LOGGER_LOG_LEVEL`
   only when the runtime has `process`, and write with `console`. `createEnvironment()` without a source has no values
   on a runtime without `process`.

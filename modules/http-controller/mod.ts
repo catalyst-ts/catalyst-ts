@@ -12,7 +12,6 @@
  *
  * @module
  */
-export * from './controllers.ts'
 export * from './cors_filter.ts'
 export * from './dispatcher.ts'
 export * from './endpoint_filters.ts'

@@ -1,19 +1,21 @@
+import { runInEventScope } from '@catalyst-ts/async-context'
 import { AuditableError, auditDetailOf } from '@catalyst-ts/audit'
 import { createFilterChain, type Filter, SchemaValidationError } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, NotAcceptableError } from '@catalyst-ts/http-api'
 import { createRegistry, Scope } from '@catalyst-ts/registry'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
 import {
+  catalogRoutes,
   createComponentCatalog,
   defineComponent,
   defineMapping,
+  mappedRoutes,
   registerComponents,
   Stereotype,
 } from '@catalyst-ts/stereotypes'
 import { TraceContextAPI } from '@catalyst-ts/trace-context'
 import { describe, expect, it, vi } from 'vitest'
 
-import { addControllers } from './controllers.ts'
 import { createCorsFilter } from './cors_filter.ts'
 import { createHttpDispatcher } from './dispatcher.ts'
 import { createHealthFilter, createMetadataFilter } from './endpoint_filters.ts'
@@ -188,7 +190,7 @@ describe('HttpDispatcher', () => {
     defineMapping(OrderController, 'get', 'orders/{id}', { method: 'GET' })
     defineMapping(OrderController, 'change', 'orders/{id}', { method: ['PUT', 'PATCH'] })
 
-    const d = createHttpDispatcher().addController(OrderController, () => new OrderController())
+    const d = createHttpDispatcher().addRoutes(mappedRoutes(OrderController, () => new OrderController()))
     expect(json(await d.dispatch(request('GET', '/v1/orders/7')))).toBe('order 7')
     expect(json(await d.dispatch(request('PATCH', '/v1/orders/7')))).toBe('PATCH 7')
     expect(d.routes().map((r) => `${r.method} ${r.pattern} ${String(r.metadata.handler)}`)).toEqual([
@@ -197,19 +199,32 @@ describe('HttpDispatcher', () => {
       'PATCH /v1/orders/{id} change',
     ])
 
-    class Empty {}
-    expect(() => createHttpDispatcher().addController(Empty, () => new Empty())).toThrow(
-      "Controller 'Empty' has no mappings",
-    )
     class NoMethod {
       async run() {
         return { statusCode: 204, headers: {} }
       }
     }
     defineMapping(NoMethod, 'run', 'run')
-    expect(() => createHttpDispatcher().addController(NoMethod, () => new NoMethod())).toThrow(
+    expect(() => createHttpDispatcher().addRoutes(mappedRoutes(NoMethod, () => new NoMethod()))).toThrow(
       "Mapping 'run' of 'NoMethod' has no HTTP method",
     )
+    expect(() =>
+      createHttpDispatcher().addRoutes([{ pattern: 'x', metadata: {}, handler: async () => ({ statusCode: 204 }) }]),
+    ).toThrow("Route 'x' has no HTTP method")
+  })
+
+  it('adds route definitions with a path prefix', async () => {
+    const d = createHttpDispatcher().addRoutes(
+      [
+        {
+          pattern: 'ping',
+          metadata: { method: 'GET', path: 'v1' },
+          handler: async () => ({ statusCode: 200, body: 'pong' }),
+        },
+      ],
+      { path: 'v2' },
+    )
+    expect(d.routes().map((r) => `${r.method} ${r.pattern}`)).toEqual(['GET /v2/ping'])
   })
 
   it('adds the controllers of a catalog from the registry, one instance per request', async () => {
@@ -228,13 +243,22 @@ describe('HttpDispatcher', () => {
     const registry = createRegistry()
     registerComponents(registry, { catalog })
 
-    const d = createHttpDispatcher()
-    expect(addControllers(d, registry, { catalog })).toEqual(['ping'])
-    expect(json(await d.dispatch(request('GET', '/ping')))).toBe('pong')
-    await d.dispatch(
-      new HttpApiRequest({ raw: { method: 'GET', url: 'https://x/ping', headers: {}, requestId: 'r2' } }),
-    )
+    // The default: the registry uses the active event scope, which the runtime adapters open for each request
+    const d = createHttpDispatcher().addRoutes(catalogRoutes(registry, { catalog }))
+    const inScope = async (eventId: string) =>
+      await runInEventScope({ eventId, trigger: 'http' }, async () => await d.dispatch(request('GET', '/ping')))
+    expect(json(await inScope('r1'))).toBe('pong')
+    await inScope('r2')
     expect(created).toHaveBeenCalledTimes(2)
+
+    // An explicit registry event for each request
+    const explicit = createHttpDispatcher().addRoutes(
+      catalogRoutes(registry, { catalog, event: (r: Request) => ({ eventId: r.requestId }) }),
+    )
+    await explicit.dispatch(
+      new HttpApiRequest({ raw: { method: 'GET', url: 'https://x/ping', headers: {}, requestId: 'r3' } }),
+    )
+    expect(created).toHaveBeenCalledTimes(3)
   })
 })
 

@@ -80,6 +80,7 @@ options gets a design note in [`docs/design`](docs/design) before the code chang
 1. **Names from the literature** for messaging: Enterprise Integration Patterns (Message Dispatcher, Content-Based
    Router, Dead Letter Channel), and the OpenTelemetry semantic conventions for telemetry.
 2. **Decorators are optional sugar** over the function API: `@Component` calls `defineComponent`. Each feature works
-   without decorators.
+   without decorators, and no package depends on `@catalyst-ts/stereotypes` except the application: `stereotypes`
+   turns classes into the generic shapes (routes, registrations) that the other packages take.
 3. **One verb for one act** across packages: both dispatchers add a route with `route()`.
 4. **Plain English in the docs**: short sentences, active voice, and one term for one thing.

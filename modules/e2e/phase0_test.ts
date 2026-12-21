@@ -6,7 +6,6 @@ import { createAuditFilter, createBufferedAuditor, createInMemoryAuditSink } fro
 import { createFilterChain, createScopeCleanupFilter, validate } from '@catalyst-ts/filters'
 import { HttpApiRequest, type HttpApiResponse, type RawHttpRequest, type RawHttpResponse } from '@catalyst-ts/http-api'
 import {
-  addControllers,
   createCorsFilter,
   createErrorFilter,
   createHealthFilter,
@@ -44,6 +43,7 @@ import {
   type SecurityPrincipal,
 } from '@catalyst-ts/security-principal'
 import {
+  catalogRoutes,
   createComponentCatalog,
   defineComponent,
   defineMapping,
@@ -194,8 +194,9 @@ function application() {
         createMessageDispatcher<PlaceOrder>().route('order-commands', placeOrderReceiver(orders, events)),
       )
 
-      const dispatcher = createHttpDispatcher()
-      addControllers(dispatcher, registry, { catalog })
+      const dispatcher = createHttpDispatcher().addRoutes(
+        catalogRoutes(registry, { catalog, event: (request: Request) => ({ eventId: request.requestId }) }),
+      )
 
       const chain = createFilterChain<Request, HttpApiResponse, undefined>()
         .use<Request, HttpApiResponse>(createCorsFilter({ origins: settings().allowedOrigins }))

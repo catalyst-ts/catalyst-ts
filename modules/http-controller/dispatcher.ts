@@ -10,7 +10,6 @@ import {
   type RouteMatchResult,
 } from '@catalyst-ts/http-api'
 import type { SecurityPrincipal } from '@catalyst-ts/security-principal'
-import { getAllMappingDetails, getComponentDetails } from '@catalyst-ts/stereotypes'
 
 import { HttpError } from './problem.ts'
 
@@ -58,10 +57,28 @@ export interface HttpDispatcherOptions {
 }
 
 /**
- * Options for {@link HttpDispatcher.addController}.
+ * A route for {@link HttpDispatcher.addRoutes}, for example from `mappedRoutes` or `catalogRoutes` of
+ * `@catalyst-ts/stereotypes`. The shape is the contract, so this package does not depend on that package.
+ *
+ * @template Principal - The principal type of the requests
  */
-export interface AddControllerOptions {
-  /** The path prefix of the controller's routes. The default is the `path` in the controller metadata. */
+export interface HttpRouteDefinition<Principal = SecurityPrincipal> {
+  /** The path pattern, for example `orders/{id}`. */
+  readonly pattern: string
+  /**
+   * The metadata of the route. The dispatcher reads `method` (an HTTP method, or a list), `version` and `path` (a
+   * prefix for the pattern), and keeps all of it as the route metadata.
+   */
+  readonly metadata: Readonly<Record<string, unknown>>
+  /** Handles the requests. It returns a response, or the input of `HttpApiResponse.of()`. */
+  readonly handler: (request: HttpApiRequest<unknown, Principal>) => Promise<unknown>
+}
+
+/**
+ * Options for {@link HttpDispatcher.addRoutes}.
+ */
+export interface AddRoutesOptions {
+  /** The path prefix of the routes. The default is the `path` in the metadata of each route. */
   readonly path?: string
 }
 
@@ -103,17 +120,14 @@ export interface HttpDispatcher<Principal = SecurityPrincipal> {
    */
   route(method: string, pattern: string, handler: HttpHandler<Principal>, options?: HttpRouteOptions): this
   /**
-   * Adds the mapped methods of a controller class as routes.
+   * Adds routes from their definitions, for example the routes of controller classes from `mappedRoutes` or
+   * `catalogRoutes` of `@catalyst-ts/stereotypes`.
    *
-   * @param controller - The controller class, with mappings
-   * @param instance - Gives the controller instance for a request, for example from the registry
+   * @param routes - The route definitions
    * @param options - The path prefix
+   * @throws {Error} A route has no HTTP method in its metadata
    */
-  addController<T extends object>(
-    controller: abstract new (...args: never[]) => T,
-    instance: (request: HttpApiRequest<unknown, Principal>) => T | Promise<T>,
-    options?: AddControllerOptions,
-  ): this
+  addRoutes(routes: Iterable<HttpRouteDefinition<Principal>>, options?: AddRoutesOptions): this
   /** The routes, for example for API documentation. */
   routes(): HttpRouteInfo[]
   /**
@@ -140,15 +154,16 @@ export interface HttpDispatcher<Principal = SecurityPrincipal> {
  * The errors are {@link HttpError}s: put the error filter in front of the dispatcher to send them as problem
  * details.
  *
- * Routes come from `route()`, or from controller classes with `addController()`: each method with a mapping
- * (`@mapping('orders/{id}', { method: 'GET' })` or `defineMapping`) is a route. The controller metadata can give a
- * `path` prefix and a `version`, and the mapping metadata can give the `method` (or a list) and a `version`.
+ * Routes come from `route()`, or from route definitions with `addRoutes()`. With `mappedRoutes` of
+ * `@catalyst-ts/stereotypes`, each method of a controller class with a mapping (`@mapping('orders/{id}', { method:
+ * 'GET' })` or `defineMapping`) is a route. The controller metadata can give a `path` prefix and a `version`, and the
+ * mapping metadata can give the `method` (or a list) and a `version`.
  *
  * @example
  * ```typescript
  * const dispatcher = createHttpDispatcher()
  *   .route('GET', '/orders/{id}', async (request) => ({ statusCode: 200, body: await orders.get(request.pathParameters.id) }))
- *   .addController(InvoiceController, () => new InvoiceController())
+ *   .addRoutes(mappedRoutes(InvoiceController, () => new InvoiceController()))
  * const handler = createFilterChain().use(createErrorFilter()).to((request) => dispatcher.dispatch(request))
  * ```
  */
@@ -203,40 +218,25 @@ class Dispatcher<Principal = SecurityPrincipal> implements HttpDispatcher<Princi
     return this
   }
 
-  /**
-   * Adds the mapped methods of a controller class as routes.
-   *
-   * @param controller - The controller class, with mappings
-   * @param instance - Gives the controller instance for a request, for example from the registry
-   * @param options - The path prefix
-   */
-  addController<T extends object>(
-    controller: abstract new (...args: never[]) => T,
-    instance: (request: HttpApiRequest<unknown, Principal>) => T | Promise<T>,
-    options: AddControllerOptions = {},
-  ): this {
-    const details = getComponentDetails(controller)
-    const prefix = options.path ?? (details?.metadata?.path as string | undefined)
-    const controllerVersion = details?.metadata?.version as string | undefined
-    const mappings = getAllMappingDetails(controller)
-    if (mappings.size === 0) {
-      throw new Error(`Controller '${controller.name}' has no mappings`)
-    }
-    for (const [name, mapping] of mappings) {
-      const methods = mapping.metadata?.method
+  addRoutes(routes: Iterable<HttpRouteDefinition<Principal>>, options: AddRoutesOptions = {}): this {
+    for (const definition of routes) {
+      const { metadata } = definition
+      const methods = metadata.method
       const list = typeof methods === 'string' ? [methods] : Array.isArray(methods) ? (methods as string[]) : []
       if (list.length === 0) {
-        throw new Error(`Mapping '${String(name)}' of '${controller.name}' has no HTTP method`)
+        const { handler, controller } = metadata
+        const name =
+          typeof handler === 'string' && typeof controller === 'string'
+            ? `Mapping '${handler}' of '${controller}'`
+            : `Route '${definition.pattern}'`
+        throw new Error(`${name} has no HTTP method`)
       }
-      const handler: HttpHandler<Principal> = async (request) => {
-        const target = (await instance(request)) as Record<string | symbol, unknown>
-        return await (target[name] as HttpHandler<Principal>).call(target, request)
-      }
-      const version = (mapping.metadata?.version as string | undefined) ?? controllerVersion
+      const prefix = options.path ?? (metadata.path as string | undefined)
+      const handler = definition.handler as HttpHandler<Principal>
       for (const method of list) {
-        this.route(method, joinPath(prefix, mapping.pattern), handler, {
-          version,
-          metadata: { ...details?.metadata, ...mapping.metadata, controller: controller.name, handler: String(name) },
+        this.route(method, joinPath(prefix, definition.pattern), handler, {
+          version: metadata.version as string | undefined,
+          metadata,
         })
       }
     }

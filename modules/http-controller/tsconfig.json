@@ -22,9 +22,6 @@
       "path": "../security-principal"
     },
     {
-      "path": "../stereotypes"
-    },
-    {
       "path": "../trace-context"
     }
   ]
