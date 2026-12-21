@@ -39,10 +39,12 @@
     "format:check": "biome format .",
     "lint": "biome lint --error-on-warnings . && oxlint --type-aware --deny-warnings modules",
     "knip": "knip",
-    "check": "npm run format:check && npm run lint && npm run knip && npm run typecheck && npm test && npm run build && npm run check:readmes && npm run check:changelog && npm run check:dependencies",
+    "check": "npm run format:check && npm run lint && npm run knip && npm run typecheck && npm test && npm run build && npm run check:readmes && npm run check:changelog && npm run check:dependencies && npm run check:graph",
     "check:readmes": "node scripts/check-readmes.mjs",
     "check:changelog": "node scripts/changelog.mjs lint",
     "check:dependencies": "node scripts/check-dependencies.mjs",
+    "check:graph": "node scripts/dependency-graph.mjs --check",
+    "docs:graph": "node scripts/dependency-graph.mjs",
     "check:packages": "npm run build && node scripts/check-packages.mjs"
   },
   "devDependencies": {

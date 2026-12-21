@@ -64,6 +64,8 @@ stays: it is thrown when a chain is made, not while it runs.
 
 ## The dependencies at run time
 
+[`docs/DEPENDENCIES.md`](../DEPENDENCIES.md) has the diagram of all the packages, made from the `package.json` files.
+
 Before:
 
 ```text

@@ -1,0 +1,109 @@
+// Writes the dependency graph of the packages (a Mermaid diagram and a table) into docs/DEPENDENCIES.md, between the
+// markers. The graph comes from the run-time dependencies in the package.json files.
+// Usage: node scripts/dependency-graph.mjs [--check]
+//   --check: fails when the page is not up to date (run the script without it to update the page)
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const root = new URL('..', import.meta.url).pathname
+const page = join(root, 'docs/DEPENDENCIES.md')
+const begin = '<!-- dependency-graph:begin -->'
+const end = '<!-- dependency-graph:end -->'
+const scope = '@catalyst-ts/'
+
+const { workspaces } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+/** Package name (without the scope) → its catalyst dependencies, and its optional catalyst peers. */
+const packages = new Map()
+for (const workspace of workspaces) {
+  const pkg = JSON.parse(readFileSync(join(root, workspace, 'package.json'), 'utf8'))
+  if (pkg.private === true) {
+    continue
+  }
+  const ours = (deps) =>
+    Object.keys(deps ?? {})
+      .filter((name) => name.startsWith(scope))
+      .map((name) => name.slice(scope.length))
+      .sort()
+  packages.set(pkg.name.slice(scope.length), { deps: ours(pkg.dependencies), peers: ours(pkg.peerDependencies) })
+}
+const names = [...packages.keys()].sort()
+
+/** All the packages that a package reaches through its dependencies. */
+function reach(name, seen = new Set()) {
+  for (const dep of packages.get(name)?.deps ?? []) {
+    if (!seen.has(dep)) {
+      seen.add(dep)
+      reach(dep, seen)
+    }
+  }
+  return seen
+}
+
+/** The dependencies without the edges that another path already gives (the transitive reduction). */
+function direct(name) {
+  const deps = packages.get(name).deps
+  return deps.filter((dep) => !deps.some((other) => other !== dep && reach(other).has(dep)))
+}
+
+/** The layer of a package: 0 without dependencies, else one more than its highest dependency. */
+const layers = new Map()
+function layer(name) {
+  if (!layers.has(name)) {
+    const deps = packages.get(name).deps
+    layers.set(name, deps.length === 0 ? 0 : Math.max(...deps.map(layer)) + 1)
+  }
+  return layers.get(name)
+}
+
+const id = (name) => name.replaceAll('-', '_')
+const lines = ['```mermaid', 'flowchart TD']
+const top = Math.max(...names.map(layer))
+for (let n = 0; n <= top; n++) {
+  const members = names.filter((name) => layer(name) === n)
+  lines.push(`  subgraph layer${n}["Layer ${n}"]`, '    direction LR')
+  for (const name of members) {
+    lines.push(`    ${id(name)}["${name}"]`)
+  }
+  lines.push('  end')
+}
+for (const name of names) {
+  for (const dep of direct(name)) {
+    lines.push(`  ${id(name)} --> ${id(dep)}`)
+  }
+  for (const peer of packages.get(name).peers) {
+    lines.push(`  ${id(name)} -.->|optional peer| ${id(peer)}`)
+  }
+}
+lines.push('```', '')
+lines.push('| Package | Layer | Depends on (all direct dependencies) | Used by |')
+lines.push('| ------- | ----- | ------------------------------------ | ------- |')
+for (const name of [...names].sort((a, b) => layer(a) - layer(b) || a.localeCompare(b))) {
+  const deps = packages.get(name).deps
+  const users = names.filter((other) => packages.get(other).deps.includes(name))
+  const list = (items) => (items.length === 0 ? '–' : items.map((item) => `\`${item}\``).join(', '))
+  lines.push(`| [\`${name}\`](../modules/${name}) | ${layer(name)} | ${list(deps)} | ${list(users)} |`)
+}
+const generated = lines.join('\n')
+
+const current = readFileSync(page, 'utf8')
+const from = current.indexOf(begin)
+const to = current.indexOf(end)
+if (from === -1 || to === -1) {
+  console.error(`docs/DEPENDENCIES.md has no '${begin}' and '${end}' markers`)
+  process.exit(1)
+}
+const updated = `${current.slice(0, from + begin.length)}\n\n${generated}\n\n${current.slice(to)}`
+// Biome pads the cells of the table, so compare without the padding
+const normalize = (text) => text.replace(/-{3,}/g, '---').replace(/[ \t]+/g, ' ')
+if (process.argv.includes('--check')) {
+  if (normalize(updated) !== normalize(current)) {
+    console.error('docs/DEPENDENCIES.md is not up to date: run npm run docs:graph')
+    process.exit(1)
+  }
+  console.log(`docs/DEPENDENCIES.md is up to date (${names.length} packages)`)
+} else {
+  writeFileSync(page, updated)
+  execFileSync('npx', ['biome', 'format', '--write', page], { cwd: root, stdio: 'ignore' })
+  console.log(`docs/DEPENDENCIES.md updated (${names.length} packages)`)
+}

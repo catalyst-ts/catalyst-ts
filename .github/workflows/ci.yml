@@ -40,6 +40,8 @@ jobs:
         run: npm run check:changelog
       - name: Dependency rule
         run: npm run check:dependencies
+      - name: Dependency graph page is up to date
+        run: npm run check:graph
       - name: Packages (publint, arethetypeswrong)
         if: matrix.node == 24
         run: node scripts/check-packages.mjs

@@ -102,7 +102,8 @@ Between the catalyst packages, a package depends on another one only to call its
 filter or a health check, it declares the shape itself, so for example `@catalyst-ts/audit` works in a chain of
 `@catalyst-ts/filters` without a dependency on it. See [`docs/design/module-boundaries.md`](docs/design/module-boundaries.md).
 
-`npm run check:dependencies` checks this rule in CI.
+`npm run check:dependencies` checks this rule in CI. [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md) has a diagram of
+the dependencies between the packages.
 
 ## Development
 
