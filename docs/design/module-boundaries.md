@@ -103,6 +103,34 @@ const dispatcher = createHttpDispatcher().addRoutes(mappedRoutes(OrderController
 The controller types of Phase 2 (message receivers, MCP tools) take the same routes: the pattern is a channel or a
 tool name. So no controller package depends on `stereotypes`.
 
+### Protocol models and capability models
+
+The Models layer has the protocol models: `http-api`, `messages-api` and `mcp-api`. A protocol model is the vocabulary
+of a protocol, and it is the same in both directions. HTTP methods, status codes, headers and media types are the same
+for a server and a client. A message type is the same for the receiver and the sender: the queue sender of
+`runtime-cloudflare` implements `MessageSender` of `messages-api`, and the SQS handler of `runtime-lambda` gives the
+same messages to a receiver.
+
+So the direction is not in the models. It is one layer up:
+
+- Inbound (what starts work): `http-controller`, `messages-controller`, and the MCP endpoint of Phase 2.
+- Outbound (what the work uses): the senders of the runtime adapters, a later HTTP client, and the adapters of the
+  capability models.
+
+Later, the Models layer gets a second group, the capability models: an abstraction of something that a service uses,
+which does not depend on the protocol under it. For example `storage-api` (objects, as in S3 or R2), `repository-api`,
+`cache-api` and `secrets-api`. Today `repository` and `cache` have their contract and their implementation in one
+package, in Components; their contracts move to capability models when the first database or cache adapter comes, and
+the implementations stay in Components, as `messages-api` and `messages-controller` do.
+
+The two groups are peers, with one rule for the check: a capability model can use a protocol model (a stored object
+has a media type of `http-api`), but a protocol model does not depend on a capability model. The diagram then shows
+the two groups as two boxes in the Models layer.
+
+`HttpApiRequest` is the view of a server: it has the principal, the route and the parsing of a raw request. An HTTP
+client needs a request and a response without these. When the client comes, the vocabulary and the server request
+can be split, in `http-api` or out of it.
+
 ## Costs
 
 - A shape is declared in each package that matches it. The type tests find a shape that no longer fits, but a real
@@ -115,7 +143,8 @@ tool name. So no controller package depends on `stereotypes`.
 These need new package names on npm, so they wait:
 
 - A `health` package, with the health model, `aggregateHealth` and the health check filter, out of `repository`.
-- `repository` becomes `repository-api` when the first database adapter comes.
+- `repository` becomes `repository-api` when the first database adapter comes, and `cache` gives its contract to
+  `cache-api` when the first cache adapter comes. Both are capability models (see above).
 - A `logger` package, with a provider for `logger-api` that writes structured JSON to the console, on every runtime.
   Today an application without OpenTelemetry must write its own provider. The runtime adapters give a preset for their
   runtime: the level from `AWS_LAMBDA_LOG_LEVEL` and the request id on Lambda, a record object (not a JSON string) for

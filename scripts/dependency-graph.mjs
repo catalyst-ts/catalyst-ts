@@ -59,7 +59,7 @@ const LAYERS = [
   },
   {
     name: 'Models',
-    about: 'one model for each kind of interaction: HTTP, messages and MCP',
+    about: 'protocol models: the vocabulary of each protocol, for both directions (HTTP, messages and MCP)',
     packages: ['http-api', 'messages-api', 'mcp-api'],
   },
   {

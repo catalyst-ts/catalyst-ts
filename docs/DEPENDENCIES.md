@@ -92,7 +92,7 @@ flowchart TD
 ```
 
 1. **Foundation:** cross-cutting: the context of an event, tracing, logging and the principal, which every kind of work uses.
-2. **Models:** one model for each kind of interaction: HTTP, messages and MCP.
+2. **Models:** protocol models: the vocabulary of each protocol, for both directions (HTTP, messages and MCP).
 3. **Components:** the building blocks of a service, which run the same on every runtime.
 4. **Adapters:** the connections to a platform or to an external API.
 
