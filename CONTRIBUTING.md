@@ -14,7 +14,8 @@ options gets a design note in [`docs/design`](docs/design) before the code chang
 
 1. **Dependencies.** A package depends only on `@catalyst-ts/*` packages. A third-party package is an optional peer
    dependency, and the code works without it, or it is a type that the user brings. `npm run check:dependencies`
-   checks it.
+   checks it. A package depends only on packages in its own layer or in a lower one (Foundation, Models, Components,
+   Adapters; see [`docs/DEPENDENCIES.md`](docs/DEPENDENCIES.md)), and `npm run check:graph` checks it.
 2. **Depend on code, match shapes.** A package imports another catalyst package only to call its code. To match a
    shape (a filter, a health check, a registry, a schema, a kind of error), it declares the shape itself, and a type
    test (an assignment to the original type in a test file) checks that it fits; the other package is then only a dev

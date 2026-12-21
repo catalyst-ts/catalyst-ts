@@ -1,5 +1,6 @@
-// Writes the dependency graph of the packages (a Mermaid diagram and a table) into docs/DEPENDENCIES.md, between the
-// markers. The graph comes from the run-time dependencies in the package.json files.
+// Writes the dependency graph of the packages (a Mermaid diagram by layer, and a table) into docs/DEPENDENCIES.md,
+// between the markers. The graph comes from the run-time dependencies in the package.json files, and the layers from
+// LAYERS below. It fails when a package has no layer, or depends on a package in a higher layer.
 // Usage: node scripts/dependency-graph.mjs [--check]
 //   --check: fails when the page is not up to date (run the script without it to update the page)
 import { execFileSync } from 'node:child_process'
@@ -46,23 +47,68 @@ function direct(name) {
   return deps.filter((dep) => !deps.some((other) => other !== dep && reach(other).has(dep)))
 }
 
-/** The layer of a package: 0 without dependencies, else one more than its highest dependency. */
-const layers = new Map()
-function layer(name) {
+/**
+ * The layers of the architecture, from the bottom. A package depends only on packages in its own layer or in a lower
+ * layer; the check fails otherwise. A new package must get a layer here.
+ */
+const LAYERS = [
+  {
+    name: 'Foundation',
+    about: 'the context of an event, tracing, logging and the security principal: what every other package uses',
+    packages: ['async-context', 'trace-context', 'logger-api', 'security-principal'],
+  },
+  {
+    name: 'Models',
+    about: 'the protocols and contracts: HTTP, messaging and MCP',
+    packages: ['http-api', 'messages-api', 'mcp-api'],
+  },
+  {
+    name: 'Components',
+    about: 'the building blocks of a service, which run the same on every runtime',
+    packages: ['filters', 'registry', 'stereotypes', 'repository', 'audit', 'cache', 'runtime', 'http-controller'],
+  },
+  {
+    name: 'Adapters',
+    about: 'the connections to a platform or to an external API',
+    packages: ['runtime-node', 'runtime-lambda', 'runtime-cloudflare', 'otel'],
+  },
+]
+
+/** The index of the layer of a package. */
+const layers = new Map(LAYERS.flatMap((layer, index) => layer.packages.map((name) => [name, index])))
+const problems = []
+for (const name of names) {
   if (!layers.has(name)) {
-    const deps = packages.get(name).deps
-    layers.set(name, deps.length === 0 ? 0 : Math.max(...deps.map(layer)) + 1)
+    problems.push(`'${name}' has no layer: add it to LAYERS in scripts/dependency-graph.mjs`)
   }
-  return layers.get(name)
 }
+for (const name of layers.keys()) {
+  if (!packages.has(name)) {
+    problems.push(`'${name}' is in LAYERS, but it is not a package`)
+  }
+}
+for (const name of names) {
+  for (const dep of packages.get(name).deps) {
+    if ((layers.get(dep) ?? 0) > (layers.get(name) ?? 0)) {
+      const of = (n) => LAYERS[layers.get(n)].name
+      problems.push(`'${name}' (${of(name)}) depends on '${dep}' (${of(dep)}), a higher layer`)
+    }
+  }
+}
+if (problems.length > 0) {
+  for (const problem of problems) {
+    console.error(problem)
+  }
+  process.exit(1)
+}
+const layer = (name) => layers.get(name)
 
 const id = (name) => name.replaceAll('-', '_')
 const lines = ['```mermaid', 'flowchart TD']
-const top = Math.max(...names.map(layer))
-for (let n = 0; n <= top; n++) {
-  const members = names.filter((name) => layer(name) === n)
-  lines.push(`  subgraph layer${n}["Layer ${n}"]`, '    direction LR')
-  for (const name of members) {
+// From the top layer down, so that the arrows point down to the dependencies
+for (let n = LAYERS.length - 1; n >= 0; n--) {
+  lines.push(`  subgraph layer${n + 1}["${n + 1}. ${LAYERS[n].name}"]`, '    direction LR')
+  for (const name of names.filter((name) => layer(name) === n)) {
     lines.push(`    ${id(name)}["${name}"]`)
   }
   lines.push('  end')
@@ -76,13 +122,18 @@ for (const name of names) {
   }
 }
 lines.push('```', '')
+for (const [index, { name, about }] of LAYERS.entries()) {
+  lines.push(`${index + 1}. **${name}:** ${about}.`)
+}
+lines.push('')
 lines.push('| Package | Layer | Depends on (all direct dependencies) | Used by |')
 lines.push('| ------- | ----- | ------------------------------------ | ------- |')
 for (const name of [...names].sort((a, b) => layer(a) - layer(b) || a.localeCompare(b))) {
   const deps = packages.get(name).deps
   const users = names.filter((other) => packages.get(other).deps.includes(name))
   const list = (items) => (items.length === 0 ? '–' : items.map((item) => `\`${item}\``).join(', '))
-  lines.push(`| [\`${name}\`](../modules/${name}) | ${layer(name)} | ${list(deps)} | ${list(users)} |`)
+  const label = `${layer(name) + 1}. ${LAYERS[layer(name)].name}`
+  lines.push(`| [\`${name}\`](../modules/${name}) | ${label} | ${list(deps)} | ${list(users)} |`)
 }
 
 /** The `Follows` line of the Purpose section of a package README, on one line. */
