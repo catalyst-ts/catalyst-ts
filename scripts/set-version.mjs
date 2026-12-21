@@ -18,14 +18,17 @@ let wrong = 0
 for (const workspace of workspaces) {
   const path = join(root, workspace, 'package.json')
   const pkg = JSON.parse(readFileSync(path, 'utf8'))
+  // A private workspace (an example) keeps its own version, and gets the new version of the packages
   if (check) {
-    if (pkg.version !== version) {
+    if (pkg.private !== true && pkg.version !== version) {
       console.error(`${pkg.name} has version '${pkg.version}', not '${version}'`)
       wrong++
     }
     continue
   }
-  pkg.version = version
+  if (pkg.private !== true) {
+    pkg.version = version
+  }
   for (const field of ['dependencies', 'devDependencies', 'peerDependencies']) {
     for (const name of Object.keys(pkg[field] ?? {})) {
       if (name.startsWith('@catalyst-ts/')) {
@@ -34,6 +37,6 @@ for (const workspace of workspaces) {
     }
   }
   writeFileSync(path, `${JSON.stringify(pkg, null, 2)}\n`)
-  console.log(`${pkg.name} ${version}`)
+  console.log(pkg.private === true ? `${pkg.name}: dependencies ^${version}` : `${pkg.name} ${version}`)
 }
 process.exit(wrong === 0 ? 0 : 1)

@@ -10,9 +10,15 @@ const { workspaces } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8
 const bin = (name) => join(root, 'node_modules', '.bin', name)
 
 let failed = 0
+let count = 0
 for (const workspace of workspaces) {
   const dir = join(root, workspace)
-  const { name } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  const { name, private: isPrivate } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  // A private workspace (an example) is not published
+  if (isPrivate === true) {
+    continue
+  }
+  count++
   for (const [tool, args] of [
     ['publint', ['--strict']],
     ['attw', ['--pack', '.', '--profile', 'esm-only', '--format', 'ascii']],
@@ -30,4 +36,4 @@ if (failed > 0) {
   console.error(`${failed} package checks failed`)
   process.exit(1)
 }
-console.log(`${workspaces.length} packages are correct for npm consumers`)
+console.log(`${count} packages are correct for npm consumers`)

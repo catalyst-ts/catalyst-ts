@@ -145,8 +145,3 @@ These need new package names on npm, so they wait:
 - A `health` package, with the health model, `aggregateHealth` and the health check filter, out of `repository`.
 - `repository` becomes `repository-api` when the first database adapter comes, and `cache` gives its contract to
   `cache-api` when the first cache adapter comes. Both are capability models (see above).
-- A `logger` package, with a provider for `logger-api` that writes structured JSON to the console, on every runtime.
-  Today an application without OpenTelemetry must write its own provider. The runtime adapters give a preset for their
-  runtime: the level from `AWS_LAMBDA_LOG_LEVEL` and the request id on Lambda, a record object (not a JSON string) for
-  Workers Logs, and JSON lines on stdout for Node.js. It is one implementation of the contract in `logger-api`, so the
-  API and the implementations stay apart.

@@ -43,7 +43,7 @@ export interface ConsoleLoggerOptions {
   readonly format?: ConsoleLogFormat
   /** The resource of the service, for example `{ 'service.name': 'orders' }`. It is added to each record. */
   readonly resource?: LogResource
-  /** The console. The default is `globalThis.console`. */
+  /** The console. The default is the global `console`. */
   readonly console?: ConsoleLike
 }
 
@@ -113,7 +113,7 @@ export function createConsoleLoggerFactoryProvider(options: ConsoleLoggerOptions
     level: parseLevel(options.level),
     format: options.format ?? 'json',
     resource: options.resource,
-    console: options.console ?? globalThis.console,
+    console: options.console ?? console,
   }
   const factory: LoggerFactory = {
     createLogger: (loggerOptions: LoggerOptions = {}) => new ConsoleLogger(settings, loggerOptions),

@@ -46,6 +46,9 @@ console.log(await handle({ method: 'GET', url: 'https://api.example.com/hello/an
 console.log(await handle({ method: 'GET', url: 'https://api.example.com/hello/nobody', headers: {} }))
 ```
 
+To deploy, see [`examples/hello`](examples/hello): one application with an entry file for Node.js, AWS Lambda and
+Cloudflare Workers, the build, and the deploy commands for each runtime.
+
 Each package has a README with an example. [`modules/e2e/phase0_test.ts`](modules/e2e/phase0_test.ts) shows a
 complete application: controllers from the registry, message receivers, audit, CORS, health checks and login
 policies.

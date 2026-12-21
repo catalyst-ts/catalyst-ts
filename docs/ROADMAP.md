@@ -44,12 +44,19 @@ of `messages-api` into the model and `messages-controller`.
 
 ## Next
 
-1. Before Phase 2: a walkthrough of two Phase 1 decisions, the queue envelope of `createWorkerQueueSender` and
-   `fromEnv` for Worker bindings.
-2. Phase 2, starting with the MCP endpoint, then `tasks` and `json-rpc`.
-3. Issue #40 (audit guarantees) needs a decision on the approach before the work starts.
-4. The packages that wait for a name on npm: `health`, `logger`, `repository-api` and `cache-api` (see the Later list
-   of [module boundaries](design/module-boundaries.md#later)).
+The goal now is the critical path to a real deployment on Node.js, AWS Lambda and Cloudflare Workers. The first
+deployment is HTTP only, with [`examples/hello`](../examples/hello) and the console logger of `logger`:
+
+1. Deploy `examples/hello` to the three runtimes, and fix what breaks.
+2. CI builds the bundles of the example (esbuild for Node.js and Lambda, `wrangler deploy --dry-run` for Workers), so a
+   packaging problem is found before a deployment.
+3. Schedules in the example: a Workers cron trigger, an EventBridge rule on Lambda, the local scheduler on Node.js.
+4. Messages: a walkthrough of two Phase 1 decisions (the queue envelope of `createWorkerQueueSender` and `fromEnv`),
+   then an SQS sender and an SNS publisher in an `aws` package, so a Lambda application can send messages.
+
+After that: Phase 2 (the MCP endpoint, then `tasks` and `json-rpc`), the decision on issue #40 (audit guarantees), and
+the packages that wait for a name on npm (`health`, `repository-api`, `cache-api`; see the Later list of
+[module boundaries](design/module-boundaries.md#later)).
 
 ## Phase 0: finish the core (done)
 

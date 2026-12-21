@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     projects: [
       // The unit tests and the Node.js e2e tests
-      { extends: true, test: { name: 'node', include: ['modules/*/*_test.ts'] } },
+      { extends: true, test: { name: 'node', include: ['modules/*/*_test.ts', 'examples/*/*_test.ts'] } },
       // The Workers e2e test, in workerd
       'modules/e2e/worker/vitest.config.ts',
     ],

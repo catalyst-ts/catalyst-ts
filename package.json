@@ -23,7 +23,8 @@
     "modules/runtime-lambda",
     "modules/runtime-node",
     "modules/stereotypes",
-    "modules/trace-context"
+    "modules/trace-context",
+    "examples/hello"
   ],
   "engines": {
     "node": ">=22.19"
@@ -31,7 +32,7 @@
   "scripts": {
     "build": "tsc -b",
     "clean": "tsc -b --clean",
-    "typecheck": "tsc -p tsconfig.test.json && tsc -p modules/e2e/worker/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json && tsc -p modules/e2e/worker/tsconfig.json && tsc -p examples/hello/tsconfig.json",
     "test": "vitest run",
     "test:bun": "bun --bun vitest run --config vitest.bun.config.ts",
     "test:watch": "vitest",

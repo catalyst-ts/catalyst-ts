@@ -1,4 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreDependencies": ["publint", "@arethetypeswrong/cli"]
+  "ignoreDependencies": ["publint", "@arethetypeswrong/cli"],
+  "workspaces": {
+    "examples/hello": {
+      "entry": ["node.ts", "lambda.ts", "worker.ts"]
+    }
+  }
 }

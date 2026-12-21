@@ -1,0 +1,9 @@
+{
+  "name": "catalyst-hello",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  // AsyncLocalStorage, for the event scope of each request
+  "compatibility_flags": ["nodejs_compat"],
+  // Workers Logs: the log records in the Cloudflare dashboard
+  "observability": { "enabled": true }
+}

@@ -17,12 +17,14 @@ const root = new URL('..', import.meta.url).pathname
 const { workspaces } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const ours = (name) => name.startsWith('@catalyst-ts/')
 const problems = []
+let count = 0
 
 for (const workspace of workspaces) {
   const pkg = JSON.parse(readFileSync(join(root, workspace, 'package.json'), 'utf8'))
   if (pkg.private === true) {
     continue
   }
+  count++
   for (const name of Object.keys(pkg.dependencies ?? {})) {
     if (!ours(name)) {
       problems.push(`${pkg.name}: '${name}' is a dependency; make it an optional peer dependency`)
@@ -45,4 +47,4 @@ if (problems.length > 0) {
   }
   process.exit(1)
 }
-console.log(`${workspaces.length} packages follow the dependency rule`)
+console.log(`${count} packages follow the dependency rule`)
