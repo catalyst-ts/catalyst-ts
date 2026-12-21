@@ -5,9 +5,8 @@ dependencies are not shown. An optional peer dependency on another catalyst pack
 have no third-party run-time dependencies (see [Dependencies](../README.md#dependencies)).
 
 An arrow goes from a package to a package that it depends on. The diagram leaves out an arrow when another path
-already gives it: `runtime-lambda` depends on `messages-api` directly, but the diagram shows only the path through
-`messages-controller`. Every layer uses Foundation (the context, tracing, logging and the principal), so an arrow into
-Foundation goes from the layer box, not from each package. The table lists all direct dependencies.
+already gives it: `http-controller` depends on `async-context` directly, but the diagram shows only the path through
+`logger-api`. The table lists all direct dependencies.
 
 The packages are in four layers, by their role: Foundation, Models, Components and Adapters. A package depends only
 on packages in its own layer or in a lower layer. The layers are declared in `scripts/dependency-graph.mjs`, and the
@@ -61,11 +60,24 @@ flowchart TD
     principal_api["principal-api"]
     trace_context["trace-context"]
   end
+  audit --> logger_api
+  filters --> logger_api
+  http_api --> principal_api
+  http_api --> trace_context
   http_controller --> http_api
+  http_controller --> logger_api
   logger_api --> trace_context
+  mcp_api --> principal_api
+  messages_api --> principal_api
+  messages_api --> trace_context
+  messages_controller --> logger_api
   messages_controller --> messages_api
   otel --> http_api
+  otel --> logger_api
   otel --> messages_api
+  registry --> logger_api
+  repository --> logger_api
+  runtime --> async_context
   runtime_cloudflare --> http_api
   runtime_cloudflare --> messages_controller
   runtime_cloudflare --> runtime
@@ -73,12 +85,10 @@ flowchart TD
   runtime_lambda --> messages_controller
   runtime_lambda --> runtime
   runtime_node --> http_api
+  runtime_node --> logger_api
   runtime_node --> runtime
   stereotypes --> registry
   trace_context --> async_context
-  layer4 --> layer1
-  layer3 --> layer1
-  layer2 --> layer1
 ```
 
 1. **Foundation:** cross-cutting: the context of an event, tracing, logging and the principal, which every kind of work uses.

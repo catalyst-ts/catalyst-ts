@@ -123,24 +123,13 @@ for (let n = LAYERS.length - 1; n >= 0; n--) {
   }
   lines.push('  end')
 }
-// Every layer uses Foundation, so an arrow into Foundation goes from the layer, not from each package: the table has
-// the packages
-const FOUNDATION = 0
-const usesFoundation = new Set()
 for (const name of names) {
   for (const dep of direct(name)) {
-    if (layer(dep) === FOUNDATION && layer(name) !== FOUNDATION) {
-      usesFoundation.add(layer(name))
-    } else {
-      lines.push(`  ${id(name)} --> ${id(dep)}`)
-    }
+    lines.push(`  ${id(name)} --> ${id(dep)}`)
   }
   for (const peer of packages.get(name).peers) {
     lines.push(`  ${id(name)} -.->|optional peer| ${id(peer)}`)
   }
-}
-for (const n of [...usesFoundation].sort((x, y) => y - x)) {
-  lines.push(`  layer${n + 1} --> layer${FOUNDATION + 1}`)
 }
 lines.push('```', '')
 for (const [index, { name, about }] of LAYERS.entries()) {
